@@ -151,23 +151,6 @@ export function raceLaps(rows: ResultRow[]): number {
   return max
 }
 
-export interface GapAxis {
-  max: number
-  step: number
-  ticks: number[]
-}
-
-/** Seconds-behind-winner axis for the lead lap: 0 .. the slowest gap, ticked at a readable step. `maxIntervals` caps the
- * number of tick intervals (a narrow column fits fewer labels than a full-width band). */
-export function gapAxis(maxGap: number, maxIntervals = 7): GapAxis {
-  const steps = [1, 2, 5, 10, 15, 20, 30, 60]
-  const step = steps.find((s) => maxGap / s <= maxIntervals) ?? 120
-  const max = Math.max(step, Math.ceil(maxGap / step) * step)
-  const ticks: number[] = []
-  for (let t = 0; t <= max; t += step) ticks.push(t)
-  return { max, step, ticks }
-}
-
 // Tyre colours live in CSS tokens (`--tyre-*`, light and a muted night set in index.css), not here, so night mode
 // can be low-key. The letter in each segment carries the meaning too, so colour is never the only signal.
 const TYRE: Record<string, { fill: string; letter: string; ink: string }> = {

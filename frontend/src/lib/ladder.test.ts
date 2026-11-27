@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BAND_GAP, ROW_H, STRIP_H, TOUCH_ROW_H, columnWidths, labelSide, maxLappedColumns, rowHeight, layoutBands, scaleLinear, staircaseStep } from './ladder'
+import { BAND_GAP, ROW_H, STRIP_H, TOUCH_ROW_H, columnWidths, maxLappedColumns, rowHeight, layoutBands, scaleLinear, packLanes, spreadMax, spreadTicks, groupScale, figWidth, laneGap, laneHeight } from './ladder'
 
 describe('layoutBands', () => {
   it('stacks bands with a header strip each and a gap between, no trailing gap', () => {
@@ -31,22 +31,6 @@ describe('scaleLinear', () => {
   })
 })
 
-describe('labelSide', () => {
-  it('goes right when it fits, left when only the left fits', () => {
-    expect(labelSide(10, 26, 100, 400)).toBe('right')
-    expect(labelSide(300, 26, 100, 400)).toBe('left')
-  })
-  it('picks the roomier side when neither fits, and never throws', () => {
-    expect(labelSide(60, 26, 500, 400)).toBe('right')
-    expect(labelSide(200, 26, 500, 300)).toBe('left')
-  })
-  it('is exact at the boundary: room right of 160 keeps a 160 label right and flips a 161 one left', () => {
-    // x=200, carW=26, gap=6, pad=8, width=400 -> roomRight = 400 - 8 - 232 = 160, roomLeft = 186
-    expect(labelSide(200, 26, 160, 400)).toBe('right')
-    expect(labelSide(200, 26, 161, 400)).toBe('left')
-  })
-})
-
 describe('columnWidths', () => {
   it('fits columns of different kinds side by side and the widths add up to the available width', () => {
     const w = columnWidths(1280, ['lead', 'lapped', 'lapped', 'lapped', 'lapped', 'out'])!
@@ -67,16 +51,6 @@ describe('columnWidths', () => {
   })
   it('has nothing to fit with no columns', () => {
     expect(columnWidths(1200, [])).toBeNull()
-  })
-})
-
-describe('staircaseStep', () => {
-  it('is 0 for one row, clamped to the min and max step otherwise', () => {
-    expect(staircaseStep(1, 100)).toBe(0)
-    expect(staircaseStep(30, 40)).toBe(3)
-    expect(staircaseStep(12, 40)).toBeCloseTo(40 / 11)
-    expect(staircaseStep(3, 1000)).toBe(16)
-    expect(staircaseStep(5, 40)).toBe(10)
   })
 })
 
@@ -103,5 +77,107 @@ describe('touch row height', () => {
     const { bands, height } = layoutBands([3], 10, undefined, TOUCH_ROW_H)
     expect(bands[0].height).toBe(STRIP_H + 3 * TOUCH_ROW_H)
     expect(height).toBe(10 + STRIP_H + 3 * TOUCH_ROW_H)
+  })
+})
+
+describe('packLanes', () => {
+  const overlaps = (items: { x: number; w: number }[], lanes: number[], gap: number) =>
+    items.some((a, i) => items.some((b, j) => i < j && lanes[i] === lanes[j] && a.x < b.x + b.w + gap && b.x < a.x + a.w + gap))
+  it('shares a lane at exactly the gap and not 0.1px inside it', () => {
+    expect(packLanes([{ x: 0, w: 50 }, { x: 54, w: 50 }], 4)).toEqual([0, 0])
+    expect(packLanes([{ x: 0, w: 50 }, { x: 53.9, w: 50 }], 4)).toEqual([0, 1])
+  })
+  it('gives identical positions their own lanes, and reuses the highest free lane', () => {
+    expect(packLanes([{ x: 5, w: 50 }, { x: 5, w: 50 }, { x: 5, w: 50 }], 4)).toEqual([0, 1, 2])
+    expect(packLanes([{ x: 0, w: 50 }, { x: 10, w: 50 }, { x: 60, w: 50 }], 4)).toEqual([0, 1, 0])
+  })
+  it('answers in input order whatever order the items arrive in', () => {
+    expect(packLanes([{ x: 60, w: 50 }, { x: 10, w: 50 }, { x: 0, w: 50 }], 4)).toEqual([0, 1, 0])
+  })
+  it('never overlaps within a lane on a crowded field with mixed widths', () => {
+    const items = Array.from({ length: 40 }, (_, i) => ({ x: (i * 37) % 260, w: i % 3 ? 62 : 106 }))
+    for (const gap of [4, 10]) expect(overlaps(items, packLanes(items, gap), gap)).toBe(false)
+  })
+  it('handles nothing', () => expect(packLanes([], 4)).toEqual([]))
+})
+
+describe('spreadMax', () => {
+  it('keeps the slowest at exactly twice the second, clips just past it', () => {
+    expect(spreadMax([10, 11, 12])).toBe(12)
+    expect(spreadMax([10, 11, 12.01])).toBeCloseTo(11.15)
+  })
+  it('does not depend on order', () => expect(spreadMax([30, 10, 11])).toBeCloseTo(11.15))
+  it('never clips when everyone else is tied with the fastest', () => expect(spreadMax([10, 10, 20])).toBe(20))
+  it('leaves short and flat fields alone', () => {
+    expect(spreadMax([7])).toBe(7)
+    expect(spreadMax([7, 70])).toBe(70)
+    expect(spreadMax([7, 7, 7])).toBe(7)
+  })
+})
+
+describe('spreadTicks', () => {
+  it('stays inside the domain, on round values, without float noise', () => {
+    expect(spreadTicks(0, 0.62, 4)).toEqual([0, 0.2, 0.4, 0.6])
+    expect(spreadTicks(95.2, 111, 3)).toEqual([100, 110])
+  })
+  it('never exceeds the interval budget', () => {
+    for (const hi of [0.3, 1.4, 5.04, 92]) for (const n of [1, 3, 6]) expect(spreadTicks(0, hi, n).length).toBeLessThanOrEqual(n + 1)
+  })
+  it('handles a flat domain', () => expect(spreadTicks(0, 0, 3)).toEqual([0]))
+})
+
+describe('lane sizes', () => {
+  it('are bigger for a finger', () => {
+    expect(laneHeight(false)).toBeGreaterThan(laneHeight(true))
+    expect(laneGap(false)).toBeGreaterThan(laneGap(true))
+  })
+})
+
+describe('groupScale', () => {
+  it('puts the fastest at x0 and the slowest where its item still ends at x1', () => {
+    const g = groupScale([0, 0.5, 1], 10, 300, 60)
+    expect([g.xOf(0), g.xOf(1), g.clipped(1)]).toEqual([10, 240, false])
+  })
+  it('pins a lone outlier at the end and flags it, and spreads the rest', () => {
+    const g = groupScale([0, 1, 10], 0, 160, 60)
+    expect([g.xOf(10), g.clipped(10), g.clipped(1)]).toEqual([100, true, false])
+    expect(g.xOf(1)).toBeCloseTo(100 / 1.15)
+  })
+  it('puts a single value at the left, not the middle', () => {
+    expect(groupScale([5], 10, 300, 60).xOf(5)).toBe(10)
+  })
+})
+
+describe('a scale always has something to read', () => {
+  const beyondHalf = (lo: number, hi: number, n: number) => spreadTicks(lo, hi, n).some((t) => t > lo + (hi - lo) / 2 && t <= hi + 1e-9)
+  it('gives a narrow group a tick away from its start, on the roundest value near the far end', () => {
+    expect(spreadTicks(101, 119, 1)).toEqual([118])
+    expect(spreadTicks(0, 1.4, 1)).toEqual([0, 1.4])
+    expect(spreadTicks(99, 119, 1)).toEqual([115]) // [100] alone sits on the first car
+    expect(spreadTicks(0, 2.6, 1)).toEqual([0, 2.5]) // [0, 1.5] put "+1.5s" on top of "Fastest" at 320px
+  })
+  it('holds for every narrow span, down to milliseconds', () => {
+    for (const lo of [0, 95.217, 201.9]) for (let span = 0.003; span < 130; span *= 1.17) {
+      for (const n of [0, 1, 2, 5]) expect(beyondHalf(lo, lo + span, n), `lo=${lo} span=${span} n=${n}`).toBe(true)
+    }
+  })
+})
+
+describe('groupScale reaching a marked value', () => {
+  it('never clips the value it must show (the cutoff), even when that is the lone slow one', () => {
+    const g = groupScale([80, 80.4, 80.8, 86], 0, 300, 60, 86)
+    expect([g.hi, g.clipped(86), g.xOf(86)]).toEqual([86, false, 240])
+  })
+  it('still clips a slower outlier beyond it', () => {
+    const g = groupScale([0, 0.4, 0.8, 9], 0, 300, 60, 0.4)
+    expect(g.clipped(9)).toBe(true)
+  })
+})
+
+describe('figWidth', () => {
+  it('grows with the figure', () => {
+    expect(figWidth('+12.345')).toBeGreaterThan(figWidth('+0.123'))
+    expect(figWidth('+0.123')).toBeGreaterThanOrEqual(48)
+    expect(figWidth('+11')).toBeLessThan(figWidth('+0.123'))
   })
 })

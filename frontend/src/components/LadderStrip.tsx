@@ -42,3 +42,36 @@ export function LadderStrip({
     </>
   )
 }
+
+const TICK_EDGE = 24 // a tick label closer than this to an end is anchored inward instead of centred
+
+/** The tick labels and dashed gridlines of one group's own scale. */
+export function GroupTicks({
+  ticks, xOf, label, x0, x1, labelY, gridTop, gridBottom,
+}: {
+  ticks: number[]; xOf: (t: number) => number; label: (t: number) => string
+  x0: number; x1: number; labelY: number; gridTop: number; gridBottom: number
+}) {
+  return (
+    <>
+      {ticks.map((t) => {
+        const x = xOf(t)
+        const text = label(t)
+        const anchor = x - x0 < TICK_EDGE ? 'start' : x1 - x < TICK_EDGE ? 'end' : 'middle'
+        return (
+          <g key={t} aria-hidden>
+            <line x1={x} x2={x} y1={gridTop} y2={gridBottom} stroke="var(--color-border)" strokeDasharray="4 4" />
+            <text x={x} y={labelY} textAnchor={anchor} fill="var(--color-muted)" fontSize={12} className="num">{text}</text>
+          </g>
+        )
+      })}
+    </>
+  )
+}
+
+/** Marks a car pinned at the end of its scale: it is really further right than drawn. `x` is its nose. */
+export function BreakMark({ x, y }: { x: number; y: number }) {
+  return (
+    <path d={`M${x - 11} ${y + 5} l4 -10 M${x - 6} ${y + 5} l4 -10`} stroke="var(--color-muted)" strokeWidth={1.5} fill="none" aria-hidden />
+  )
+}

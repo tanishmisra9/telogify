@@ -3,12 +3,15 @@ import { m, useReducedMotion } from 'framer-motion'
 import { Car, CarDefs, CAR_W, useCarId } from '@/components/CarGlyph'
 import { ChartTabs } from '@/components/ChartTabs'
 import { FollowTip } from '@/components/FollowTip'
-import { LadderStrip } from '@/components/LadderStrip'
+import { BreakMark, GroupTicks, LadderStrip } from '@/components/LadderStrip'
 import { driverName } from '@/lib/drivers'
-import { lappedGapText, gapText } from '@/lib/finishing'
-import { columnWidths, labelSide, layoutBands, maxLappedColumns, rowHeight, scaleLinear, staircaseStep, textWidth, type ColKind } from '@/lib/ladder'
+import { gapText } from '@/lib/finishing'
 import {
-  availableViews, flattenGroups, gainReach, gapAxis, groupByLapsDown, isClassified, isOut, outLabel, planColumns, raceLaps, raceTip,
+  BREAK_W, CODE_W, columnWidths, figWidth, groupScale, laneGap, laneHeight, layoutBands, maxLappedColumns, packLanes, rowHeight,
+  scaleLinear, spreadTicks, textWidth, type ColKind,
+} from '@/lib/ladder'
+import {
+  availableViews, flattenGroups, gainReach, groupByLapsDown, isClassified, isOut, outLabel, planColumns, raceLaps, raceTip,
   signed, splitGains, statusGroups, strategySplit, tyreName, tyreStyle, type LapColumn, type OutRow, type RaceView,
 } from '@/lib/raceResults'
 import { resolveTeamColor } from '@/lib/teamColors'
@@ -21,10 +24,10 @@ const PAD = 16
 const AXIS_H = 26
 const BASELINE = 4.5 // one alphabetic baseline for name and figure (see QualiSegmentsChart)
 const COMPACT_STRIP = 12 // header height of a band with no title (stacked layout)
-const RACE_STRIP = 42 // header height of a titled band: just the title, unlike the qualifying strip that also holds the cutoff tag
-const LEAD_ROOM = 130 // beyond a lead-lap car's nose: its code and a figure as long as the winner's total time
-const LAPPED_ROOM = 80 // beyond a lapped car's nose: its code and "+11.8s" (or "P12" when the API sent no seconds)
-const MERGED_ROOM = 88 // the same for a merged "or more" column, whose figure also carries laps down: "P18 +15"
+const RACE_STRIP = 42 // header height of a titled band whose cars are not to scale: just the title
+const SCALE_STRIP = 60 // title, then the tick row of the column's own scale
+const LEAD_STRIP = 24 // stacked lead lap: no title, only its tick row
+const CAR_ITEM_W = CAR_W + 5 + CODE_W
 const HALO = { paintOrder: 'stroke', stroke: 'var(--color-surface)', strokeWidth: 4, strokeLinejoin: 'round' } as const
 
 const TABS: { value: RaceView; label: string; hint: string }[] = [
@@ -34,8 +37,8 @@ const TABS: { value: RaceView; label: string; hint: string }[] = [
 ]
 
 // The race as three pictures of the same result, switched with the tabs above. Cars carry the team colour and the
-// three-letter code; the nose is the value. Cars that did not finish (DNF / DNS / DSQ), or started from the pit lane (PL),
-// are only names in a block at the bottom left: no glyph, because there is no value to point at.
+// three-letter code; the nose is the value. A car with nothing to point at (DNF / DNS / DSQ, pit-lane start in Movers) is
+// only its code and a label, right-aligned (centred on the zero line in Movers): no glyph.
 export function RaceResultsChart({ rows }: { rows: ResultRow[] }) {
   const reduce = useReducedMotion()
   const views = availableViews(rows)
@@ -45,7 +48,10 @@ export function RaceResultsChart({ rows }: { rows: ResultRow[] }) {
   const width = useContainerWidth(ref)
   const { at, setAt, handlers, pointer } = useFollowTip()
   const carId = useCarId()
-  const ROW_H = rowHeight(useCanHover()) // taller rows for a finger
+  const canHover = useCanHover()
+  const ROW_H = rowHeight(canHover) // taller rows for a finger
+  const LANE = laneHeight(canHover) // Finishers: cars share lanes
+  const GAP = laneGap(canHover)
 
   const x1 = width - PAD
   const rowKey = (r: ResultRow) => `${view}:${r.driver}`
@@ -62,11 +68,11 @@ export function RaceResultsChart({ rows }: { rows: ResultRow[] }) {
   // A car with nothing to point at (DNF / DNS / DSQ, PL, no grid): no glyph, its code and a label right-aligned at `xr`, on
   // a light red wash, exactly as qualifying shows a car with no time. A hover/tap row like any car.
   // `centerX` centres the text there instead (Places, on its zero line); the wash still spans the row.
-  const outRow = (o: OutRow, cy: number, xr: number, washX0: number, centerX?: number) => {
+  const outRow = (o: OutRow, cy: number, xr: number, washX0: number, centerX?: number, h = ROW_H) => {
     const key = rowKey(o.row)
     return (
       <g key={key} {...handlers(key)}>
-        <rect x={washX0} y={cy - ROW_H / 2} width={xr - washX0 + 6} height={ROW_H} fill="var(--color-accent)" fillOpacity={at?.key === key ? 0.2 : 0.09} />
+        <rect x={washX0} y={cy - h / 2} width={xr - washX0 + 6} height={h} fill="var(--color-accent)" fillOpacity={at?.key === key ? 0.2 : 0.09} />
         <text data-row={key} x={centerX ?? xr} y={cy + BASELINE} textAnchor={centerX == null ? 'end' : 'middle'} fill="var(--color-ink)" fontSize={13} fontWeight={500}>
           {o.row.driver}
           <tspan dx={8} fill="var(--color-muted)" fontSize={12} className="num">{o.label}</tspan>
@@ -106,132 +112,148 @@ export function RaceResultsChart({ rows }: { rows: ResultRow[] }) {
       colX.push(acc)
       acc += w
     }
-    const leadIdx = cols.findIndex((c) => c.kind === 'lead')
-    const leadGaps = (cols[leadIdx]?.rows ?? []).map((r) => r.gap_to_leader_s).filter((g): g is number => g != null)
-    // The first tick label is "Winner" (~43px wide) and the next is centred on its tick, so an interval needs ~64px: a narrow
-    // lead column gets fewer ticks, never overlapping ones.
-    const leadSpan = sideBySide && leadIdx >= 0 ? Math.max(0, (widths as number[])[leadIdx] - 12 - CAR_W - LEAD_ROOM) : x1 - PAD - CAR_W
-    const ax = gapAxis(Math.max(0, ...leadGaps), Math.max(2, Math.floor(leadSpan / 64)))
+    // One column laid out on its OWN scale, cars sharing lanes. Lead lap: x is the real gap to the winner. A laps-down
+    // column: x is the real gap to the leader at each car's last lap. A merged "or more" column (laps differ, so seconds
+    // do not compare), or one where any car has no recorded gap, is spaced evenly in finishing order: not to scale, no ticks.
+    const planColumn = (c: LapColumn, gx0: number, gx1: number) => {
+      const lead = c.kind === 'lead'
+      const value = (r: ResultRow) => (lead ? r.gap_to_leader_s : r.lapped_gap_s)
+      const placed = lead ? c.rows.filter((r) => value(r) != null) : c.rows
+      const untimed = lead ? c.rows.filter((r) => value(r) == null) : [] // named, no glyph: nothing to point at
+      const toScale = placed.length > 0 && !c.showDown && placed.every((r) => value(r) != null)
+      const figure = (r: ResultRow) => (c.showDown ? `+${r.laps_down ?? '?'}` : null)
+      const widthOf = (r: ResultRow) => CAR_ITEM_W + (c.showDown ? figWidth(figure(r) as string) : 0)
+      const maxW = Math.max(CAR_ITEM_W, ...placed.map(widthOf))
+      let scale: ReturnType<typeof groupScale> | null = null
+      if (toScale) {
+        const values = placed.map((r) => value(r) as number)
+        // the lead axis starts at the winner, even if the winner's own row carried no gap
+        scale = groupScale(lead && !values.includes(0) ? [0, ...values] : values, gx0, gx1, maxW)
+      }
+      const even = scaleLinear(0, Math.max(1, placed.length - 1), gx0, Math.max(gx0, gx1 - maxW))
+      const items = placed.map((r, i) => {
+        const x = scale ? scale.xOf(value(r) as number) : placed.length > 1 ? even(i) : gx0
+        const clipped = scale ? scale.clipped(value(r) as number) : false
+        const room = clipped ? BREAK_W : 0
+        return { row: r, x, clipped, figure: figure(r), box: { x: x - room, w: widthOf(r) + room } }
+      })
+      const lanes = packLanes(items.map((i) => i.box), GAP)
+      const laneCount = lanes.length ? Math.max(...lanes) + 1 : 0
+      // one distinct value has no scale to read, so no ticks and no empty tick row
+      const ticks = scale && scale.hi > scale.lo ? spreadTicks(scale.lo, scale.hi, Math.floor((scale.end - gx0) / 72)) : lead && scale ? [0] : []
+      return { c, gx0, gx1, scale, ticks, items, lanes, laneCount, untimed, rowCount: laneCount + untimed.length }
+    }
+    type Plan = ReturnType<typeof planColumn>
 
-    // One column's cars. Lead lap: x is the real gap to the winner. Lapped columns: cars step along in finishing order
-    // (not to scale) and each is LABELLED with its gap to the leader at its last lap. `gx0..gx1` is the column; `right` pins labels to the right of the
-    // car (a column neighbour is there, so a flipped label would cross into it).
-    // Only the laps-down columns carry a header: the lead lap and the out cars need no label.
-    const headerOf = (c: LapColumn) => (c.kind === 'lead' ? '' : c.title)
-    const roomOf = (c: LapColumn) => (c.kind === 'lead' ? LEAD_ROOM : c.showDown ? MERGED_ROOM : LAPPED_ROOM)
-    const groupRows = (c: LapColumn, gx0: number, gx1: number, rowsTop: number, right: boolean) => {
-      const span = Math.max(0, gx1 - gx0 - CAR_W - (right ? roomOf(c) : 0))
-      const xLead = scaleLinear(0, ax.max, gx0, gx0 + span)
-      const step = staircaseStep(c.rows.length, span)
-      return c.rows.map((r, i) => {
-        const key = rowKey(r)
-        const cy = rowsTop + i * ROW_H + ROW_H / 2
-        const x = c.kind === 'lead' ? (r.gap_to_leader_s != null ? xLead(r.gap_to_leader_s) : null) : gx0 + i * step
-        const figure =
-          c.kind === 'lead'
-            ? gapText(r, 'leader')
-            : c.showDown
-              ? `+${r.laps_down ?? '?'} laps` // laps differ inside a merged column, so its seconds would not compare: the tooltip has them
-              : lappedGapText(r, 1) ?? `P${r.position}`
-        if (x == null) {
-          // finished on the lead lap but no gap was recorded: named, no glyph (nothing to point at)
+    const columnRows = ({ gx0, gx1, items, lanes, laneCount, untimed }: Plan, rowsTop: number) => (
+      <>
+        {items.map(({ row: r, x, clipped, figure, box }, i) => {
+          const key = rowKey(r)
+          const cy = rowsTop + lanes[i] * LANE + LANE / 2
           return (
             <g key={key} {...handlers(key)}>
-              {wash(cy, key, false, gx0 - 6, gx1 + 6)}
+              {/* The hover cell is this car and its label only, so cells sharing a lane cannot overlap. */}
+              <rect x={box.x - GAP / 2} y={cy - LANE / 2} width={box.w + GAP} height={LANE} fill="var(--color-ink)" fillOpacity={at?.key === key ? 0.07 : 0} />
+              <g data-row={key}>
+                {clipped && <BreakMark x={x} y={cy} />}
+                <Car id={carId} x={x} y={cy} color={resolveTeamColor(r.constructor)} />
+                <text x={x + CAR_W + 5} y={cy + BASELINE} fill="var(--color-ink)" fontSize={13} fontWeight={500} style={HALO}>
+                  {r.driver}
+                  {figure && <tspan dx={5} fill="var(--color-muted)" fontSize={12} className="num">{figure}</tspan>}
+                </text>
+              </g>
+            </g>
+          )
+        })}
+        {untimed.map((r, i) => {
+          const key = rowKey(r)
+          const cy = rowsTop + (laneCount + i) * LANE + LANE / 2
+          return (
+            <g key={key} {...handlers(key)}>
+              <rect x={gx0 - 6} y={cy - LANE / 2} width={gx1 - gx0 + 12} height={LANE} fill="var(--color-ink)" fillOpacity={at?.key === key ? 0.07 : 0} />
               <text data-row={key} x={gx0} y={cy + BASELINE} fill="var(--color-ink)" fontSize={13} fontWeight={500}>
                 {r.driver}
-                <tspan dx={6} fill="var(--color-muted)" fontSize={12} className="num">{figure || 'no time'}</tspan>
+                <tspan dx={6} fill="var(--color-muted)" fontSize={12} className="num">{gapText(r, 'leader') || 'no time'}</tspan>
               </text>
             </g>
           )
-        }
-        const side = right ? 'right' : labelSide(x, CAR_W, textWidth(r.driver.length + figure.length + 1), width, PAD)
-        return (
-          <g key={key} {...handlers(key)}>
-            {wash(cy, key, false, gx0 - 6, gx1 + 6)}
-            <g data-row={key}>
-              <Car id={carId} x={x} y={cy} color={resolveTeamColor(r.constructor)} />
-              <text x={side === 'right' ? x + CAR_W + 6 : x - 6} y={cy + BASELINE} textAnchor={side === 'right' ? 'start' : 'end'} fill="var(--color-ink)" fontSize={13} fontWeight={500} style={HALO}>
-                {r.driver}
-                <tspan dx={6} fill="var(--color-muted)" fontSize={12} className="num">{figure}</tspan>
-              </text>
-            </g>
-          </g>
-        )
-      })
+        })}
+      </>
+    )
+
+    const columnTicks = ({ c, gx0, gx1, scale, ticks, laneCount }: Plan, rowsTop: number) => {
+      if (!scale) return null
+      return (
+        <GroupTicks
+          ticks={ticks}
+          xOf={scale.xOf} label={(t) => (c.kind === 'lead' && t === 0 ? 'Winner' : `+${t}s`)}
+          x0={gx0} x1={gx1} labelY={rowsTop - 10} gridTop={rowsTop - 4} gridBottom={rowsTop + laneCount * LANE}
+        />
+      )
     }
 
-    const tickAxis = (gx0: number, gx1: number, bottom: number, right: boolean) => {
-      const span = Math.max(0, gx1 - gx0 - CAR_W - (right ? LEAD_ROOM : 0))
-      const xt = scaleLinear(0, ax.max, gx0, gx0 + span)
-      return ax.ticks.map((t) => (
-        <g key={t} aria-hidden>
-          <line x1={xt(t)} x2={xt(t)} y1={AXIS_H - 4} y2={bottom} stroke="var(--color-border)" strokeDasharray="4 4" />
-          <text x={xt(t)} y={AXIS_H - 10} textAnchor={t === 0 ? 'start' : 'middle'} fill="var(--color-muted)" fontSize={12} className="num">
-            {t === 0 ? 'Winner' : `+${t}s`}
-          </text>
-        </g>
-      ))
-    }
+    // Only the laps-down columns carry a title: the lead lap and the out cars need no label.
+    const headerOf = (c: LapColumn) => (c.kind === 'lead' ? '' : c.title)
 
     let colsBottom: number
     let colsNode: React.ReactNode
     if (sideBySide) {
       const w = widths as number[]
-      const maxRows = Math.max(outs.length, ...cols.map((c) => c.rows.length))
-      colsBottom = AXIS_H + RACE_STRIP + maxRows * ROW_H
+      const rowsTop = 1 + SCALE_STRIP // every column starts its cars on the same line
+      const plans = kinds.map((k, i) => {
+        const gx0 = colX[i] + (i > 0 ? 12 : 0)
+        const gx1 = i === kinds.length - 1 ? x1 : colX[i] + w[i] - 12
+        return { k, gx0, gx1, plan: k === 'out' ? null : planColumn(cols[i], gx0, gx1) }
+      })
+      colsBottom = rowsTop + Math.max(...plans.map((p) => p.plan?.rowCount ?? outs.length)) * LANE
       colsNode = (
         <>
-          {leadIdx >= 0 && tickAxis(colX[leadIdx], colX[leadIdx] + w[leadIdx] - 12, colsBottom, true)}
           {/* ONE rule across the top of every column, not a line per column */}
-          <line x1={PAD} x2={x1} y1={AXIS_H} y2={AXIS_H} stroke="var(--color-ink)" strokeWidth={1.5} />
-          {kinds.map((k, i) => {
-            const gx0 = colX[i] + (i > 0 ? 12 : 0)
-            const gx1 = i === kinds.length - 1 ? x1 : colX[i] + w[i] - 12
-            const sep = i > 0 && <line x1={colX[i]} x2={colX[i]} y1={AXIS_H} y2={colsBottom} stroke="var(--color-border)" strokeWidth={1.5} />
-            if (k === 'out') {
+          <line x1={PAD} x2={x1} y1={1} y2={1} stroke="var(--color-ink)" strokeWidth={1.5} />
+          {plans.map(({ gx0, gx1, plan }, i) => {
+            const sep = i > 0 && <line x1={colX[i]} x2={colX[i]} y1={1} y2={colsBottom} stroke="var(--color-border)" strokeWidth={1.5} />
+            if (!plan) {
               return (
                 <g key="out">
                   {sep}
-                  <LadderStrip top={AXIS_H} x0={gx0} x1={gx1} name="" rule={false} />
-                  {outs.map((o, oi) => outRow(o, AXIS_H + RACE_STRIP + oi * ROW_H + ROW_H / 2, gx1, gx0 - 6))}
+                  {outs.map((o, oi) => outRow(o, rowsTop + oi * LANE + LANE / 2, gx1, gx0 - 6, undefined, LANE))}
                 </g>
               )
             }
-            const c = cols[i]
             return (
-              <g key={c.key}>
+              <g key={plan.c.key}>
                 {sep}
-                <LadderStrip top={AXIS_H} x0={gx0} x1={gx1} name={headerOf(c)} rule={false} maxWidth={gx1 - gx0} />
-                {groupRows(c, gx0, gx1, AXIS_H + RACE_STRIP, true)}
+                <LadderStrip top={1} x0={gx0} x1={gx1} name={headerOf(plan.c)} rule={false} maxWidth={gx1 - gx0} />
+                {columnTicks(plan, rowsTop)}
+                {columnRows(plan, rowsTop)}
               </g>
             )
           })}
         </>
       )
     } else {
-      // The unlabelled bands (lead lap, out) need only a sliver above their rows, not a full header of dead space.
+      const plans = kinds.map((k, i) => (k === 'out' ? null : planColumn(cols[i], PAD, x1)))
+      // The unlabelled out band needs only a sliver above its rows, not a full header of dead space.
       const { bands, height: h } = layoutBands(
-        kinds.map((k, i) => (k === 'out' ? outs.length : cols[i].rows.length)),
-        AXIS_H,
-        kinds.map((k, i) => (k === 'out' || cols[i].kind === 'lead' ? COMPACT_STRIP : RACE_STRIP)),
-        ROW_H,
+        plans.map((p) => p?.rowCount ?? outs.length),
+        1,
+        plans.map((p) => (!p ? COMPACT_STRIP : p.c.kind === 'lead' ? LEAD_STRIP : p.ticks.length ? SCALE_STRIP : RACE_STRIP)),
+        LANE,
       )
       colsBottom = h
-      const leadBand = bands[leadIdx]
       colsNode = (
         <>
-          {leadBand && tickAxis(PAD, x1, leadBand.top + leadBand.height, false)}
-          {kinds.map((k, i) =>
-            k === 'out' ? (
+          {plans.map((p, i) =>
+            !p ? (
               <g key="out">
                 <LadderStrip top={bands[i].top} x0={PAD} x1={x1} name="" />
-                {outs.map((o, oi) => outRow(o, bands[i].rowsTop + oi * ROW_H + ROW_H / 2, x1, PAD - 6))}
+                {outs.map((o, oi) => outRow(o, bands[i].rowsTop + oi * LANE + LANE / 2, x1, PAD - 6, undefined, LANE))}
               </g>
             ) : (
-              <g key={cols[i].key}>
-                <LadderStrip top={bands[i].top} x0={PAD} x1={x1} name={headerOf(cols[i])} />
-                {groupRows(cols[i], PAD, x1, bands[i].rowsTop, false)}
+              <g key={p.c.key}>
+                <LadderStrip top={bands[i].top} x0={PAD} x1={x1} name={headerOf(p.c)} />
+                {columnTicks(p, bands[i].rowsTop)}
+                {columnRows(p, bands[i].rowsTop)}
               </g>
             ),
           )}
@@ -351,7 +373,7 @@ export function RaceResultsChart({ rows }: { rows: ResultRow[] }) {
   const officialStart = rows.some((r) => r.grid_source === 'official')
   const captions: Record<RaceView, string> = {
     finishers:
-      `Columns are laps down: the lead lap, then +1 lap, +2 laps. On the lead lap a car sits at its real gap to the winner; ${rows.some((r) => r.lapped_gap_s != null) ? 'a lapped car steps along in finishing order, not to scale, and is labelled with its gap to the leader at the end of its last lap.' : 'a lapped car has no recorded time gap, so lapped cars step along in finishing order, not to scale.'} Cars that did not finish (DNF, DNS, DSQ) are named in the Out column at the far right.`,
+      'Columns are laps down: the lead lap, then +1 lap, +2 laps. Each has its own left-to-right scale, so compare positions only within one. The nose is the value: on the lead lap the gap to the winner, and in a laps-down group the gap to the leader at the end of that car\'s last lap. Cars share rows. A group without those seconds, or one that merges several lap counts, is spaced in finishing order, not to scale. A car behind a // mark is further back than drawn. Cars that did not finish (DNF, DNS, DSQ) are named in the Out list. Tap or hover a car for its figures.',
     places: `${officialStart ? 'Finishing position against the official starting grid.' : 'Finishing position against classified qualifying position; grid penalties and pit-lane starts are not reflected.'} The nose points the way the car moved.${rows.some((r) => r.pit_lane) ? ' PL means it started from the pit lane, which is not a grid slot, so no places are counted.' : ''} Cars that did not finish, or have no start, are named below, not compared.`,
     strategy:
       'One bar per car across the race distance, split into tyre stints. A dashed segment is a stint with no tyre data. A shaded row is a car that retired: its bar ends where its timing ends. DNS and DSQ are named at the far right.',

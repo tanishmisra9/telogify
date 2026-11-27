@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  availableViews, flattenGroups, gainReach, planColumns, raceTip, gapAxis, groupByLapsDown, outCode, outLabel, raceLaps, signed, splitGains, statusGroups,
+  availableViews, flattenGroups, gainReach, planColumns, raceTip, groupByLapsDown, outCode, outLabel, raceLaps, signed, splitGains, statusGroups,
   stintLaps, strategySplit, tyreStyle,
 } from './raceResults'
 import type { ResultRow } from './api'
@@ -122,27 +122,6 @@ describe('raceLaps / stintLaps', () => {
   })
   it('counts both ends of a stint', () => {
     expect(stintLaps({ compound: 'HARD', lap_start: 1, lap_end: 20 })).toBe(20)
-  })
-})
-
-describe('gapAxis', () => {
-  it('covers the slowest gap with at most ~8 ticks, starting at 0', () => {
-    for (const g of [0.4, 6, 23.4, 61, 140, 400]) {
-      const a = gapAxis(g)
-      expect(a.max).toBeGreaterThanOrEqual(g)
-      expect(a.ticks[0]).toBe(0)
-      expect(a.ticks.length).toBeLessThanOrEqual(9)
-    }
-  })
-  it('is still drawable for a zero gap', () => {
-    expect(gapAxis(0).max).toBeGreaterThan(0)
-  })
-  it('uses fewer ticks when the room is narrow, and the axis still covers the slowest gap', () => {
-    const wide = gapAxis(44.15)
-    const narrow = gapAxis(44.15, 2)
-    expect(narrow.ticks.length).toBeLessThan(wide.ticks.length)
-    expect(narrow.ticks.length - 1).toBeLessThanOrEqual(2)
-    expect(narrow.max).toBeGreaterThanOrEqual(44.15)
   })
 })
 
