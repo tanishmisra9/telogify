@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { m, useReducedMotion } from 'framer-motion'
 import { ChartTabs } from '@/components/ChartTabs'
+import { CardHeader } from '@/components/ExportButton'
 import { FollowTip } from '@/components/FollowTip'
 import { ScrollFadeEdge } from '@/components/ScrollFadeEdge'
 import { driverName } from '@/lib/drivers'
@@ -50,7 +51,8 @@ function clippedLines(outliers: number[], axis: ReturnType<typeof paceAxis>): st
   return lines
 }
 
-export function PaceSpreadChart({ pace }: { pace: PaceData }) {
+// `exportName` names the exported file and footer only (the sprint card's heading stays "Pace spread")
+export function PaceSpreadChart({ pace, exportName = 'Pace spread' }: { pace: PaceData; exportName?: string }) {
   const [viewMode, setViewMode] = useState<ViewMode>('drivers')
   const reduce = useReducedMotion()
   const containerRef = useRef<HTMLDivElement>(null)
@@ -111,26 +113,32 @@ export function PaceSpreadChart({ pace }: { pace: PaceData }) {
 
   return (
     <m.div
+      data-export-card
       className="glass w-full rounded-panel p-5"
       initial={reduce ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ type: 'spring', stiffness: 120, damping: 20 }}
     >
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">Pace spread</h2>
-        <ChartTabs
-          ariaLabel="Chart view"
-          active={viewMode}
-          onChange={(v) => {
-            setAt(null) // the rows change under an open readout
-            setViewMode(v)
-          }}
-          tabs={[
-            { value: 'drivers', label: 'Drivers', hint: 'Pace per driver' },
-            { value: 'constructors', label: 'Constructors', hint: 'Pace per team' },
-          ]}
-        />
-      </div>
+      <CardHeader
+        title={<h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">Pace spread</h2>}
+        name={exportName}
+        view={viewMode === 'drivers' ? 'Drivers' : 'Constructors'}
+        note="Fuel-corrected green-flag laps, lap 1 excluded, sorted by median."
+        controls={
+          <ChartTabs
+            ariaLabel="Chart view"
+            active={viewMode}
+            onChange={(v) => {
+              setAt(null) // the rows change under an open readout
+              setViewMode(v)
+            }}
+            tabs={[
+              { value: 'drivers', label: 'Drivers', hint: 'Pace per driver' },
+              { value: 'constructors', label: 'Constructors', hint: 'Pace per team' },
+            ]}
+          />
+        }
+      />
 
       {rows.length === 0 ? (
         <p className="text-sm text-muted">No pace data.</p>
@@ -241,7 +249,7 @@ export function PaceSpreadChart({ pace }: { pace: PaceData }) {
 
       {rows.length > 0 && (
         <>
-          <p className="mt-4 text-sm text-muted">
+          <p data-export="omit" className="mt-4 text-sm text-muted">
             Sorted by median lap; the figure under each name is that median and the gap is the median
             delta to the fastest. Green-flag laps only, lap 1 excluded, fuel-corrected. The box is the
             middle 50 percent of laps, with a solid line at the median, a dashed line at the mean and a

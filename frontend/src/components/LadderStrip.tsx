@@ -31,6 +31,7 @@ export function LadderStrip({
           <rect x={x0 - 6} y={top + 1} width={x1 - x0 + 12} height={44} fill="transparent" stroke="transparent" strokeWidth={2} />
           {title}
           <path
+            data-export="omit"
             transform={`translate(${x1 - 8} ${top + 18})`}
             d={open ? 'M-5 -2.5 L0 2.5 L5 -2.5' : 'M-2.5 -5 L2.5 0 L-2.5 5'}
             fill="none" stroke="var(--color-ink)" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round"

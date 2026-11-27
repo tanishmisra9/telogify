@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
-import { m, useReducedMotion } from 'framer-motion'
+import { m, useInView, useReducedMotion } from 'framer-motion'
 import { ChartTabs } from '@/components/ChartTabs'
+import { CardHeader } from '@/components/ExportButton'
 import { TeamRule } from '@/components/TeamMark'
 import { FollowTip } from '@/components/FollowTip'
 import { driverName } from '@/lib/drivers'
@@ -49,6 +50,9 @@ export function RaceStartChart({ data }: { data: RaceStartData }) {
   // Each segment's readout follows the pointer (FollowTip) and keeps clear of the segment being read (`data-row`).
   const listRef = useRef<HTMLOListElement>(null)
   const { at, setAt, handlers, pointer } = useFollowTip()
+  // ONE in-view trigger for every bar, not a whileInView per bar: rows below the fold would otherwise still be at scaleX 0
+  // when the card is exported from its top.
+  const barsShown = useInView(listRef, { once: true })
   const toKmh = data.to_kmh === 100 ? 100 : 200
   const distance = data.speed_distance_m ?? 75
   const puGroups = data.pu_groups ?? []
@@ -107,13 +111,19 @@ export function RaceStartChart({ data }: { data: RaceStartData }) {
   const nameW = grouped ? GROUP_W : DRIVER_W
 
   return (
-    <div className="glass w-full rounded-panel p-5">
-      <h2 className="mb-2 font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">
-        Race start
-      </h2>
+    <div data-export-card className="glass w-full rounded-panel p-5">
+      <CardHeader
+        className="mb-2"
+        title={<h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">Race start</h2>}
+        name="Race start"
+        view={[
+          view === 'drivers' ? 'Drivers' : view === 'teams' ? 'Teams' : 'Power units',
+          canSort ? `ranked by ${sortBy === 'total' ? 'full run' : sortBy === 'first' ? 'first phase' : 'second phase'}` : '',
+        ].filter(Boolean).join(', ')}
+      />
       {/* One control bar: each switcher is a labelled group on a shared baseline, left-aligned under
           the title, so the two never sit ragged on top of each other. */}
-      <div className="mb-5 flex flex-wrap items-baseline gap-x-14 gap-y-3">
+      <div data-export="omit" className="mb-5 flex flex-wrap items-baseline gap-x-14 gap-y-3">
         <div className="flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:gap-7">
           <span className="shrink-0 whitespace-nowrap font-display text-sm font-medium tracking-tight text-muted sm:w-[4.25rem] sm:text-base">Group by</span>
           <ChartTabs
@@ -252,8 +262,7 @@ export function RaceStartChart({ data }: { data: RaceStartData }) {
                       className="block h-full w-full rounded-l-[1px]"
                       style={{ backgroundColor: color, transformOrigin: 'left' }}
                       initial={reduce ? false : { scaleX: 0 }}
-                      whileInView={{ scaleX: 1 }}
-                      viewport={{ once: true }}
+                      animate={barsShown || reduce ? { scaleX: 1 } : undefined}
                       transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay }}
                     />
                   </span>
@@ -268,8 +277,7 @@ export function RaceStartChart({ data }: { data: RaceStartData }) {
                         className="block h-full w-full rounded-r-[1px]"
                         style={{ backgroundColor: teamColorWithAlpha(r.colorTeam, 0.5), transformOrigin: 'left' }}
                         initial={reduce ? false : { scaleX: 0 }}
-                        whileInView={{ scaleX: 1 }}
-                        viewport={{ once: true }}
+                        animate={barsShown || reduce ? { scaleX: 1 } : undefined}
                         transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: delay + 0.05 }}
                       />
                     </span>
@@ -295,7 +303,7 @@ export function RaceStartChart({ data }: { data: RaceStartData }) {
       </ol>
       <FollowTip at={at} tip={tip} pointer={pointer} container={listRef} />
 
-      <p className="mt-4 text-sm text-muted">
+      <p data-export="omit" className="mt-4 text-sm text-muted">
         Times run from one shared instant for the whole field: when the median car left the grid. A
         slower reaction than that costs time, a quicker one gains it.
         {hasSpeed &&

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import { ChartTabs } from '@/components/ChartTabs'
+import { ExportButton } from '@/components/ExportButton'
 import { DesktopOnlyNote } from '@/components/DesktopOnlyNote'
 import { PointPopup } from '@/components/PointPopup'
 import { TeamSelectLegend } from '@/components/TeamSelectLegend'
@@ -133,19 +134,27 @@ export function SeasonDeploymentChart({
     {/* Mobile only gets the plain desktop-only note below (no tab selector, no outer panel
         chrome around an interactive chart that isn't there) -- this whole panel, tabs
         included, is desktop-only. */}
-    <div className="glass hidden w-full rounded-panel p-5 md:block">
+    <div data-export-card className="glass hidden w-full rounded-panel p-5 md:block">
       {/* Right-aligned, no title beside it: same shape as SeasonTrendChart's tab row (the
           other title-less chart on this page), not the title+tabs justify-between pairing
           DegradationChart/FightToPoleChart/PaceSpreadChart use. */}
-      <div className="mb-5 flex items-center justify-end gap-4">
-        <ChartTabs
-          ariaLabel="Group by teams or power units"
-          active={view}
-          onChange={changeView}
-          tabs={[
-            { value: 'teams', label: 'Teams' },
-            { value: 'pu', label: 'Power units' },
-          ]}
+      <div className="mb-5 flex items-center justify-end gap-6">
+        <div data-export="omit">
+          <ChartTabs
+            ariaLabel="Group by teams or power units"
+            active={view}
+            onChange={changeView}
+            tabs={[
+              { value: 'teams', label: 'Teams' },
+              { value: 'pu', label: 'Power units' },
+            ]}
+          />
+        </div>
+        <ExportButton
+          name="Deployment curve"
+          drawTitle="Deployment curve"
+          view={view === 'pu' ? 'Power units' : 'Teams'}
+          note="Full-throttle, no-braking samples. A drop at high speed is consistent with deployment running out; ERS is inferred, not measured."
         />
       </div>
 
@@ -242,7 +251,7 @@ export function SeasonDeploymentChart({
           />
         </div>
 
-        <p className="mt-4 text-sm text-muted">
+        <p data-export="omit" className="mt-4 text-sm text-muted">
           The faint points are full-throttle, no-braking samples from up to five of each driver&apos;s
           fastest race laps per weekend, pooled across the season; cornering samples (lateral acceleration
           of 2 m/s² or more) are excluded, so only straight-line deployment and harvesting show. Click a

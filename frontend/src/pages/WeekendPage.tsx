@@ -8,6 +8,7 @@ import { ChartTabs } from '@/components/ChartTabs'
 import { CountdownPanel } from '@/components/CountdownPanel'
 import { DegradationChart } from '@/components/DegradationChart'
 import { DesktopOnlyNote } from '@/components/DesktopOnlyNote'
+import { CardHeader } from '@/components/ExportButton'
 import { FightToPoleChart } from '@/components/FightToPoleChart'
 import { Insight } from '@/components/Insight'
 import { LoadingSwap } from '@/components/LoadingSwap'
@@ -22,6 +23,7 @@ import { SectionNav, type NavSection } from '@/components/SectionNav'
 import { CollapsibleSection, setAllSections } from '@/components/SectionTitle'
 import { Skeleton, SkeletonCard } from '@/components/Skeleton'
 import { Tooltip } from '@/components/Tooltip'
+import { ExportSource } from '@/lib/exportSource'
 import { expandTransition } from '@/lib/motion'
 import { availableViews } from '@/lib/raceResults'
 import {
@@ -79,8 +81,13 @@ function PracticeSectors({ data }: { data: SectorsData }) {
   }
 
   return (
-    <div className="glass rounded-panel p-6">
-      <h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">Best sectors</h2>
+    <div data-export-card className="glass rounded-panel p-6">
+      <CardHeader
+        className=""
+        title={<h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">Best sectors</h2>}
+        name="Best sectors"
+        view="Practice"
+      />
       <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-8">
         {[1, 2, 3].map((sector) => (
           <PracticeSectorChart key={sector} sector={sector} rows={data.drivers} />
@@ -117,19 +124,24 @@ function PracticeTopSpeeds({ data }: { data: TopSpeedsData }) {
   const domainMin = Math.min(...sorted.map(speedOf)) - (unit === 'mph' ? 4 : 6)
 
   return (
-    <div className="glass rounded-panel p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">Top speeds</h2>
-        <ChartTabs
-          ariaLabel="Speed unit"
-          active={unit}
-          onChange={setUnit}
-          tabs={[
-            { value: 'kmh', label: 'KM/H', hint: 'kilometres per hour' },
-            { value: 'mph', label: 'MPH', hint: 'miles per hour' },
-          ]}
-        />
-      </div>
+    <div data-export-card className="glass rounded-panel p-6">
+      <CardHeader
+        className=""
+        title={<h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">Top speeds</h2>}
+        name="Top speeds"
+        view={`Practice, ${unitLabel}`}
+        controls={
+          <ChartTabs
+            ariaLabel="Speed unit"
+            active={unit}
+            onChange={setUnit}
+            tabs={[
+              { value: 'kmh', label: 'KM/H', hint: 'kilometres per hour' },
+              { value: 'mph', label: 'MPH', hint: 'miles per hour' },
+            ]}
+          />
+        }
+      />
       <div className="mt-5">
         <BarChart
           rows={bars}
@@ -459,6 +471,7 @@ export function WeekendPage() {
   }
 
   return (
+    <ExportSource.Provider value={`${year} ${weekend.data?.event_name ?? `Round ${round}`}`}>
     <main className="mx-auto max-w-[1312px] px-6 py-16">
       <SectionNav sections={navSections} />
       {/* Hero text and the "Your three insights" section share one readiness signal (topReady)
@@ -692,7 +705,7 @@ export function WeekendPage() {
             >
               {sprintPace.data ? (
                 <ScrollReveal>
-                  <PaceSpreadChart pace={sprintPace.data} />
+                  <PaceSpreadChart pace={sprintPace.data} exportName="Sprint pace spread" />
                 </ScrollReveal>
               ) : (
                 <SkeletonCard label="Pace spread" className="min-h-[600px]" />
@@ -799,10 +812,7 @@ export function WeekendPage() {
               <div id="finishing-order" className="min-w-0 scroll-mt-24">
                 {results.data ? (
                   <ScrollReveal delay={0.1}>
-                    <div className="glass mx-auto w-full max-w-4xl rounded-panel p-6 sm:p-8">
-                      <h3 className="mb-6 font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">
-                        Finishing order
-                      </h3>
+                    <div data-export-card className="glass mx-auto w-full max-w-4xl rounded-panel p-6 sm:p-8">
                       <Results rows={results.data} />
                     </div>
                   </ScrollReveal>
@@ -826,5 +836,6 @@ export function WeekendPage() {
 
       <BackToTopButton />
     </main>
+    </ExportSource.Provider>
   )
 }

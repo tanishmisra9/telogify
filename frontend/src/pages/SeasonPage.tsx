@@ -2,6 +2,7 @@ import { Navigate, useParams } from 'react-router-dom'
 import { BackHomeButton } from '@/components/BackHomeButton'
 import { BackToTopButton } from '@/components/BackToTopButton'
 import { BlurFade } from '@/components/BlurFade'
+import { RankingCornerExport } from '@/components/ExportButton'
 import { Insight } from '@/components/Insight'
 import { LoadingSwap } from '@/components/LoadingSwap'
 import { SeasonDeploymentChart } from '@/components/SeasonDeploymentChart'
@@ -13,6 +14,7 @@ import { SkeletonCard } from '@/components/Skeleton'
 import { RankingTable, type RankingRow } from '@/components/RankingTable'
 import { SectionLede, SubTitle } from '@/components/SectionLede'
 import { deploymentInsights } from '@/lib/deploymentInsights'
+import { ExportSource } from '@/lib/exportSource'
 import { resolveTeamColor, teamColorWithAlpha } from '@/lib/teamColors'
 import { useIsMobile } from '@/lib/useIsMobile'
 import {
@@ -78,6 +80,7 @@ function SeasonView({ year }: { year: number }) {
   ].filter((s): s is NavSection => s !== null)
 
   return (
+    <ExportSource.Provider value={`${year} season`}>
     <main className="mx-auto max-w-[1312px] px-6 py-16 sm:py-24">
       <SectionNav sections={navSections} />
       <BlurFade>
@@ -118,7 +121,8 @@ function SeasonView({ year }: { year: number }) {
             {season.error ? (
               <p className="text-sm text-muted">No season data for {year}.</p>
             ) : rows.length > 0 ? (
-              <div className="glass rounded-panel p-6">
+              <div data-export-card className="glass relative rounded-panel p-6">
+                <RankingCornerExport name="Pace ranking" />
                 <RankingTable
                   rows={paceRankingRows}
                   fmtGap={(d) => `+${d.toFixed(3)}s`}
@@ -202,7 +206,8 @@ function SeasonView({ year }: { year: number }) {
                     m/s². The arrow is places gained or lost on recent rounds versus the whole season.
                   </SectionLede>
                   {deploymentRankingRows.length > 0 && (
-                    <div className="glass mb-8 rounded-panel p-6">
+                    <div data-export-card className="glass relative mb-8 rounded-panel p-6">
+                      <RankingCornerExport name="Deployment ranking" />
                       <RankingTable
                         rows={deploymentRankingRows}
                         fmtGap={(d) => `+${d.toFixed(2)}`}
@@ -283,6 +288,7 @@ function SeasonView({ year }: { year: number }) {
 
       <BackToTopButton />
     </main>
+    </ExportSource.Provider>
   )
 }
 

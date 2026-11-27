@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { m, useReducedMotion } from 'framer-motion'
 import { Car, CarDefs, CAR_W, useCarId } from '@/components/CarGlyph'
 import { ChartTabs } from '@/components/ChartTabs'
+import { CardHeader } from '@/components/ExportButton'
 import { FollowTip } from '@/components/FollowTip'
 import { BreakMark, GroupTicks, LadderStrip } from '@/components/LadderStrip'
 import { driverName } from '@/lib/drivers'
@@ -379,27 +380,42 @@ export function RaceResultsChart({ rows }: { rows: ResultRow[] }) {
       'One bar per car across the race distance, split into tyre stints. A dashed segment is a stint with no tyre data. A shaded row is a car that retired: its bar ends where its timing ends. DNS and DSQ are named at the far right.',
   }
 
+  // The captions are left out of an exported image; these keep it from being misread.
+  const exportNotes: Record<RaceView, string> = {
+    finishers: 'Each column has its own scale.',
+    places: officialStart
+      ? 'Places against the official starting grid.'
+      : 'Places against qualifying position; grid penalties are not reflected.',
+    strategy: 'A dashed segment has no tyre data; a shaded row is a car that retired.',
+  }
+
   return (
     <m.div
+      data-export-card
       className="glass w-full rounded-panel p-5"
       initial={reduce ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ type: 'spring', stiffness: 120, damping: 20 }}
     >
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">Race results</h2>
-        {views.length > 1 && (
-          <ChartTabs
-            ariaLabel="Race results view"
-            active={view}
-            onChange={(v) => {
-              setAt(null)
-              setPicked(v)
-            }}
-            tabs={TABS.filter((t) => views.includes(t.value))}
-          />
-        )}
-      </div>
+      <CardHeader
+        title={<h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">Race results</h2>}
+        name="Race results"
+        view={TABS.find((t) => t.value === view)?.label}
+        note={exportNotes[view]}
+        controls={
+          views.length > 1 && (
+            <ChartTabs
+              ariaLabel="Race results view"
+              active={view}
+              onChange={(v) => {
+                setAt(null)
+                setPicked(v)
+              }}
+              tabs={TABS.filter((t) => views.includes(t.value))}
+            />
+          )
+        }
+      />
 
       <FollowTip at={at} tip={tip} pointer={pointer} container={ref} />
       <div ref={ref} className="relative">
@@ -437,7 +453,7 @@ export function RaceResultsChart({ rows }: { rows: ResultRow[] }) {
           })}
         </ul>
       )}
-      <p className="mt-4 text-sm text-muted">{captions[view]}</p>
+      <p data-export="omit" className="mt-4 text-sm text-muted">{captions[view]}</p>
     </m.div>
   )
 }

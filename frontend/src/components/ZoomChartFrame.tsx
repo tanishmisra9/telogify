@@ -111,6 +111,8 @@ export function ZoomChartFrame({
           ref={viewportRef}
           role="region"
           aria-label={regionLabel}
+          // a zoomed chart exports its zoom window; at 1x the export widens to the whole season (see exportImage.stage)
+          data-export-keep-scroll={zoomed || undefined}
           tabIndex={0}
           className="overflow-auto overscroll-x-contain touch-pan-x touch-pan-y focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           style={zoomed ? { height: VIEWPORT_H } : undefined}
@@ -125,15 +127,17 @@ export function ZoomChartFrame({
           </svg>
         </div>
         <ScrollFadeEdge visible={canScrollRight} />
-        <svg width={view.w} height={STRIP_H} aria-hidden className="block">
-          <g ref={xGroup}>
+        {/* data-export-grow: an export that widens the plot widens this strip by the same amount, or the last rounds lose their labels */}
+        <svg width={view.w} height={STRIP_H} aria-hidden className="block" data-export-grow>
+          {/* data-export-unscroll: an export that widens the plot (1x) starts it at 0, so these labels drop their scroll offset too */}
+          <g ref={xGroup} data-export-unscroll={zoomed ? undefined : ''}>
             {xTicks.map((t) => (
               <text key={t.label} x={t.pos + PLOT_PAD_X} y={14} textAnchor="middle" fill="var(--color-muted)" fontSize={12}>
                 {t.label}
               </text>
             ))}
           </g>
-          <text x={view.w / 2} y={38} textAnchor="middle" fill="var(--color-muted)" fontSize={12}>
+          <text x="50%" y={38} textAnchor="middle" fill="var(--color-muted)" fontSize={12}>
             Round
           </text>
         </svg>

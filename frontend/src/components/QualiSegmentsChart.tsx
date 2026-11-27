@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { m, useReducedMotion } from 'framer-motion'
 import { Car, CarDefs, CAR_W, useCarId } from '@/components/CarGlyph'
+import { CardHeader } from '@/components/ExportButton'
 import { FollowTip } from '@/components/FollowTip'
 import { BreakMark, GroupTicks, LadderStrip } from '@/components/LadderStrip'
 import { driverName } from '@/lib/drivers'
@@ -99,12 +100,17 @@ export function QualiSegmentsChart({ data, sprint = false }: { data: QualiSegmen
 
   return (
     <m.div
+      data-export-card
       className="glass w-full rounded-panel p-5"
       initial={reduce ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ type: 'spring', stiffness: 120, damping: 20 }}
     >
-      <h2 className="mb-4 font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">{title}</h2>
+      <CardHeader
+        title={<h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">{title}</h2>}
+        name={title}
+        note="Each segment has its own scale."
+      />
 
       <FollowTip at={at} tip={tip} pointer={pointer} container={ref} />
       <div ref={ref} className="relative">
@@ -198,7 +204,7 @@ export function QualiSegmentsChart({ data, sprint = false }: { data: QualiSegmen
         </div>
       </div>
 
-      <p className="mt-4 text-sm text-muted">
+      <p data-export="omit" className="mt-4 text-sm text-muted">
         Each segment has its own scale, from its fastest car on the left, so compare positions only within a segment. The
         nose is the time; cars share rows so the gaps can use the full width. The red cutoff line is the slowest time that
         went through; a car that went out is in red with its gap to that line. A car behind a // mark is slower than

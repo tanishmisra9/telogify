@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import { ChartTabs } from '@/components/ChartTabs'
+import { ExportButton, RankingCornerExport } from '@/components/ExportButton'
 import { PointPopup } from '@/components/PointPopup'
 import { INNER_H, MARGIN, MIN_ROUND_SLOT, PLOT_PAD_X, ZoomChartFrame } from '@/components/ZoomChartFrame'
 import { ZoomControls } from '@/components/ZoomControls'
@@ -92,13 +93,22 @@ function SeasonStartChart({ data, activeView }: { data: SeasonStartData; activeV
 
   return (
     <m.div
+      data-export-card
       className="glass w-full rounded-panel p-5"
       initial={reduce ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={spring}
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <ZoomControls zoom={zoom} onIn={zoomIn} onOut={zoomOut} onReset={reset} />
+        <div data-export="omit">
+          <ZoomControls zoom={zoom} onIn={zoomIn} onOut={zoomOut} onReset={reset} />
+        </div>
+        <ExportButton
+          name="Start gap by round"
+          drawTitle="Start gap by round"
+          view={[activeView === 'pu' ? 'Power units' : 'Teams', zoom > MIN_ZOOM ? `zoomed ${zoom.toFixed(1)}x` : ''].filter(Boolean).join(', ')}
+          note="Hollow points: only 0 to 100 km/h could be read that round."
+        />
       </div>
 
       <ZoomChartFrame
@@ -160,7 +170,7 @@ function SeasonStartChart({ data, activeView }: { data: SeasonStartData; activeV
       <div className="mt-6 border-t border-border pt-5">
         <TeamSelectLegend rows={legendRows} selected={selected} onToggle={toggle} isFiltering={isFiltering} stackValue={isMobile} />
       </div>
-      <p className="mt-4 text-sm text-muted">
+      <p data-export="omit" className="mt-4 text-sm text-muted">
         Hollow points are rounds where only 0 to 100 km/h could be read (the first braking zone comes before
         200 km/h): they are drawn but kept out of the season figures, because the two scales differ. The
         legend shows the season gap with recent rounds weighted more (a round&apos;s weight halves every 6
@@ -196,7 +206,7 @@ export function SeasonStartSection({ data }: { data: SeasonStartData }) {
   const axis = niceAxis(maxGap)
 
   return (
-    <div>
+    <div data-export-scope>
       <SectionLede>
         Who launches best from a standing start. Each {unit} is ranked on the median 0 to 200 km/h time of its cars,
         as a percentage slower than the best start of each round, with recent rounds counting a little more. A race with a
@@ -217,7 +227,8 @@ export function SeasonStartSection({ data }: { data: SeasonStartData }) {
         </div>
       )}
       {rows.length > 0 && (
-        <div className="glass rounded-panel p-6">
+        <div data-export-card className="glass relative rounded-panel p-6">
+          <RankingCornerExport name="Race start ranking" view={activeView === 'pu' ? 'Power units' : 'Teams'} />
           <RankingTable
             rows={tableRows}
             fmtGap={formatGap}

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ChartTabs } from '@/components/ChartTabs'
+import { CardHeader } from '@/components/ExportButton'
 import { driverName } from '@/lib/drivers'
 import { canSwitchGap, gapText, type GapTo } from '@/lib/finishing'
 import { teamColorWithAlpha } from '@/lib/teamColors'
@@ -24,14 +25,20 @@ const HEAD = 'border-b border-border px-2 pb-2 text-sm font-semibold text-ink'
 // where a low alpha can't break readability.
 export function Results({ rows }: { rows: ResultRow[] }) {
   const [gapTo, setGapTo] = useState<GapTo>('leader')
-  if (rows.length === 0) return <p className="text-sm text-muted">No results.</p>
-  const switchable = canSwitchGap(rows)
+  const switchable = rows.length > 0 && canSwitchGap(rows)
 
   return (
     <div>
+      <CardHeader
+        className="mb-6"
+        title={<h3 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">Finishing order</h3>}
+        name="Finishing order"
+        view={switchable ? (gapTo === 'leader' ? 'Gap to the leader' : 'Gap to the car ahead') : undefined}
+      />
+      {rows.length === 0 && <p className="text-sm text-muted">No results.</p>}
       {switchable && (
         // Same labelled-switcher shape as the Race start chart's control bar.
-        <div className="mb-5 flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:gap-7">
+        <div data-export="omit" className="mb-5 flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:gap-7">
           <span className="shrink-0 whitespace-nowrap font-display text-sm font-medium tracking-tight text-muted sm:w-[4.25rem] sm:text-base">Gap to</span>
           <ChartTabs
             ariaLabel="Gap to the leader or to the car ahead"
@@ -44,6 +51,7 @@ export function Results({ rows }: { rows: ResultRow[] }) {
           />
         </div>
       )}
+    {rows.length > 0 && (
     <div className="overflow-x-auto">
       <ol className={`${GRID} min-w-[450px] sm:min-w-[586px]`} aria-label="Finishing order">
         <li className="contents" aria-hidden>
@@ -76,6 +84,7 @@ export function Results({ rows }: { rows: ResultRow[] }) {
         })}
       </ol>
     </div>
+    )}
     </div>
   )
 }

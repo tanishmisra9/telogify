@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import { ChartTabs } from '@/components/ChartTabs'
 import { DesktopOnlyNote } from '@/components/DesktopOnlyNote'
+import { CardHeader } from '@/components/ExportButton'
 import { FollowTip } from '@/components/FollowTip'
 import { TeamMark } from '@/components/TeamMark'
 import { TeamSelectLegend, type TeamSelectRow } from '@/components/TeamSelectLegend'
@@ -139,23 +140,29 @@ export function DegradationChart({ data }: { data: DegradationData }) {
 
   return (
     <m.div
+      data-export-card
       className="glass w-full rounded-panel p-5"
       initial={reduce ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={spring}
     >
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">Tyre degradation</h2>
-        <ChartTabs
-          ariaLabel="Compound"
-          active={compound}
-          onChange={(c) => {
-            setAt(null) // the lines under an open readout change with the compound
-            setCompound(c)
-          }}
-          tabs={compounds.map((c) => ({ value: c, label: c, hint: `${c.toLowerCase()} tyre degradation` }))}
-        />
-      </div>
+      <CardHeader
+        title={<h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">Tyre degradation</h2>}
+        name="Tyre degradation"
+        view={`${compound.charAt(0)}${compound.slice(1).toLowerCase()} tyre`}
+        note="Fuel-corrected lap time against tyre age. A bold line wears at least 1.5 times the field's median rate."
+        controls={
+          <ChartTabs
+            ariaLabel="Compound"
+            active={compound}
+            onChange={(c) => {
+              setAt(null) // the lines under an open readout change with the compound
+              setCompound(c)
+            }}
+            tabs={compounds.map((c) => ({ value: c, label: c, hint: `${c.toLowerCase()} tyre degradation` }))}
+          />
+        }
+      />
 
       {points.length === 0 ? (
         <p className="text-sm text-muted">No {compound.toLowerCase()} laps this race.</p>
@@ -279,7 +286,7 @@ export function DegradationChart({ data }: { data: DegradationData }) {
           <DegradationRankingList rows={legendRows} />
         </div>
       </div>
-      <p className="mt-4 hidden text-sm text-muted md:block">
+      <p data-export="omit" className="mt-4 hidden text-sm text-muted md:block">
         Fuel-corrected lap time against tyre age, one fitted line per team. A bold line wears at
         least 1.5 times the field&apos;s median rate on this compound. Teams are ranked worst wear first
         below: click one to isolate its line, click again to bring it back. Teams that never ran this

@@ -234,6 +234,7 @@ export function BarChart({
                   // open) actually moves them, which is the intended slide.
                   <m.g
                     key="bar-panel"
+                    data-export="omit"
                     className="pointer-events-none"
                     initial={{ opacity: 0, filter: 'blur(4px)' }}
                     animate={{ opacity: 1, filter: 'blur(0px)' }}

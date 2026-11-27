@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import { ChartTabs } from '@/components/ChartTabs'
+import { ExportButton } from '@/components/ExportButton'
 import { PointPopup } from '@/components/PointPopup'
 import { INNER_H, MARGIN, MIN_ROUND_SLOT, PLOT_PAD_X, ZoomChartFrame } from '@/components/ZoomChartFrame'
 import { ZoomControls } from '@/components/ZoomControls'
@@ -217,22 +218,34 @@ export function SeasonTrendChart({ rows, rounds }: { rows: SeasonConstructorRow[
 
   return (
     <m.div
+      data-export-card
       className="glass w-full rounded-panel p-5"
       initial={reduce ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={spring}
     >
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <ZoomControls zoom={zoom} onIn={zoomIn} onOut={zoomOut} onReset={reset} />
-        <ChartTabs
-          ariaLabel="Metric"
-          active={metric}
-          onChange={(mk) => {
-            setMetric(mk)
-            setHovered(null)
-          }}
-          tabs={(['cumulative', 'pace', 'quali'] as Metric[]).map((mkey) => ({ value: mkey, label: METRIC_LABEL[mkey] }))}
-        />
+      {/* Controls wrap on the left; the export button stays pinned to the first line's right (a 320px phone wraps the tabs). */}
+      <div className="mb-4 flex items-start gap-4">
+        <div data-export="omit" className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3">
+          <ZoomControls zoom={zoom} onIn={zoomIn} onOut={zoomOut} onReset={reset} />
+          <ChartTabs
+            ariaLabel="Metric"
+            active={metric}
+            onChange={(mk) => {
+              setMetric(mk)
+              setHovered(null)
+            }}
+            tabs={(['cumulative', 'pace', 'quali'] as Metric[]).map((mkey) => ({ value: mkey, label: METRIC_LABEL[mkey] }))}
+          />
+        </div>
+        <div className="hidden h-10 items-center md:flex">
+          <ExportButton
+            name="Gap by round"
+            drawTitle="Gap by round"
+            view={zoom > MIN_ZOOM ? `${METRIC_LABEL[metric]}, zoomed ${zoom.toFixed(1)}x` : METRIC_LABEL[metric]}
+            note="A stretch of line with no dot is filled in between the nearest rounds."
+          />
+        </div>
       </div>
 
       <ZoomChartFrame
@@ -306,7 +319,7 @@ export function SeasonTrendChart({ rows, rounds }: { rows: SeasonConstructorRow[
           stackValue={isMobile}
         />
       </div>
-      <p className="mt-4 text-sm text-muted">
+      <p data-export="omit" className="mt-4 text-sm text-muted">
         Each team's gap to the round's fastest team, round by round. Each dot is a real round (hover or
         tap it for the value); a stretch of line with no dot under it is filled in between the nearest
         rounds. 100% is that round's fastest team on this metric and higher is further behind, so a

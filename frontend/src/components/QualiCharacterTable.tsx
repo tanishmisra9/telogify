@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
 import { CornerDataNote } from '@/components/CornerDataNote'
+import { CardHeader } from '@/components/ExportButton'
 import { ScrollFadeEdge } from '@/components/ScrollFadeEdge'
 import { TeamMark, TeamRule } from '@/components/TeamMark'
 import { Tooltip } from '@/components/Tooltip'
@@ -144,10 +145,16 @@ export function QualiCharacterTable({
   const throttleRanks = rankDesc(rows.map((r) => r.full_throttle_pct))
 
   return (
-    <div className="glass rounded-panel p-6">
-      <h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">Car character</h2>
+    <div data-export-card className="glass rounded-panel p-6">
+      <CardHeader
+        className=""
+        title={<h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">Car character</h2>}
+        name={sprint ? 'Sprint car character' : 'Car character'}
+      />
 
-      <CharacterInsights insights={insights} />
+      <div data-export="omit">
+        <CharacterInsights insights={insights} />
+      </div>
 
       <div className="relative mt-6">
       <div ref={containerRef} className="overflow-x-auto overscroll-x-contain">

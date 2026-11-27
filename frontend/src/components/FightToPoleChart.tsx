@@ -1,6 +1,7 @@
 import { useId, useState, type MouseEvent } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import { ChartTabs } from '@/components/ChartTabs'
+import { CardHeader } from '@/components/ExportButton'
 import { CornerDataNote } from '@/components/CornerDataNote'
 import { TeamRule } from '@/components/TeamMark'
 import { driverName } from '@/lib/drivers'
@@ -324,19 +325,25 @@ export function FightToPoleChart({ data, sprint = false }: { data: QualiTraceDat
   }
 
   return (
-    <div className="glass w-full select-none rounded-panel p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">{title}</h2>
-        <ChartTabs
-          ariaLabel="Speed unit"
-          active={unit}
-          onChange={setUnit}
-          tabs={[
-            { value: 'kmh', label: 'KM/H', hint: 'kilometres per hour' },
-            { value: 'mph', label: 'MPH', hint: 'miles per hour' },
-          ]}
-        />
-      </div>
+    <div data-export-card className="glass w-full select-none rounded-panel p-5">
+      <CardHeader
+        className=""
+        title={<h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">{title}</h2>}
+        name={title}
+        view={[shown.map((d) => driverName(d.driver)).join(' vs '), unitLabel].filter(Boolean).join(', ')}
+        note={ref ? `Delta is the running gap to ${refLap}.` : undefined}
+        controls={
+          <ChartTabs
+            ariaLabel="Speed unit"
+            active={unit}
+            onChange={setUnit}
+            tabs={[
+              { value: 'kmh', label: 'KM/H', hint: 'kilometres per hour' },
+              { value: 'mph', label: 'MPH', hint: 'miles per hour' },
+            ]}
+          />
+        }
+      />
 
       {poleMissing && (
         <p className="mt-2 text-xs text-muted">
@@ -366,13 +373,14 @@ export function FightToPoleChart({ data, sprint = false }: { data: QualiTraceDat
                 </span>
               ))}
             </span>
-            <span className="ml-auto inline-flex items-center text-muted">
+            <span data-export="omit" className="ml-auto inline-flex items-center text-muted">
               <span className="sr-only">{open ? 'Close driver picker' : 'Change drivers'}</span>
               <Chevron open={open} />
             </span>
           </button>
           <button
             type="button"
+            data-export="omit"
             onClick={() => setPicked(null)}
             disabled={isDefault}
             className="inline-flex min-h-11 shrink-0 items-center border-b-2 border-transparent font-display text-base font-medium tracking-tight text-muted transition-colors enabled:cursor-pointer enabled:hover:border-ink enabled:hover:text-ink disabled:opacity-40"
@@ -384,6 +392,7 @@ export function FightToPoleChart({ data, sprint = false }: { data: QualiTraceDat
           {open && (
             <m.div
               id={panelId}
+              data-export="omit"
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
@@ -539,7 +548,7 @@ export function FightToPoleChart({ data, sprint = false }: { data: QualiTraceDat
 
       {data.corners.length === 0 && <CornerDataNote />}
 
-      <p className="mt-4 text-sm text-muted">
+      <p data-export="omit" className="mt-4 text-sm text-muted">
         Telemetry from each driver's fastest {sprint ? 'sprint qualifying' : 'qualifying'} lap,
         aligned by position on track; dotted lines mark turn numbers. Delta is the running time
         gap to {refLap}:
