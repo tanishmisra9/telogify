@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
+import { BreakMark } from '@/components/LadderStrip'
 import { ScrollFadeEdge } from '@/components/ScrollFadeEdge'
+import { clipCeiling } from '@/lib/barAxis'
 import { resolveTeamColor, teamColorWithAlpha } from '@/lib/teamColors'
 import { useScrollFade } from '@/lib/useScrollFade'
 
@@ -43,10 +45,14 @@ export function BarChart({
   rows,
   formatValue = (v) => v.toFixed(3),
   domainMin = 0,
+  clippedLabel,
 }: {
   rows: BarChartRow[]
   formatValue?: (v: number, row: BarChartRow) => string
   domainMin?: number
+  /** Opts into the outlier clip (rows must be gaps, 0 = best): a far-out bar is cut at the top, marked `//` and
+   * labelled with this. The hover tag still shows the real figure. */
+  clippedLabel?: (v: number) => string
 }) {
   const [hoveredId, setHoveredId] = useState<string | null>(null)
   // The hover hit-rect spans a column's full width (see below), so the cursor can land
@@ -103,9 +109,10 @@ export function BarChart({
   const width = innerW + MARGIN.right
 
   const lo = Math.min(domainMin, ...rows.map((r) => r.value))
-  const hi = Math.max(...rows.map((r) => r.value)) || 1
+  const ceiling = clippedLabel ? clipCeiling(rows.map((r) => r.value)) : null
+  const hi = ceiling ?? (Math.max(...rows.map((r) => r.value)) || 1)
   const span = hi - lo || 1
-  const y = (v: number) => INNER_H * (1 - (v - lo) / span)
+  const y = (v: number) => INNER_H * (1 - (Math.min(v, hi) - lo) / span)
 
   const step = innerW / rows.length
   const bw = Math.min(30, step * 0.6)
@@ -195,6 +202,14 @@ export function BarChart({
                   rx={2}
                   className="pointer-events-none"
                 />
+                {ceiling != null && r.value > ceiling && (
+                  <g data-clipped className="pointer-events-none">
+                    <BreakMark x={cx + 7} y={top + 12} />
+                    <text x={cx} y={top - 6} textAnchor="middle" fill="var(--color-muted)" fontSize={10.5} className="num">
+                      {clippedLabel!(r.value)}
+                    </text>
+                  </g>
+                )}
                 <text x={cx} y={INNER_H + 21} textAnchor="middle" fill="var(--color-ink)" fontSize={13.5} fontWeight={600} className="pointer-events-none font-display">
                   {r.label}
                 </text>

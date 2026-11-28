@@ -20,6 +20,12 @@ export function rankAsc(values: (number | null)[]): number[] {
   return rankDesc(values.map((v) => (v == null ? null : -v)))
 }
 
+/** 1 + how many values are strictly better, so equal figures get equal ranks (and shades). null ranks after every number. */
+export function tiedRank(values: (number | null)[], lowerIsBetter: boolean): number[] {
+  const score = (v: number | null) => (v == null ? -Infinity : lowerIsBetter ? -v : v)
+  return values.map((v) => 1 + values.filter((o) => score(o) > score(v)).length)
+}
+
 export function heatBg(rank: number, total: number, opacityMax = 0.22): string {
   if (total <= 1) return 'transparent'
   const t = 1 - (rank - 1) / (total - 1)

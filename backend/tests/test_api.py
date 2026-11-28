@@ -382,6 +382,80 @@ def test_topspeeds(client):
     assert abs(top["max_speed_mph"] - 325.0 * 0.621371) < 1e-6
 
 
+def _add_practice(test_engine, code, nor, lec):
+    """Adds a practice session where NOR / LEC set the given (s1, s2, s3)."""
+    with Session(test_engine) as db:
+        wk = db.exec(select(RaceWeekend).where(RaceWeekend.year == 2025, RaceWeekend.round == 11)).first()
+        ses = SessionRow(weekend_id=wk.id, session_type=code, status="loaded")
+        db.add(ses)
+        db.commit()
+        db.refresh(ses)
+        for driver, times in (("NOR", nor), ("LEC", lec)):
+            for sector, t in enumerate(times, start=1):
+                db.add(SectorBest(session_id=ses.id, driver=driver, sector=sector, best_time_s=t))
+        db.add(StraightSegment(session_id=ses.id, driver="NOR", drs_zone_id=0, max_speed_kmh=340.0, trap_speed_kmh=338.0))
+        db.commit()
+
+
+def test_practice_session_filter(client, test_engine):
+    _add_practice(test_engine, "FP2", (29.0, 39.0, 20.0), (29.1, 39.1, 20.1))
+    for path in ("sectors", "topspeeds"):
+        one = client.get(f"/weekends/2025/11/{path}?session=FP1").json()
+        assert one["session"] == "FP1"
+        assert {d["session_type"] for d in one["drivers"]} == {"FP1"}
+        pooled = client.get(f"/weekends/2025/11/{path}").json()
+        assert pooled["session"] is None
+        assert "FP2" in {d["session_type"] for d in pooled["drivers"]}
+        assert client.get(f"/weekends/2025/11/{path}?session=Q").status_code == 422
+    empty = client.get("/weekends/2025/11/sectors?session=FP3").json()
+    assert empty["session"] == "FP3" and empty["drivers"] == []
+
+
+def test_practice_ranking_form_is_movement_since_the_previous_session(client, test_engine):
+    # FP2: Ferrari ahead. FP3: McLaren ahead by enough to lead the pool too.
+    _add_practice(test_engine, "FP2", (29.5, 39.5, 20.5), (29.0, 39.0, 20.0))
+    _add_practice(test_engine, "FP3", (28.0, 38.0, 19.0), (29.0, 39.0, 20.0))
+
+    def get(q=""):
+        return client.get(f"/weekends/2025/11/practice-ranking{q}").json()
+
+    fp2 = get("?session=FP2")
+    assert [r["constructor"] for r in fp2["rows"]] == ["Ferrari", "McLaren"]
+    # FP1 has no S3, so nobody was ranked then: no arrow.
+    assert fp2["form_from"] == "FP1" and [r["form_places"] for r in fp2["rows"]] == [None, None]
+
+    fp3 = get("?session=FP3")
+    assert (fp3["session"], fp3["form_from"], fp3["form_to"]) == ("FP3", "FP2", "FP3")
+    assert [(r["constructor"], r["form_places"]) for r in fp3["rows"]] == [("McLaren", 1), ("Ferrari", -1)]
+
+    pooled = get()
+    assert (pooled["session"], pooled["form_from"], pooled["form_to"]) == (None, "FP2", "FP3")
+    assert [(r["constructor"], r["form_places"]) for r in pooled["rows"]] == [("McLaren", 1), ("Ferrari", -1)]
+    assert pooled["rows"][0]["top_speed_mph"] == pytest.approx(340.0 * 0.621371)
+
+    first = get("?session=FP1")
+    assert first["form_from"] is None
+    assert all(r["rank"] is None for r in first["rows"])
+
+
+def test_practice_ranking_uses_the_team_driven_for_in_that_session(client, test_engine):
+    _add_practice(test_engine, "FP2", (29.0, 39.0, 20.0), (30.0, 40.0, 21.0))
+    with Session(test_engine) as db:
+        fp2 = db.exec(select(SessionRow).where(SessionRow.session_type == "FP2")).one()
+        # NOR drove the Williams in FP2 only; LEC's blank row must fall back to the weekend team.
+        db.add(SessionResult(session_id=fp2.id, position=1, driver="NOR", constructor="Williams"))
+        db.add(SessionResult(session_id=fp2.id, position=2, driver="LEC", constructor=""))
+        db.commit()
+    rows = client.get("/weekends/2025/11/practice-ranking?session=FP2").json()["rows"]
+    assert [r["constructor"] for r in rows] == ["Williams", "Ferrari"]
+
+
+def test_practice_ranking_session_not_run(client):
+    data = client.get("/weekends/2025/11/practice-ranking?session=FP3").json()
+    assert data["rows"] == [] and data["form_from"] is None
+    assert client.get("/weekends/2025/11/practice-ranking?session=Q").status_code == 422
+
+
 def test_quali_character(client):
     data = client.get("/weekends/2025/11/quali-character").json()
     assert data["session_type"] == "Q"
@@ -581,9 +655,11 @@ def test_empty_weekend_endpoints_return_placeholder_shapes(test_engine):
         client = TestClient(fresh_app)
         assert client.get("/weekends/2024/1/pace").json()["drivers"] == []
         sectors = client.get("/weekends/2024/1/sectors").json()
-        assert sectors == {"indicative": True, "drivers": [], "dominance": []}
+        assert sectors == {"indicative": True, "session": None, "drivers": [], "dominance": []}
         topspeeds = client.get("/weekends/2024/1/topspeeds").json()
-        assert topspeeds == {"indicative": True, "drivers": []}
+        assert topspeeds == {"indicative": True, "session": None, "drivers": []}
+        ranking = client.get("/weekends/2024/1/practice-ranking").json()
+        assert ranking == {"session": None, "form_from": None, "form_to": None, "rows": []}
         qc = client.get("/weekends/2024/1/quali-character").json()
         assert qc["session_type"] is None and qc["rows"] == []
         trace = client.get("/weekends/2024/1/quali-trace").json()

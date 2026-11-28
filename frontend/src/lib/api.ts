@@ -1,5 +1,5 @@
 import type { StartRow } from '@/lib/raceStart'
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore, useRef } from 'react'
 
 const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
 
@@ -174,6 +174,8 @@ export interface SectorBestRow {
 
 export interface SectorsData {
   indicative: boolean
+  // Optional: Vercel deploys before Railway. null = all practice sessions pooled.
+  session?: string | null
   drivers: SectorBestRow[]
   dominance: SectorDominanceRow[]
 }
@@ -188,7 +190,26 @@ export interface TopSpeedRow {
 
 export interface TopSpeedsData {
   indicative: boolean
+  session?: string | null
   drivers: TopSpeedRow[]
+}
+
+export interface PracticeRankingRow {
+  constructor: string
+  rank: number | null
+  theoretical_lap_s: number | null
+  gap_s: number | null
+  sector_gap_s: Record<'1' | '2' | '3', number | null>
+  top_speed_kmh: number | null
+  top_speed_mph: number | null
+  form_places: number | null
+}
+
+export interface PracticeRankingData {
+  session: string | null
+  form_from: string | null
+  form_to: string | null
+  rows: PracticeRankingRow[]
 }
 
 export type DragLabel = 'efficient, low drag' | 'draggy, high-downforce' | 'lacks efficiency' | 'balanced'
@@ -502,10 +523,18 @@ export function usePendingWhileMounted(): void {
 
 // path may be null to defer fetching (e.g. until a route param or another fetch resolves
 // the real path); loading starts false in that case since nothing is in flight.
+/** Only the query changed (a session switch under content already on screen). Such a fetch stays out of the settled
+ * count, or the footer and back-to-top button vanish and replay their reveal on every click. The same path twice is NOT
+ * one: that is StrictMode re-running the first load. */
+export function isRefetch(previous: string | null, next: string): boolean {
+  return previous !== null && previous !== next && previous.split('?')[0] === next.split('?')[0]
+}
+
 export function useApi<T>(path: string | null) {
   const [data, setData] = useState<T | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(path !== null)
+  const lastPath = useRef<string | null>(null)
 
   useEffect(() => {
     if (path === null) {
@@ -514,14 +543,20 @@ export function useApi<T>(path: string | null) {
     }
     let alive = true
     setLoading(true)
-    pendingRequests++
-    scheduleSettleCheck()
+    const tracked = !isRefetch(lastPath.current, path)
+    lastPath.current = path
+    if (tracked) {
+      pendingRequests++
+      scheduleSettleCheck()
+    }
     apiGet<T>(path)
       .then((d) => alive && (setData(d), setError(null)))
       .catch((e) => alive && setError(String(e)))
       .finally(() => {
-        pendingRequests--
-        scheduleSettleCheck()
+        if (tracked) {
+          pendingRequests--
+          scheduleSettleCheck()
+        }
         alive && setLoading(false)
       })
     return () => {

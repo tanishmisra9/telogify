@@ -32,7 +32,12 @@ from telogify.analysis.race_pace import (
     stop_count_spread,
 )
 from telogify.analysis.results_views import build_quali_segments, places_gained
-from telogify.analysis.sectors import best_across_sessions, best_top_speeds, sector_dominance
+from telogify.analysis.sectors import (
+    best_across_sessions,
+    best_top_speeds,
+    sector_dominance,
+    team_practice_ranking,
+)
 from telogify.traced_examples import example_for, parse_trace
 from telogify.analysis.season import (
     build_season_accel_by_round,
@@ -472,22 +477,44 @@ def weekend_pace(
     }
 
 
-@router.get("/weekends/{year}/{round}/sectors")
-def weekend_sectors(year: int, round: int, db: Session = Depends(get_session)):
-    """Best sector 1/2/3 across practice sessions, per driver, tagged with which session each
-    best came from. Indicative only: fuel loads and engine modes vary run to run."""
-    w = _weekend(db, year, round)
-    sessions = [s for s in _weekend_sessions(db, w.id) if s.session_type in PRACTICE_SESSIONS]
-    if not sessions:
-        return {"indicative": True, "drivers": [], "dominance": []}
+PracticeCode = Literal["FP1", "FP2", "FP3"]
 
-    dc = _weekend_driver_constructor(db, w.id)
-    rows = [
+
+def _practice_sessions(db: Session, weekend_id: int) -> list[SessionRow]:
+    return [s for s in _weekend_sessions(db, weekend_id) if s.session_type in PRACTICE_SESSIONS]
+
+
+def _practice_sector_rows(db: Session, sessions: list[SessionRow]) -> list[dict]:
+    return [
         {"driver": r.driver, "sector": r.sector, "best_time_s": r.best_time_s, "session_type": s.session_type}
         for s in sessions
         for r in db.exec(select(SectorBest).where(SectorBest.session_id == s.id)).all()
     ]
-    bests = best_across_sessions(rows)
+
+
+def _practice_speed_rows(db: Session, sessions: list[SessionRow]) -> list[dict]:
+    return [
+        {"driver": r.driver, "session_type": s.session_type, "max_speed_kmh": r.max_speed_kmh}
+        for s in sessions
+        for r in db.exec(select(StraightSegment).where(StraightSegment.session_id == s.id)).all()
+        if r.max_speed_kmh is not None
+    ]
+
+
+@router.get("/weekends/{year}/{round}/sectors")
+def weekend_sectors(
+    year: int, round: int, session: PracticeCode | None = None, db: Session = Depends(get_session)
+):
+    """Best sector 1/2/3 in practice, per driver, tagged with which session each best came from.
+    Pools every practice session unless `session` picks one. Indicative only: fuel loads and
+    engine modes vary run to run."""
+    w = _weekend(db, year, round)
+    sessions = [s for s in _practice_sessions(db, w.id) if session in (None, s.session_type)]
+    if not sessions:
+        return {"indicative": True, "session": session, "drivers": [], "dominance": []}
+
+    dc = _weekend_driver_constructor(db, w.id)
+    bests = best_across_sessions(_practice_sector_rows(db, sessions))
     enriched = [
         {"driver": b.driver, "sector": b.sector, "best_time_s": b.best_time_s, "constructor": dc.get(b.driver)}
         for b in bests
@@ -495,6 +522,7 @@ def weekend_sectors(year: int, round: int, db: Session = Depends(get_session)):
     dominance = sector_dominance(enriched)
     return {
         "indicative": True,
+        "session": session,
         "drivers": [
             {
                 "driver": b.driver,
@@ -513,24 +541,22 @@ def weekend_sectors(year: int, round: int, db: Session = Depends(get_session)):
 
 
 @router.get("/weekends/{year}/{round}/topspeeds")
-def weekend_topspeeds(year: int, round: int, db: Session = Depends(get_session)):
-    """Each driver's highest top speed across practice sessions, km/h and mph, tagged with
-    which session it came from. Indicative only."""
+def weekend_topspeeds(
+    year: int, round: int, session: PracticeCode | None = None, db: Session = Depends(get_session)
+):
+    """Each driver's highest top speed in practice, km/h and mph, tagged with which session it
+    came from. Pools every practice session unless `session` picks one. Indicative only."""
     w = _weekend(db, year, round)
-    sessions = [s for s in _weekend_sessions(db, w.id) if s.session_type in PRACTICE_SESSIONS]
+    sessions = [s for s in _practice_sessions(db, w.id) if session in (None, s.session_type)]
     if not sessions:
-        return {"indicative": True, "drivers": []}
+        return {"indicative": True, "session": session, "drivers": []}
 
     dc = _weekend_driver_constructor(db, w.id)
-    rows = [
-        {"driver": r.driver, "session_type": s.session_type, "max_speed_kmh": r.max_speed_kmh}
-        for s in sessions
-        for r in db.exec(select(StraightSegment).where(StraightSegment.session_id == s.id)).all()
-        if r.max_speed_kmh is not None
-    ]
+    rows = _practice_speed_rows(db, sessions)
     bests = sorted(best_top_speeds(rows), key=lambda r: r["max_speed_kmh"], reverse=True)
     return {
         "indicative": True,
+        "session": session,
         "drivers": [
             {
                 "driver": b["driver"],
@@ -541,6 +567,52 @@ def weekend_topspeeds(year: int, round: int, db: Session = Depends(get_session))
             }
             for b in bests
         ],
+    }
+
+
+@router.get("/weekends/{year}/{round}/practice-ranking")
+def weekend_practice_ranking(
+    year: int, round: int, session: PracticeCode | None = None, db: Session = Depends(get_session)
+):
+    """Teams ranked by theoretical practice lap, pooled or for one session. `form_places` is
+    rank movement since one session earlier (positive = gained): FPn against the session before
+    it, pooled against the pool without its latest session. `form_from` is that earlier session
+    and `form_to` the latest one in this view; both are null/unused when there is nothing earlier."""
+    w = _weekend(db, year, round)
+    sessions = _practice_sessions(db, w.id)
+    codes = [s.session_type for s in sessions]
+    if session is None:
+        current, previous = sessions, sessions[:-1]
+    elif session in codes:
+        i = codes.index(session)
+        current, previous = [sessions[i]], sessions[i - 1 : i] if i else []
+    else:
+        current, previous = [], []
+
+    weekend_dc = _weekend_driver_constructor(db, w.id)
+    # A driver's team is the one they drove for in THAT session; some practice results carry a blank team.
+    dc = {s.session_type: {**weekend_dc, **_driver_constructor(db, s.id)} for s in sessions}
+
+    def rank(of: list[SessionRow]) -> list[dict]:
+        def tag(rows: list[dict]) -> list[dict]:
+            return [{**r, "constructor": dc[r["session_type"]].get(r["driver"])} for r in rows]
+
+        return team_practice_ranking(
+            tag(_practice_sector_rows(db, of)), tag(_practice_speed_rows(db, of))
+        )
+
+    before = {r["constructor"]: r["rank"] for r in rank(previous)}
+    rows = rank(current)
+    for r in rows:
+        prev_rank = before.get(r["constructor"])
+        r["form_places"] = prev_rank - r["rank"] if prev_rank and r["rank"] else None
+        kmh = r["top_speed_kmh"]
+        r["top_speed_mph"] = None if kmh is None else kmh * 0.621371
+    return {
+        "session": session,
+        "form_from": previous[-1].session_type if previous else None,
+        "form_to": current[-1].session_type if current else None,
+        "rows": rows,
     }
 
 

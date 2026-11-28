@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { rankDesc, rankAsc, heatBg } from './heat'
+import { rankDesc, rankAsc, heatBg, tiedRank } from './heat'
 
 describe('rankDesc', () => {
   it('ranks the highest value as 1', () => {
@@ -31,5 +31,12 @@ describe('heatBg', () => {
     // Rank 2 of 4 is halfway down the linear scale but should read as much fainter,
     // not "almost as strong as the leader".
     expect(heatBg(2, 4)).toBe('color-mix(in oklch, var(--color-accent) 7%, transparent)')
+  })
+})
+
+describe('tiedRank', () => {
+  it('gives equal values the same rank', () => {
+    expect(tiedRank([331, 340, 331, null], false)).toEqual([2, 1, 2, 4])
+    expect(tiedRank([0.1, 0, 0.1], true)).toEqual([2, 1, 2])
   })
 })

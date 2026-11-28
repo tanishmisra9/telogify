@@ -45,6 +45,8 @@ export function RankingTable({
   ticks: ticksProp,
   tickLabel,
   nameHeader = 'Team',
+  formHint = formMoveSentence,
+  scaleMax,
 }: {
   rows: RankingRow[]
   fmtGap: (d: number) => string
@@ -52,11 +54,16 @@ export function RankingTable({
   ticks?: number[]
   tickLabel: (t: number) => string
   nameHeader?: string
+  // The arrow's tooltip; the default compares recent form with the season, as on Trends.
+  formHint?: (places: number | null) => string | null
+  // Ends the bar scale early: a row whose gap exceeds it gets a full bar marked //.
+  scaleMax?: number
 }) {
   const reduce = useReducedMotion()
   const values = rows.map((r) => r.gap)
   const present = values.filter((v): v is number => v != null)
-  const maxGap = present.length > 0 ? Math.max(...present) - Math.min(...present) : 0
+  const best = Math.min(...present)
+  const maxGap = scaleMax ?? (present.length > 0 ? Math.max(...present) - best : 0)
   const ticks = ticksProp ?? axisTicks(maxGap)
   const cells = gapCells(values, fmtGap)
   const fractions = barFractions(values)
@@ -92,12 +99,14 @@ export function RankingTable({
 
       <ol>
         {rows.map((r, i) => {
-          const fraction = fractions[i]
+          const clipped = scaleMax != null && r.gap != null && r.gap - best > scaleMax
+          const fraction =
+            scaleMax != null && r.gap != null ? Math.min(1, (r.gap - best) / scaleMax) : fractions[i]
           const cell = cells[i]
           const figure =
             cell == null ? '–' : cell === 'best' ? <span className="font-sans font-semibold text-ink">leader</span> : cell
           const arrow = formArrow(r.formPlaces)
-          const hint = formMoveSentence(r.formPlaces)
+          const hint = formHint(r.formPlaces)
           const arrowEl = arrow && (
             <span
               className={`text-xs ${r.formPlaces != null && r.formPlaces > 0 ? 'text-ink' : 'text-muted'}`}
@@ -145,6 +154,11 @@ export function RankingTable({
                   animate={{ scaleX: 1 }}
                   transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: reduce ? 0 : i * 0.03 }}
                 />
+              )}
+              {clipped && (
+                <span data-clipped aria-hidden className="num absolute inset-y-0 right-1 flex items-center text-xs text-ink">
+                  //
+                </span>
               )}
             </span>
           )

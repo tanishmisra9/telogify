@@ -80,6 +80,50 @@ def sector_dominance(rows: list[dict]) -> list[SectorDominance]:
     return sorted(out, key=lambda d: d.sector)
 
 
+def team_practice_ranking(sector_rows: list[dict], speed_rows: list[dict]) -> list[dict]:
+    """sector_rows: dicts with constructor, sector, best_time_s. speed_rows: dicts with
+    constructor, max_speed_kmh. Any number of rows per team (both cars, several sessions).
+
+    Ranks teams by theoretical lap: the team's best S1 + S2 + S3, each taken from either car
+    and possibly from different laps. A team missing a sector has no theoretical lap, so it
+    sorts last with rank None.
+    """
+    sectors: dict[str, dict[int, float]] = defaultdict(dict)
+    for r in sector_rows:
+        team = r.get("constructor")
+        if team is None:
+            continue
+        cur = sectors[team].get(r["sector"])
+        if cur is None or r["best_time_s"] < cur:
+            sectors[team][r["sector"]] = r["best_time_s"]
+
+    speeds: dict[str, float] = {}
+    for r in speed_rows:
+        team = r.get("constructor")
+        if team is not None:
+            speeds[team] = max(r["max_speed_kmh"], speeds.get(team, r["max_speed_kmh"]))
+
+    laps = {t: sum(s[n] for n in (1, 2, 3)) for t, s in sectors.items() if {1, 2, 3} <= s.keys()}
+    best_lap = min(laps.values(), default=None)
+    best_sector = {n: min((s[n] for s in sectors.values() if n in s), default=None) for n in (1, 2, 3)}
+
+    ordered = sorted(sectors.keys() | speeds.keys(), key=lambda t: (t not in laps, laps.get(t, 0), t))
+    return [
+        {
+            "constructor": team,
+            "rank": i + 1 if team in laps else None,
+            "theoretical_lap_s": laps.get(team),
+            "gap_s": laps[team] - best_lap if team in laps else None,
+            "sector_gap_s": {
+                n: sectors[team][n] - best_sector[n] if n in sectors.get(team, {}) else None
+                for n in (1, 2, 3)
+            },
+            "top_speed_kmh": speeds.get(team),
+        }
+        for i, team in enumerate(ordered)
+    ]
+
+
 def best_top_speeds(rows: list[dict]) -> list[dict]:
     """rows: dicts with driver, session_type, max_speed_kmh (one row per zone; multiple
     zones/sessions per driver are expected). Returns each driver's single highest top

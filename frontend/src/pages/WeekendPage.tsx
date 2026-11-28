@@ -13,6 +13,7 @@ import { FightToPoleChart } from '@/components/FightToPoleChart'
 import { Insight } from '@/components/Insight'
 import { LoadingSwap } from '@/components/LoadingSwap'
 import { PaceSpreadChart } from '@/components/PaceSpreadChart'
+import { PracticeTeamRanking } from '@/components/PracticeTeamRanking'
 import { QualiCharacterTable } from '@/components/QualiCharacterTable'
 import { QualiSegmentsChart } from '@/components/QualiSegmentsChart'
 import { RaceStartChart } from '@/components/RaceStartChart'
@@ -24,13 +25,16 @@ import { CollapsibleSection, setAllSections } from '@/components/SectionTitle'
 import { Skeleton, SkeletonCard } from '@/components/Skeleton'
 import { Tooltip } from '@/components/Tooltip'
 import { ExportSource } from '@/lib/exportSource'
+import { clipCeiling } from '@/lib/barAxis'
 import { expandTransition } from '@/lib/motion'
+import { practiceViewLabel } from '@/lib/practice'
 import { availableViews } from '@/lib/raceResults'
 import {
   useApi,
   type DegradationData,
   type InsightItem,
   type PaceData,
+  type PracticeRankingData,
   type QualiCharacterData,
   type QualiInsightItem,
   type QualiSegmentsData,
@@ -70,7 +74,11 @@ function PracticeSectorChart({ sector, rows }: { sector: number; rows: SectorBes
   return (
     <div>
       <h3 className="mb-2 text-[1.35rem] font-semibold text-ink">Sector {sector}</h3>
-      <BarChart rows={bars} formatValue={(v, row) => (row.displayValue != null ? `${v.toFixed(3)}s` : `+${v.toFixed(3)}s`)} />
+      <BarChart
+        rows={bars}
+        formatValue={(v, row) => (row.displayValue != null ? `${v.toFixed(3)}s` : `+${v.toFixed(3)}s`)}
+        clippedLabel={(v) => `+${v.toFixed(1)}s`}
+      />
     </div>
   )
 }
@@ -80,13 +88,20 @@ function PracticeSectors({ data }: { data: SectorsData }) {
     return <p className="text-sm text-muted">No practice sector data yet.</p>
   }
 
+  const anyClipped = [1, 2, 3].some((sector) => {
+    const times = data.drivers.filter((r) => r.sector === sector).map((r) => r.best_time_s)
+    const fastest = Math.min(...times)
+    return clipCeiling(times.map((t) => t - fastest)) != null
+  })
+
   return (
     <div data-export-card className="glass rounded-panel p-6">
       <CardHeader
         className=""
         title={<h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">Best sectors</h2>}
         name="Best sectors"
-        view="Practice"
+        view={practiceViewLabel(data.session)}
+        note={anyClipped ? 'Bars marked // run past the scale; the real gap is printed above them.' : undefined}
       />
       <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-8">
         {[1, 2, 3].map((sector) => (
@@ -97,6 +112,7 @@ function PracticeSectors({ data }: { data: SectorsData }) {
         Indicative: practice fuel loads and engine modes vary between runs, so this is a read on
         where time is, not a verdict. Bars are each driver's gap to the fastest sector time; the
         leader's label is its time.
+        {anyClipped && ' Bars marked // run past the scale (for example, a driver who never set a representative lap); the real gap is printed above them.'}
       </p>
     </div>
   )
@@ -129,7 +145,7 @@ function PracticeTopSpeeds({ data }: { data: TopSpeedsData }) {
         className=""
         title={<h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">Top speeds</h2>}
         name="Top speeds"
-        view={`Practice, ${unitLabel}`}
+        view={`${practiceViewLabel(data.session)}, ${unitLabel}`}
         controls={
           <ChartTabs
             ariaLabel="Speed unit"
@@ -317,8 +333,9 @@ function FightToPoleDesktopNote({ sprint = false }: { sprint?: boolean }) {
 function PracticeSkeleton() {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
-      <SkeletonCard label="Best sectors" className="min-h-[560px]" />
-      <SkeletonCard label="Top speeds" className="min-h-[300px]" />
+      <SkeletonCard label="Best sectors" className="min-h-[1192px] sm:min-h-[1148px]" />
+      <SkeletonCard label="Top speeds" className="min-h-[467px] sm:min-h-[423px]" />
+      <SkeletonCard label="Team ranking" className="min-h-[1608px] sm:min-h-[1345px]" />
     </div>
   )
 }
@@ -364,8 +381,25 @@ export function WeekendPage() {
   const weekend = useApi<WeekendSummary>(base)
   const insights = useApi<InsightItem[]>(`${base}/insights`)
   const sessions = useApi<SessionInfo[]>(`${base}/sessions`)
-  const sectors = useApi<SectorsData>(`${base}/sectors`)
-  const topspeeds = useApi<TopSpeedsData>(`${base}/topspeeds`)
+  const sessionByType = new Map((sessions.data ?? []).map((s) => [s.session_type, s]))
+  const isIngested = (code: string) => sessionByType.get(code)?.status === 'loaded'
+  // Sessions actually ingested so far (mid-weekend that can be FP1 alone). They are the only choices offered.
+  const practiceSessionsIngested = PRACTICE_CODES.filter(isIngested)
+  const [practicePick, setPracticePick] = useState('all')
+  // A pick made on another weekend falls back to pooled if this one hasn't run that session.
+  const practiceSession = practiceSessionsIngested.includes(practicePick) ? practicePick : 'all'
+  const practiceQuery = practiceSession === 'all' ? '' : `?session=${practiceSession}`
+  const sectors = useApi<SectorsData>(`${base}/sectors${practiceQuery}`)
+  const topspeeds = useApi<TopSpeedsData>(`${base}/topspeeds${practiceQuery}`)
+  const practiceRanking = useApi<PracticeRankingData>(`${base}/practice-ranking${practiceQuery}`)
+  // An API that predates the filter ignores ?session= and returns pooled data: offer no switch until it echoes it.
+  const canPickSession = practiceSessionsIngested.length > 1 && sectors.data?.session !== undefined
+  // A card still showing another session than the tab says (loading, or that request failed) must not pass for it.
+  const wantedSession = practiceSession === 'all' ? null : practiceSession
+  const practiceRequests = [sectors, topspeeds, practiceRanking]
+  const practiceStale =
+    canPickSession && practiceRequests.some((r) => r.data !== null && r.data.session !== wantedSession)
+  const practiceFailed = practiceStale && practiceRequests.every((r) => !r.loading)
   const qualiCharacter = useApi<QualiCharacterData>(`${base}/quali-character`)
   const qualiInsights = useApi<QualiInsightItem[]>(`${base}/quali-insights`)
   const qualiTrace = useApi<QualiTraceData>(`${base}/quali-trace`)
@@ -386,17 +420,12 @@ export function WeekendPage() {
 
   // Every session on the weekend's calendar, ingested or not (see /sessions), so "upcoming"
   // sections can count down before they've ever been ingested, not just show a blank skeleton.
-  const sessionByType = new Map((sessions.data ?? []).map((s) => [s.session_type, s]))
-  const isIngested = (code: string) => sessionByType.get(code)?.status === 'loaded'
   const isSprintWeekend = sessionByType.has('SQ') || sessionByType.has('SPRINT')
   const practiceHappened = PRACTICE_CODES.some(isIngested)
   const sprintQualiHappened = isIngested('SQ')
   const sprintHappened = isIngested('SPRINT')
   const qualiHappened = isIngested('Q')
   const raceHappened = isIngested('R')
-  // Sessions actually ingested so far, for the "pooling from" label under Practice -- accurate
-  // mid-weekend (e.g. only FP1 shows once FP2/FP3 haven't run yet).
-  const practiceSessionsIngested = PRACTICE_CODES.filter(isIngested)
   const sessionsLoaded = !sessions.loading
 
   // The earliest not-yet-ingested session among `types`, for a section's countdown target; null
@@ -436,6 +465,7 @@ export function WeekendPage() {
   const navSections: NavSection[] = [
     topReady && insights.data && insights.data.length > 0 ? { id: 'insights', label: 'Insights' } : null,
     sessionsLoaded ? { id: 'practice', label: 'Practice' } : null,
+    sessionsLoaded && practiceRanking.data?.rows.length ? { id: 'practice-team-ranking', label: 'Team Ranking' } : null,
     sessionsLoaded && isSprintWeekend ? { id: 'sprint-qualifying', label: 'Sprint Qualifying' } : null,
     sessionsLoaded && isSprintWeekend && sprintQualiSegments.data?.segments.length
       ? { id: 'sprint-quali-results', label: 'Sprint Quali Results' }
@@ -604,9 +634,36 @@ export function WeekendPage() {
 
       <section id="practice" className="mt-20 scroll-mt-24">
         <CollapsibleSection title="Practice" delay={0.16}>
-          {practiceSessionsIngested.length > 0 && (
-            <p className="kicker -mt-4 mb-6 text-muted">
-              Pooling from {practiceSessionsIngested.join(', ')}
+          <div data-export-scope>
+          {practiceSessionsIngested.length > 1 ? (
+            // One fixed-height slot: the plain label becomes the switch once /sectors answers, without a shift.
+            <div className="-mt-4 mb-6 flex min-h-[4.75rem] items-center sm:min-h-11">
+              {canPickSession ? (
+                <div className="flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:gap-7">
+                  <span className="shrink-0 whitespace-nowrap font-display text-sm font-medium tracking-tight text-muted sm:text-base">Session</span>
+                  <ChartTabs
+                    ariaLabel="Session shown in the practice charts"
+                    active={practiceSession}
+                    onChange={setPracticePick}
+                    tabs={[
+                      { value: 'all', label: 'All', hint: `Best of ${practiceSessionsIngested.join(', ')}` },
+                      ...practiceSessionsIngested.map((code) => ({ value: code, label: code })),
+                    ]}
+                  />
+                </div>
+              ) : (
+                <p className="kicker text-muted">Pooling from {practiceSessionsIngested.join(', ')}</p>
+              )}
+            </div>
+          ) : (
+            practiceSessionsIngested.length > 0 && (
+              <p className="kicker -mt-4 mb-6 text-muted">Pooling from {practiceSessionsIngested.join(', ')}</p>
+            )
+          )}
+          {practiceFailed && (
+            <p role="alert" className="mb-4 text-sm text-accent">
+              Could not load {wantedSession ?? 'all practice'}. Some cards below still show another session; each
+              download names the one it shows.
             </p>
           )}
           <SessionGate
@@ -618,23 +675,37 @@ export function WeekendPage() {
             happened={practiceHappened}
             noData={practiceNoData}
           >
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
+            <div
+              aria-busy={practiceStale && !practiceFailed}
+              className={`grid grid-cols-[minmax(0,1fr)] gap-6 transition-opacity ${practiceStale ? 'opacity-50' : ''}`}
+            >
               {sectors.data ? (
                 <ScrollReveal>
                   <PracticeSectors data={sectors.data} />
                 </ScrollReveal>
               ) : (
-                <SkeletonCard label="Best sectors" className="min-h-[560px]" />
+                <SkeletonCard label="Best sectors" className="min-h-[1192px] sm:min-h-[1148px]" />
               )}
               {topspeeds.data ? (
                 <ScrollReveal delay={0.06}>
                   <PracticeTopSpeeds data={topspeeds.data} />
                 </ScrollReveal>
               ) : (
-                <SkeletonCard label="Top speeds" className="min-h-[300px]" />
+                <SkeletonCard label="Top speeds" className="min-h-[467px] sm:min-h-[423px]" />
+              )}
+              {practiceRanking.loading && !practiceRanking.data && (
+                <SkeletonCard label="Team ranking" className="min-h-[1608px] sm:min-h-[1345px]" />
+              )}
+              {practiceRanking.data && practiceRanking.data.rows.length > 0 && (
+                <div id="practice-team-ranking" className="scroll-mt-24">
+                  <ScrollReveal delay={0.12}>
+                    <PracticeTeamRanking data={practiceRanking.data} />
+                  </ScrollReveal>
+                </div>
               )}
             </div>
           </SessionGate>
+          </div>
         </CollapsibleSection>
       </section>
 
