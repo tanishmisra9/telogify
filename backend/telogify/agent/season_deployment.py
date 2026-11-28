@@ -8,6 +8,7 @@ passes the jargon guardrail and number-tracing within _MAX_ATTEMPTS retries; fai
 """
 
 import json
+import logging
 
 from langchain_core.messages import HumanMessage
 from sqlmodel import Session as DBSession
@@ -15,12 +16,14 @@ from sqlmodel import delete
 
 from telogify.agent.guardrails import flag_unsupported_claims
 from telogify.agent.insights import _first_json_array
-from telogify.agent.llm import resolve_provider
+from telogify.agent.llm import cache_usage_line, resolve_provider
 from telogify.config import configured_llm_label
 from telogify.agent.validation import _number_traced, _trace_floats, extract_prose_quantities
 from telogify.analysis.season_deployment import GroupMetrics, rank_groups_best_to_worst
 from telogify.models import SeasonDeploymentInsight
 from telogify.serialize import round_prose_numbers, strip_em_dashes
+
+logger = logging.getLogger("telogify.insights")
 
 _REQUIRED_KEYS = ("pu", "header", "explanation_web")
 _MAX_ATTEMPTS = 3
@@ -117,6 +120,7 @@ def _default_agent_runner(metrics: list[dict], feedback: str | None = None) -> s
         user_content += f"\n\n{feedback}"
     messages = [provider.build_system_message(SYSTEM_PROMPT), HumanMessage(content=user_content)]
     response = model.invoke(messages)
+    logger.info(cache_usage_line([response]))
     return _content_text(response.content)
 
 

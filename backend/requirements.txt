@@ -18,7 +18,9 @@ fastf1>=3.9.2
 
 # Insight agent (LangGraph ReAct + Anthropic)
 langgraph
-langchain-anthropic
+# Top-level automatic cache_control needs these versions (agent/llm/anthropic.py)
+anthropic>=0.113
+langchain-anthropic>=1.4.8
 langchain-openai
 
 # Email

@@ -79,6 +79,7 @@ def test_openai_build_model_passes_settings(monkeypatch):
     # Reasoning models spend max_tokens on hidden reasoning before any text; 4096 produced
     # empty final messages on sprint weekends (see agent/llm/openai.py).
     assert captured["max_tokens"] == 16384
+    assert captured["model_kwargs"] == {"prompt_cache_key": "telogify-insights"}
     assert "temperature" not in captured
 
 
@@ -120,3 +121,47 @@ def test_configured_llm_label_anthropic(monkeypatch):
     assert captured["model"] == "claude-sonnet-5"
     assert captured["api_key"] == "sk-ant-test"
     assert captured["max_tokens"] == 4096
+    # Top-level automatic caching (moves the breakpoint forward with the ReAct history).
+    assert captured["model_kwargs"] == {"cache_control": {"type": "ephemeral"}}
+
+
+def test_cache_usage_line_sums_ai_message_usage():
+    from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+
+    from telogify.agent.llm import cache_usage_line
+
+    def ai(total, read, created):
+        return AIMessage(
+            content="",
+            usage_metadata={
+                "input_tokens": total,
+                "output_tokens": 10,
+                "total_tokens": total + 10,
+                "input_token_details": {"cache_read": read, "cache_creation": created},
+            },
+        )
+
+    messages = [
+        HumanMessage(content="task"),
+        ai(1000, 0, 900),
+        ToolMessage(content="row", tool_call_id="t1"),
+        ai(3000, 2700, 200),
+        AIMessage(content="no usage"),
+    ]
+    assert cache_usage_line(messages) == (
+        "prompt cache: 2 calls, 4000 input tokens, 2700 read from cache (68%), 1100 written"
+    )
+    assert cache_usage_line([]) == "prompt cache: 0 calls, 0 input tokens, 0 read from cache (0%)"
+    # OpenAI reports cache reads but never cache writes: no misleading "0 written".
+    openai_msg = AIMessage(
+        content="",
+        usage_metadata={
+            "input_tokens": 2000,
+            "output_tokens": 5,
+            "total_tokens": 2005,
+            "input_token_details": {"cache_read": 1500},
+        },
+    )
+    assert cache_usage_line([openai_msg]) == (
+        "prompt cache: 1 calls, 2000 input tokens, 1500 read from cache (75%)"
+    )

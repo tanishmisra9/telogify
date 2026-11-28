@@ -25,6 +25,9 @@ def create(settings: Settings) -> LLMProvider:
             # (2026 R2, three parse failures in a row). 16384 leaves reasoning headroom while
             # still capping a runaway response; the JSON answer itself is only ~600 tokens.
             max_tokens=16384,
+            # Caching is automatic; a shared key routes requests to the machines holding the
+            # cached prefix. Retention left default (gpt-5.5 only supports 24h).
+            model_kwargs={"prompt_cache_key": "telogify-insights"},
         )
 
     def build_system_message(prompt: str) -> SystemMessage:

@@ -1,4 +1,5 @@
-"""Anthropic LLM provider (prompt caching on the system block)."""
+"""Anthropic LLM provider (prompt caching: a system-block breakpoint plus top-level automatic
+caching that follows the conversation history)."""
 
 from langchain_core.messages import SystemMessage
 
@@ -21,11 +22,15 @@ def create(settings: Settings) -> LLMProvider:
             model=settings.anthropic_model,
             api_key=settings.anthropic_api_key,
             max_tokens=4096,
+            # Top-level automatic caching: the breakpoint moves to the last block of each
+            # request, so every ReAct step reads the previous step's history from cache.
+            model_kwargs={"cache_control": {"type": "ephemeral"}},
         )
 
     def build_system_message(prompt: str) -> SystemMessage:
-        # Cache the static prefix. Order in the request is tools -> system -> messages, so one
-        # breakpoint on the system block caches tool schemas + system prompt together.
+        # Breakpoint 1 of 2: order in the request is tools -> system -> messages, so this one
+        # caches tool schemas + system prompt together. Breakpoint 2 is the top-level automatic
+        # cache_control on the model (build_model), which moves with the ReAct history.
         return SystemMessage(
             content=[{"type": "text", "text": prompt, "cache_control": {"type": "ephemeral"}}]
         )

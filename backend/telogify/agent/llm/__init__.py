@@ -25,4 +25,24 @@ def resolve_provider(provider_name: str | None = None) -> LLMProvider:
     return create_provider(name, settings)
 
 
-__all__ = ["LLMProvider", "registered_names", "resolve_provider"]
+def cache_usage_line(messages) -> str:
+    """One-line prompt-cache summary over a run's AI messages. LangChain normalizes both
+    providers into usage_metadata.input_token_details.{cache_read,cache_creation}."""
+    total = read = calls = 0
+    created = None  # OpenAI never reports cache writes; only print the figure when someone does
+    for m in messages:
+        usage = getattr(m, "usage_metadata", None)
+        if not usage:
+            continue
+        details = usage.get("input_token_details") or {}
+        calls += 1
+        total += usage.get("input_tokens", 0)
+        read += details.get("cache_read", 0) or 0
+        if details.get("cache_creation") is not None:
+            created = (created or 0) + details["cache_creation"]
+    pct = 100 * read / total if total else 0
+    line = f"prompt cache: {calls} calls, {total} input tokens, {read} read from cache ({pct:.0f}%)"
+    return line if created is None else f"{line}, {created} written"
+
+
+__all__ = ["LLMProvider", "cache_usage_line", "registered_names", "resolve_provider"]

@@ -18,6 +18,7 @@ from langgraph.graph import END, START, StateGraph
 from sqlmodel import Session, select
 
 from telogify.agent.graph import build_agent
+from telogify.agent.llm import cache_usage_line
 from telogify.agent.tools import _weekend_id
 from telogify.agent.guardrails import flag_unsupported_claims, format_insight_validation_feedback
 from telogify.agent.insights import (
@@ -317,6 +318,7 @@ def _default_agent_runner(year: int, round: int, feedback: str | None = None) ->
         {"messages": [("user", task)]},
         config={"configurable": {"thread_id": f"agent-{year}-{round}"}},
     )
+    logger.info(cache_usage_line(result["messages"]))
     return result["messages"]
 
 
@@ -329,6 +331,7 @@ def _default_quali_agent_runner(year: int, round: int, feedback: str | None = No
         {"messages": [("user", task)]},
         config={"configurable": {"thread_id": f"quali-agent-{year}-{round}"}},
     )
+    logger.info(cache_usage_line(result["messages"]))
     return result["messages"]
 
 
@@ -341,6 +344,7 @@ def _default_sprint_quali_agent_runner(year: int, round: int, feedback: str | No
         {"messages": [("user", task)]},
         config={"configurable": {"thread_id": f"sprint-quali-agent-{year}-{round}"}},
     )
+    logger.info(cache_usage_line(result["messages"]))
     return result["messages"]
 
 
