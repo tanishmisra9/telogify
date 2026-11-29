@@ -21,10 +21,10 @@ function applyThemeColor(theme: Theme) {
 // Safari 26 derives its toolbar tint from the sticky header's background but samples it at paint
 // time, so flipping `data-theme` (which only changes the custom property the header resolves) does
 // not re-tint the strip -- it keeps the previous theme's colour until a reload, which is exactly
-// the reported symptom. Because the header is translucent (`bg-glass` + `backdrop-blur-md`), what
-// Safari samples is a blend of the bar and whatever is scrolled under it, so it must re-sample as
-// content moves; nudging the scroll position by a single pixel for one frame is the cheapest way
-// to trigger that without touching the design. Imperceptible, and restores the exact offset.
+// the reported symptom. Safari re-samples when the page scrolls, so nudging the scroll position by a
+// single pixel for one frame is the cheapest way to trigger that without touching the design.
+// Imperceptible, and restores the exact offset. (Written when the bar was translucent; whether the
+// opaque bar still needs it is unverified on a real iPhone, so it stays.)
 function nudgeSafariToolbarResample() {
   const y = window.scrollY
   window.scrollBy(0, 1)

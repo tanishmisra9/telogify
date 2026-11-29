@@ -25,6 +25,7 @@ import { CollapsibleSection, setAllSections } from '@/components/SectionTitle'
 import { Skeleton, SkeletonCard } from '@/components/Skeleton'
 import { Tooltip } from '@/components/Tooltip'
 import { ExportSource } from '@/lib/exportSource'
+import { useIsMobile } from '@/lib/useIsMobile'
 import { clipCeiling } from '@/lib/barAxis'
 import { expandTransition } from '@/lib/motion'
 import { practiceViewLabel } from '@/lib/practice'
@@ -402,11 +403,14 @@ export function WeekendPage() {
   const practiceFailed = practiceStale && practiceRequests.every((r) => !r.loading)
   const qualiCharacter = useApi<QualiCharacterData>(`${base}/quali-character`)
   const qualiInsights = useApi<QualiInsightItem[]>(`${base}/quali-insights`)
-  const qualiTrace = useApi<QualiTraceData>(`${base}/quali-trace`)
+  // The fight-to-pole chart is desktop-only (md:block); a phone would download ~215 kB (gzip) per trace for a hidden card. Fetched
+  // the moment the window is wide enough.
+  const isMobile = useIsMobile()
+  const qualiTrace = useApi<QualiTraceData>(isMobile ? null : `${base}/quali-trace`, { deferred: true })
   const qualiSegments = useApi<QualiSegmentsData>(`${base}/quali-results`)
   const sprintQualiCharacter = useApi<QualiCharacterData>(`${base}/quali-character?session=SQ`)
   const sprintQualiInsights = useApi<QualiInsightItem[]>(`${base}/quali-insights?session=SQ`)
-  const sprintQualiTrace = useApi<QualiTraceData>(`${base}/quali-trace?session=SQ`)
+  const sprintQualiTrace = useApi<QualiTraceData>(isMobile ? null : `${base}/quali-trace?session=SQ`, { deferred: true })
   const sprintQualiSegments = useApi<QualiSegmentsData>(`${base}/quali-results?session=SQ`)
   const sprintPace = useApi<PaceData>(`${base}/pace?session=SPRINT`)
   const pace = useApi<PaceData>(`${base}/pace`)
@@ -444,16 +448,18 @@ export function WeekendPage() {
     (!sectors.data || sectors.data.drivers.length === 0) &&
     (!topspeeds.data || topspeeds.data.drivers.length === 0)
   const sprintNoData = !sprintPace.loading && (!sprintPace.data || sprintPace.data.drivers.length === 0)
-  const qualiNoData =
-    !qualiCharacter.loading &&
-    !qualiTrace.loading &&
-    (!qualiCharacter.data || qualiCharacter.data.rows.length === 0) &&
-    (!qualiTrace.data || qualiTrace.data.drivers.length === 0)
-  const sprintQualiNoData =
-    !sprintQualiCharacter.loading &&
-    !sprintQualiTrace.loading &&
-    (!sprintQualiCharacter.data || sprintQualiCharacter.data.rows.length === 0) &&
-    (!sprintQualiTrace.data || sprintQualiTrace.data.drivers.length === 0)
+  // "No data" = nothing this layout renders has data: car character, the results ladder, and (wide screens only, phones
+  // never fetch it) the trace. Known gap: a phone can't see a trace-only round, so it reads "No data yet" there instead of
+  // the desktop-only note (needs a round with no character rows AND no segment times).
+  const noQualiData = (character: typeof qualiCharacter, trace: typeof qualiTrace, segments: typeof qualiSegments) =>
+    !character.loading &&
+    !segments.loading &&
+    (isMobile || !trace.loading) &&
+    (!character.data || character.data.rows.length === 0) &&
+    (!segments.data || segments.data.segments.length === 0) &&
+    (isMobile || !trace.data || trace.data.drivers.length === 0)
+  const qualiNoData = noQualiData(qualiCharacter, qualiTrace, qualiSegments)
+  const sprintQualiNoData = noQualiData(sprintQualiCharacter, sprintQualiTrace, sprintQualiSegments)
   const raceNoData =
     !pace.loading &&
     !degradation.loading &&

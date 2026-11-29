@@ -178,10 +178,10 @@ export function Nav() {
       </nav>
     </header>
 
-      {/* Sibling of `<header>`, not a descendant: `backdrop-blur-md` above puts a `backdrop-filter`
-          on the header, which (like `transform`/`filter`) makes it the containing block for any
-          `position: fixed` descendant -- nesting the overlay inside header collapsed it into the
-          header's own 64px box instead of the viewport. */}
+      {/* Sibling of `<header>`, not a descendant: a `backdrop-filter`, `filter` or `transform` on the
+          header makes it the containing block for any `position: fixed` descendant (nesting the
+          overlay inside it once collapsed it into the header's own 64px box, back when the bar was
+          blurred). Kept outside so a future effect on the header can't bring that back. */}
       <AnimatePresence>
         {menuOpen && (
           <m.div

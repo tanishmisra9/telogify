@@ -530,11 +530,15 @@ export function isRefetch(previous: string | null, next: string): boolean {
   return previous !== null && previous !== next && previous.split('?')[0] === next.split('?')[0]
 }
 
-export function useApi<T>(path: string | null) {
+// `deferred`: a hook whose path STARTS null and only becomes real later because of something the reader did (the window
+// was widened past a breakpoint) stays out of the settled count. Counting it made the footer and back-to-top vanish and
+// replay their reveal on a rotate. A hook that has a path at mount is tracked as usual.
+export function useApi<T>(path: string | null, { deferred = false }: { deferred?: boolean } = {}) {
   const [data, setData] = useState<T | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(path !== null)
   const lastPath = useRef<string | null>(null)
+  const startedNull = useRef(path === null)
 
   useEffect(() => {
     if (path === null) {
@@ -543,7 +547,7 @@ export function useApi<T>(path: string | null) {
     }
     let alive = true
     setLoading(true)
-    const tracked = !isRefetch(lastPath.current, path)
+    const tracked = !(deferred && startedNull.current) && !isRefetch(lastPath.current, path)
     lastPath.current = path
     if (tracked) {
       pendingRequests++
@@ -562,7 +566,7 @@ export function useApi<T>(path: string | null) {
     return () => {
       alive = false
     }
-  }, [path])
+  }, [path, deferred])
 
   return { data, error, loading }
 }

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 
-// Matches Tailwind's `md` breakpoint (768px): below it counts as mobile.
-const QUERY = '(max-width: 767px)'
+// The exact complement of Tailwind's `md` (min-width 768px): below it counts as mobile. Not `max-width: 767px`, which
+// leaves a zoomed 767.5px viewport matching neither (a `md:block` card hidden AND treated as desktop).
+const QUERY = 'not all and (min-width: 768px)'
 
 export function useIsMobile(): boolean {
   const [isMobile, setIsMobile] = useState(() => window.matchMedia(QUERY).matches)

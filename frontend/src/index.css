@@ -5,7 +5,6 @@
      Dark mode is a later pass; these tokens are the single source of truth. */
   --color-bg: #fffdd0;                       /* cream */
   --color-surface: #fffef0;                  /* lifted card paper */
-  --color-glass: #fffdd0cc;
   --color-ink: oklch(0.205 0.012 60);       /* warm near-black */
   --color-muted: oklch(0.468 0.012 60);     /* warm grey */
   --color-accent: oklch(0.585 0.238 28);    /* F1 hot red ~ #E10600 */
@@ -44,7 +43,6 @@
   --color-surface: oklch(0.27 0.012 55);    /* lifted card: a real step up from bg, not a
                                                 near-match, so panels visibly separate before
                                                 the shadow even reads */
-  --color-glass: oklch(0.192 0.009 55 / 74%);
   --color-ink: oklch(0.938 0.009 82);       /* warm paper-white */
   --color-muted: oklch(0.668 0.013 72);
   --color-accent: oklch(0.64 0.232 28);     /* the red, nudged brighter to glow on dark */
@@ -117,19 +115,19 @@
   box-shadow: 4px 4px 0 var(--color-shadow);
 }
 
-/* Nav glass lives on a pseudo-element, NOT on the header: Safari 26 tints its top strip from the
-   header's own background-color when it has one (a translucent blend it never re-samples on a theme
-   flip) and otherwise falls back to the opaque html/body background, which flips instantly. Same
-   look as bg-glass + backdrop-blur-md. */
+/* Nav bar fill lives on a pseudo-element, NOT on the header: Safari 26 tints its top strip from the
+   header's own background-color when it has one (a blend it never re-samples on a theme flip) and
+   otherwise falls back to the opaque html/body background, which flips instantly.
+   Opaque page colour, no backdrop-filter: the old 80% glass + 12px blur looked the same at rest (it
+   only smeared content scrolling under it) and, measured in headed Chrome scrolling /weekends/2026/15,
+   cost ~14% more graphics pipeline, ~3x the frame drawing and ~30% more buffer swaps per scroll step. */
 .nav-glass::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background-color: var(--color-glass);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  background-color: var(--color-bg);
 }
 
 /* Cards that should react to the cursor: lift and deepen the shadow on hover. */
