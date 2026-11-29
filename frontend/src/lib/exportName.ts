@@ -10,9 +10,12 @@ export function slug(text: string): string {
     .replace(/^-+|-+$/g, '')
 }
 
-/** telogify-2026-british-grand-prix-pace-spread-constructors.png; empty parts are skipped. */
-export function exportFilename(parts: (string | null | undefined)[]): string {
-  return ['telogify', ...parts].map((p) => slug(p ?? '')).filter(Boolean).join('-') + '.png'
+/** telogify-2026-british-grand-prix-pace-spread-constructors.png; empty parts are skipped. A 16:9 export adds `16x9`. */
+export function exportFilename(
+  parts: (string | null | undefined)[],
+  { ext = 'png', suffix }: { ext?: 'png' | 'jpg'; suffix?: string } = {},
+): string {
+  return ['telogify', ...parts, suffix].map((p) => slug(p ?? '')).filter(Boolean).join('-') + '.' + ext
 }
 
 /** Footer lines under the card: where it is from and what view it shows, then an optional reading note. */

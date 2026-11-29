@@ -1,7 +1,11 @@
-import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
+import { ChartTabs } from '@/components/ChartTabs'
 import { Tooltip } from '@/components/Tooltip'
 import { exportFilename, footerLines } from '@/lib/exportName'
+import { loadExportPrefs, saveExportPrefs, type ExportPrefs } from '@/lib/exportPrefs'
 import { ExportSource } from '@/lib/exportSource'
+import { placeBubble } from '@/lib/placeBubble'
 
 
 // A tab switch or legend click starts a ~0.6s draw-in / morph; an export taken during it would freeze a half-drawn line.
@@ -10,7 +14,7 @@ const SETTLE_MS = 700
 type State = 'idle' | 'busy' | 'done' | 'error'
 
 const LABEL: Record<State, string> = {
-  idle: 'Download PNG',
+  idle: 'Download image',
   busy: 'Preparing…',
   done: 'Downloaded',
   error: 'Export failed, try again',
@@ -78,6 +82,97 @@ export function CardHeader({
   )
 }
 
+const LABEL_CLS = 'shrink-0 whitespace-nowrap font-display text-sm font-medium tracking-tight text-muted sm:w-[4.25rem] sm:text-base'
+
+// The download menu: Format (PNG | JPEG) and Aspect (Card | 16:9) as two labelled switchers, then Download. Portaled on
+// <body> like Tooltip (a card's overflow can't clip it), placed by placeBubble under the icon's right edge. Esc or a press
+// outside closes it and hands focus back to the icon. The choices are remembered (lib/exportPrefs).
+function ExportMenu({ anchor, name, onClose, onDownload }: {
+  anchor: RefObject<HTMLButtonElement | null>
+  name: string
+  onClose: () => void
+  onDownload: (prefs: ExportPrefs) => void
+}) {
+  const [prefs, setPrefs] = useState(loadExportPrefs)
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
+  const ref = useRef<HTMLDivElement>(null)
+  const downloadRef = useRef<HTMLButtonElement>(null)
+  const titleId = useId()
+
+  useLayoutEffect(() => {
+    const a = anchor.current?.getBoundingClientRect()
+    const b = ref.current?.getBoundingClientRect()
+    if (!a || !b) return
+    const sx = window.scrollX
+    const sy = window.scrollY
+    const box = { left: a.left + sx, top: a.top + sy, right: a.right + sx, bottom: a.bottom + sy }
+    const view = { w: document.documentElement.clientWidth, h: window.innerHeight, scrollX: sx, scrollY: sy }
+    setPos(placeBubble(box, { w: b.width, h: b.height }, view, 'end'))
+    downloadRef.current?.focus()
+  }, [anchor])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Node
+      if (!ref.current?.contains(t) && !anchor.current?.contains(t)) onClose()
+    }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onDown, true)
+    window.addEventListener('resize', onClose)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onDown, true)
+      window.removeEventListener('resize', onClose)
+    }
+  }, [anchor, onClose])
+
+  const update = (next: Partial<ExportPrefs>) => {
+    const merged = { ...prefs, ...next }
+    setPrefs(merged)
+    saveExportPrefs(merged)
+  }
+
+  return createPortal(
+    <div
+      ref={ref}
+      role="dialog"
+      aria-labelledby={titleId}
+      style={{ left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden' }}
+      className="glass absolute z-50 flex flex-col gap-3 rounded-panel px-5 pb-5 pt-4"
+    >
+      <p id={titleId} className="sr-only">Download {name}</p>
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-7">
+        <span className={LABEL_CLS}>Format</span>
+        <ChartTabs
+          ariaLabel="Format: PNG or JPEG"
+          active={prefs.format}
+          onChange={(format) => update({ format })}
+          tabs={[{ value: 'png', label: 'PNG' }, { value: 'jpeg', label: 'JPEG' }]}
+        />
+      </div>
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-7">
+        <span className={LABEL_CLS}>Aspect</span>
+        <ChartTabs
+          ariaLabel="Aspect: card shape or 16:9 frame"
+          active={prefs.aspect}
+          onChange={(aspect) => update({ aspect })}
+          tabs={[{ value: 'card', label: 'Card' }, { value: '16x9', label: '16:9' }]}
+        />
+      </div>
+      <button
+        ref={downloadRef}
+        type="button"
+        onClick={() => onDownload(prefs)}
+        className="mt-1 inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-ink px-5 font-display text-base font-medium tracking-tight transition-colors hover:border-accent hover:text-accent active:bg-accent/10"
+      >
+        Download
+      </button>
+    </div>,
+    document.body,
+  )
+}
+
 export function ExportButton({ name, view, note, drawTitle }: ExportProps) {
   const source = useContext(ExportSource)
   const [state, setState] = useState<State>('idle')
@@ -103,7 +198,14 @@ export function ExportButton({ name, view, note, drawTitle }: ExportProps) {
     }
   }, [])
 
-  const run = async () => {
+  const [menuOpen, setMenuOpen] = useState(false)
+  const closeMenu = useRef(() => {
+    setMenuOpen(false)
+    ref.current?.focus()
+  }).current
+
+  const run = async ({ format, aspect }: ExportPrefs) => {
+    setMenuOpen(false)
     const card = ref.current?.closest<HTMLElement>('[data-export-card]')
     if (!card || state === 'busy') return
     clearTimeout(reset.current)
@@ -113,10 +215,16 @@ export function ExportButton({ name, view, note, drawTitle }: ExportProps) {
       if (wait > 0) await new Promise((r) => setTimeout(r, wait))
       const { exportCard } = await import('@/lib/exportImage')
       await exportCard(card, {
-        filename: exportFilename([source, name, view]),
+        filename: exportFilename([source, name, view], {
+          ext: format === 'jpeg' ? 'jpg' : 'png',
+          suffix: aspect === '16x9' ? '16x9' : undefined,
+        }),
         title: drawTitle,
         lines: footerLines(source, drawTitle ?? name, view, note),
+        format,
+        aspect,
       })
+      ref.current?.focus()
       if (!mounted.current) return
       setState('done')
     } catch (e) {
@@ -133,15 +241,18 @@ export function ExportButton({ name, view, note, drawTitle }: ExportProps) {
         <button
           ref={ref}
           type="button"
-          onClick={run}
+          onClick={() => setMenuOpen((o) => !o)}
           disabled={state === 'busy'}
-          aria-label={state === 'idle' ? `Download ${name} as PNG` : LABEL[state]}
+          aria-haspopup="dialog"
+          aria-expanded={menuOpen}
+          aria-label={state === 'idle' ? `Download ${name} as an image` : LABEL[state]}
           // Same 40px circular target as the insight copy button (-m-3 + p-3 keeps the glyph where it sits).
           className={`-m-3 flex cursor-pointer items-center justify-center rounded-full p-3 transition-colors hover:bg-accent/10 hover:text-accent active:bg-accent/20 disabled:cursor-wait ${state === 'error' ? 'text-accent' : 'text-muted'}`}
         >
           <Icon state={state} />
         </button>
       </Tooltip>
+      {menuOpen && <ExportMenu anchor={ref} name={name} onClose={closeMenu} onDownload={run} />}
     </span>
   )
 }
