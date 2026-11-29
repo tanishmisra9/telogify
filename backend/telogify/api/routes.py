@@ -46,6 +46,7 @@ from telogify.analysis.season import (
 )
 from telogify.analysis.season_deployment import PU_GROUPS, build_ranking, pu_map_applies
 from telogify.analysis.season_start import build_season_start
+from telogify.analysis.top_speeds import NEAR_CAR_AHEAD_S, summarize as summarize_top_speeds
 from telogify.analysis.race_start import (
     NO_READING,
     NO_READING_LABEL,
@@ -80,6 +81,7 @@ from telogify.subscriptions import (
 )
 from telogify.models import (
     Insight,
+    LapTopSpeed,
     QualiCharacter,
     QualiInsight,
     QualiTrace,
@@ -821,6 +823,25 @@ def weekend_degradation(
             for f in fits
         ],
     }
+
+
+@router.get("/weekends/{year}/{round}/race-top-speeds")
+def weekend_race_top_speeds(year: int, round: int, db: Session = Depends(get_session)):
+    """Main race only: every clean green-flag lap's highest sampled speed per driver, fastest median first,
+    each lap flagged when within `near_gap_s` of the car ahead at the timing line (a tow proxy, not a
+    measurement; see analysis/top_speeds.py). `drivers` is empty when the round has no rows."""
+    w = _weekend(db, year, round)
+    race = _race_session(db, w.id)
+    if race is None:
+        return {"drivers": [], "race_max": None, "near_gap_s": NEAR_CAR_AHEAD_S}
+    rows = db.exec(select(LapTopSpeed).where(LapTopSpeed.session_id == race.id)).all()
+    out = summarize_top_speeds(
+        [{"driver": r.driver, "lap": r.lap, "top_speed_kmh": r.top_speed_kmh, "gap_ahead_s": r.gap_ahead_s} for r in rows]
+    )
+    dc = _driver_constructor(db, race.id)
+    for d in out["drivers"]:
+        d["constructor"] = dc.get(d["driver"])
+    return {**out, "near_gap_s": NEAR_CAR_AHEAD_S}
 
 
 @router.get("/weekends/{year}/{round}/race-start")

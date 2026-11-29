@@ -601,6 +601,32 @@ def refresh_race_start_cmd(
         console.print(f"  restart {i} (season ranking only): {len(rows)} drivers, median 0-100 {med:.2f}s, {verb}.")
 
 
+@app.command("refresh-top-speeds")
+def refresh_top_speeds_cmd(
+    year: int,
+    round: int,
+    dry_run: bool = typer.Option(False, "--dry-run", help="Print each driver's median/max; write nothing."),
+) -> None:
+    """Backfill a round's per-lap race top speeds (the weekend page's Top speeds card).
+
+    For a race ingested before top speeds were extracted. Re-fetches only that race's car data and
+    rewrites only its LapTopSpeed rows (no LLM, no other tables)."""
+    from telogify.analysis.top_speeds import summarize
+    from telogify.pipeline import run_refresh_top_speeds
+
+    rows = run_refresh_top_speeds(year, round, dry_run=dry_run)
+    if rows is None:
+        console.print(f"[yellow]No usable top-speed data for {year} round {round}; nothing written.[/yellow]")
+        return
+    for d in summarize(rows)["drivers"]:
+        console.print(
+            f"{d['driver']:>4}  median {d['median_kmh']:.0f}  max {d['max_kmh']:.0f} km/h  "
+            f"({d['n_near']}/{d['n_laps']} laps near the car ahead)"
+        )
+    verb = "would be written" if dry_run else "written"
+    console.print(f"[green]{len(rows)} laps {verb}.[/green]")
+
+
 @app.command("refresh-results")
 def refresh_results_cmd(
     year: int,

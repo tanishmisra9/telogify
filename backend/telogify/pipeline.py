@@ -75,6 +75,7 @@ from telogify.ingest.results import (
 from telogify.ingest.sectors import store_sector_bests
 from telogify.ingest.stints import store_stints
 from telogify.ingest.straights import store_straights
+from telogify.ingest.top_speeds import extract_lap_top_speeds, store_lap_top_speeds, write_lap_top_speeds
 from telogify.models import Insight, QualiInsight, RaceWeekend, SessionResult
 from telogify.models import Session as SessionModel
 
@@ -113,6 +114,7 @@ def _ingest(state: PipelineState) -> dict:
         store_deployment(data, db)
         store_accel_samples(data, db)
         store_race_start(data, db)
+        store_lap_top_speeds(data, db)
         # session_types is the full current DB state (sessions can now be skipped as
         # already-ingested, so data.sessions alone no longer reflects "everything ingested so
         # far"); new_session_types is just what THIS call actually (re)loaded, needed only to
@@ -550,6 +552,27 @@ def run_refresh_race_start(
                 write_race_restarts(db, race.id, restarts)
             db.commit()
         return found, skipped, restarts
+
+
+def run_refresh_top_speeds(year: int, round: int, dry_run: bool = False) -> list[dict] | None:
+    """Top-speeds-only backfill for an already-ingested round: re-fetches just the race (as
+    `run_refresh_race_start` does) and rewrites only its LapTopSpeed rows. Returns the rows (written, or
+    with `dry_run` that would be), or None when the read has none, in which case nothing is written."""
+    with Session(engine) as db:
+        weekend_id = _weekend_id(db, year, round)
+        if weekend_id is None or "R" not in _ingested_session_types(db, weekend_id):
+            raise RuntimeError(f"Race not ingested for {year} round {round}. Run run-weekend first.")
+        ses = load_race_for_backfill(year, round)
+        rows = extract_lap_top_speeds(ses) if ses is not None else []
+        if not rows:
+            return None  # never replace stored rows with an empty read
+        if not dry_run:
+            race = db.exec(
+                select(SessionModel).where(SessionModel.weekend_id == weekend_id, SessionModel.session_type == "R")
+            ).first()
+            write_lap_top_speeds(db, race.id, rows)
+            db.commit()
+        return rows
 
 
 @dataclass

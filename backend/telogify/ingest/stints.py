@@ -134,6 +134,21 @@ def summarize_stint(
     )
 
 
+def lap_positions(laps) -> list[dict]:
+    """Every lap's driver, number, position and finishing session time: the input of
+    `compute_gaps_to_car_ahead`, shared by stints and top speeds so both read gaps the same way."""
+    return [
+        {
+            "driver": r.Driver,
+            "lap_number": int(r.LapNumber),
+            "position": int(r.Position) if pd.notna(getattr(r, "Position", None)) else None,
+            "session_time_s": r.Time.total_seconds() if pd.notna(r.Time) else None,
+        }
+        for r in laps.itertuples()
+        if pd.notna(r.Driver)
+    ]
+
+
 def extract_stints(
     session,
     *,
@@ -145,17 +160,7 @@ def extract_stints(
         return {}
 
     # Whole-session gap-to-car-ahead, computed once from every driver's Position + Time.
-    all_laps = [
-        {
-            "driver": r.Driver,
-            "lap_number": int(r.LapNumber),
-            "position": int(r.Position) if pd.notna(getattr(r, "Position", None)) else None,
-            "session_time_s": r.Time.total_seconds() if pd.notna(r.Time) else None,
-        }
-        for r in laps.itertuples()
-        if pd.notna(r.Driver)
-    ]
-    gaps_map = compute_gaps_to_car_ahead(all_laps)
+    gaps_map = compute_gaps_to_car_ahead(lap_positions(laps))
 
     out: dict[str, list[StintSummary]] = {}
     for driver in laps["Driver"].dropna().unique():

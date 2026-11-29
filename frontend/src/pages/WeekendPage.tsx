@@ -17,6 +17,7 @@ import { PracticeTeamRanking } from '@/components/PracticeTeamRanking'
 import { QualiCharacterTable } from '@/components/QualiCharacterTable'
 import { QualiSegmentsChart } from '@/components/QualiSegmentsChart'
 import { RaceStartChart } from '@/components/RaceStartChart'
+import { RaceTopSpeedChart } from '@/components/RaceTopSpeedChart'
 import { RaceResultsChart } from '@/components/RaceResultsChart'
 import { Results } from '@/components/Results'
 import { ScrollReveal } from '@/components/ScrollReveal'
@@ -41,6 +42,7 @@ import {
   type QualiSegmentsData,
   type QualiTraceData,
   type RaceStartData,
+  type RaceTopSpeedData,
   type ResultRow,
   type SectorBestRow,
   type SectorsData,
@@ -416,6 +418,7 @@ export function WeekendPage() {
   const pace = useApi<PaceData>(`${base}/pace`)
   const degradation = useApi<DegradationData>(`${base}/degradation`)
   const raceStart = useApi<RaceStartData>(`${base}/race-start`)
+  const raceTopSpeeds = useApi<RaceTopSpeedData>(`${base}/race-top-speeds`)
   const results = useApi<ResultRow[]>(`${base}/results`)
 
   // One readiness signal for the header + insights block, so they blur in together the moment
@@ -484,6 +487,7 @@ export function WeekendPage() {
     sessionsLoaded && qualiSegments.data?.segments.length ? { id: 'quali-results', label: 'Quali Results' } : null,
     sessionsLoaded && qualiTrace.data?.drivers.length ? { id: 'fight-to-pole', label: 'Fight to Pole' } : null,
     sessionsLoaded ? { id: 'race', label: 'Race' } : null,
+    sessionsLoaded && raceTopSpeeds.data?.drivers.length ? { id: 'top-speeds', label: 'Top Speeds' } : null,
     sessionsLoaded && raceStart.data?.rows.length ? { id: 'race-start', label: 'Race Start' } : null,
     sessionsLoaded && degradation.data?.points.length ? { id: 'tyre-degradation', label: 'Tyre Degradation' } : null,
     sessionsLoaded && results.data?.length ? { id: 'finishing-order', label: 'Finishing Order' } : null,
@@ -865,6 +869,15 @@ export function WeekendPage() {
                 </ScrollReveal>
               ) : (
                 <SkeletonCard label="Pace spread" className="min-h-[600px]" />
+              )}
+              {/* No skeleton on purpose (same reasoning as race start below): a round ingested before top speeds existed, or
+                  an API that predates the endpoint, has no rows, and a reserved placeholder would collapse and shift the page. */}
+              {(raceTopSpeeds.data?.drivers.length ?? 0) > 0 && raceTopSpeeds.data && (
+                <div id="top-speeds" className="min-w-0 scroll-mt-24">
+                  <ScrollReveal>
+                    <RaceTopSpeedChart data={raceTopSpeeds.data} />
+                  </ScrollReveal>
+                </div>
               )}
               {/* No skeleton on purpose: many rounds legitimately have no race start (circuits whose
                   first braking zone comes before 200 km/h, rounds ingested before this existed, an

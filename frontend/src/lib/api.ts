@@ -89,6 +89,28 @@ export interface PaceRow {
   stats: BoxStats
 }
 
+export interface TopSpeedDriver {
+  driver: string
+  constructor: string | null
+  median_kmh: number
+  max_kmh: number
+  median_mph: number
+  max_mph: number
+  fastest_lap: number
+  n_laps: number
+  n_near: number
+  // Fewer clean laps than the backend's ranking minimum: listed last and not ranked.
+  few_laps: boolean
+  laps: { lap: number; kmh: number; near_car_ahead: boolean }[]
+}
+
+// GET /weekends/{y}/{r}/race-top-speeds (main race only; `drivers` empty for a round without rows).
+export interface RaceTopSpeedData {
+  drivers: TopSpeedDriver[]
+  race_max: { driver: string; kmh: number; mph: number; lap: number } | null
+  near_gap_s: number
+}
+
 export interface RaceStartData {
   rows: StartRow[]
   // 200 when the round has 0-200 km/h times, 100 when only 0-100 (Monaco/Baku-style).

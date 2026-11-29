@@ -64,6 +64,21 @@ class StraightSegment(SQLModel, table=True):
     trap_speed_kmh: float | None = None
 
 
+class LapTopSpeed(SQLModel, table=True):
+    """Main race only: the highest sampled car-data speed on each clean green-flag lap, plus the gap
+    to the car ahead at the timing line (the smaller of the lap's two line crossings; None when no car
+    was ahead or the timing had no position). See analysis/top_speeds.py."""
+
+    __tablename__ = "lap_top_speed"
+
+    id: int | None = Field(default=None, primary_key=True)
+    session_id: int = Field(foreign_key="session.id", index=True)
+    driver: str = Field(index=True)
+    lap: int
+    top_speed_kmh: float
+    gap_ahead_s: float | None = None
+
+
 class Stint(SQLModel, table=True):
     __tablename__ = "stint"
 
