@@ -12,7 +12,8 @@ Two token schemes, because they have genuinely different requirements:
 - **Unsubscribe** tokens must survive forever and be reconstructable at every send, so a
   hash-only column could not work and storing them in plaintext would be a stored secret for no
   benefit. They are instead derived: `id.hmac(secret, id)`, verified by recomputation, holding
-  no DB state at all. Rotating `SUBSCRIBER_TOKEN_SECRET` invalidates every outstanding link.
+  no DB state at all. Rotating `SUBSCRIBER_TOKEN_SECRET` invalidates every outstanding link
+  signed with it (not ones signed with the fallback key, see `parse_unsubscribe_token`).
 
 No `email-validator`/`pydantic.EmailStr` (not installed, and a regex plus a real confirmation
 email is the actual validation), no `itsdangerous` (stdlib `hmac` covers it), no `slowapi` or
@@ -83,7 +84,7 @@ def _signing_key() -> bytes:
 
     This is a floor, not a substitute. Locally DATABASE_URL has no password and the derived key
     is guessable, which is fine there and is why the warning fires anyway. Set the real variable
-    before sending anything: switching to it invalidates every token minted under the fallback.
+    before sending anything. Tokens minted under the fallback stay valid after the switch.
     """
     global _warned_about_fallback_key
     if settings.subscriber_token_secret:
@@ -92,14 +93,17 @@ def _signing_key() -> bytes:
         _warned_about_fallback_key = True
         logging.getLogger(__name__).warning(
             "SUBSCRIBER_TOKEN_SECRET is unset; deriving a fallback signing key from "
-            "DATABASE_URL. Set a real secret. Doing so later invalidates unsubscribe links "
-            "already sent."
+            "DATABASE_URL. Set a real secret."
         )
+    return _fallback_key()
+
+
+def _fallback_key() -> bytes:
     return hashlib.sha256(f"telogify-fallback-key:{settings.database_url}".encode()).digest()
 
 
-def _hmac(message: str) -> str:
-    return hmac.new(_signing_key(), message.encode(), hashlib.sha256).hexdigest()
+def _hmac(message: str, key: bytes | None = None) -> str:
+    return hmac.new(key or _signing_key(), message.encode(), hashlib.sha256).hexdigest()
 
 
 def hash_ip(ip: str | None) -> str | None:
@@ -125,13 +129,23 @@ def unsubscribe_token(subscriber_id: int) -> str:
 
 
 def parse_unsubscribe_token(token: str) -> int | None:
-    """The subscriber id the token vouches for, or None if it does not verify."""
+    """The subscriber id the token vouches for, or None if it does not verify.
+
+    The fallback key is accepted too, even with a real secret set: the cron service had no secret
+    while it auto-sent digests, so links already in inboxes are signed with it. That key is as
+    secret as DATABASE_URL (it carries the password). Rotating SUBSCRIBER_TOKEN_SECRET does not
+    revoke those links; changing DATABASE_URL does, which also breaks the legitimate old ones.
+    """
     raw_id, _, signature = (token or "").partition(".")
     if not raw_id.isdigit() or not signature:
         return None
     subscriber_id = int(raw_id)
     # compare_digest, not ==, so a timing signal cannot be used to forge a signature byte by byte.
-    if not hmac.compare_digest(signature, _hmac(f"unsub:{subscriber_id}")):
+    message = f"unsub:{subscriber_id}"
+    if not (
+        hmac.compare_digest(signature, _hmac(message))
+        or hmac.compare_digest(signature, _hmac(message, _fallback_key()))
+    ):
         return None
     return subscriber_id
 

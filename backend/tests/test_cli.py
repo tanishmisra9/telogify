@@ -776,6 +776,7 @@ def test_send_digest_to_subscribers_sets_the_digest_sent_marker(monkeypatch, tes
         db.add(Subscriber(email="a@x.com", status="confirmed"))
         db.commit()
 
+    monkeypatch.setattr("telogify.email.settings.resend_api_key", "re_test")
     monkeypatch.setattr("telogify.email.send_digest", lambda year, round, db: 1)
     result = runner.invoke(cli.app, ["send-digest", "2026", "8", "--to-subscribers"], input="y\n")
     assert result.exit_code == 0
@@ -783,6 +784,36 @@ def test_send_digest_to_subscribers_sets_the_digest_sent_marker(monkeypatch, tes
     with Session(test_engine) as db:
         weekend = db.exec(select(RaceWeekend).where(RaceWeekend.year == 2026)).first()
         assert weekend.digest_sent_at is not None
+
+
+@pytest.mark.parametrize("unset", ["resend_api_key", "subscriber_token_secret"])
+def test_send_digest_blocked_before_sending_leaves_the_marker_unclaimed(monkeypatch, test_engine, unset):
+    """A send that is certain to fail must not mark the weekend sent, or poll skips it for good."""
+    from sqlmodel import Session, select
+
+    from telogify.config import settings as config_settings
+    from telogify.db import set_service_scope
+    from telogify.models import RaceWeekend, Subscriber
+
+    monkeypatch.setattr("telogify.db.engine", test_engine)
+    monkeypatch.setattr(config_settings, "environment", "production")
+    monkeypatch.setattr(config_settings, "web_base_url", "https://www.telogify.com")
+    monkeypatch.setattr(config_settings, "resend_api_key", "re_test")
+    monkeypatch.setattr(config_settings, unset, "")
+    with Session(test_engine) as db:
+        set_service_scope(db)
+        db.add(RaceWeekend(year=2026, round=8, circuit_name="X", country="Y", event_name="Z GP"))
+        db.add(Subscriber(email="a@x.com", status="confirmed"))
+        db.commit()
+
+    calls = []
+    monkeypatch.setattr("telogify.email.send_digest", lambda year, round, db: calls.append(1) or 1)
+    result = runner.invoke(cli.app, ["send-digest", "2026", "8", "--to-subscribers"], input="y\n")
+    assert result.exit_code != 0 and calls == []
+    assert unset.upper() in str(result.exception)
+
+    with Session(test_engine) as db:
+        assert db.exec(select(RaceWeekend)).one().digest_sent_at is None
 
 
 def test_send_digest_without_to_subscribers_does_not_set_the_marker(monkeypatch, test_engine):
@@ -921,6 +952,7 @@ def test_send_digest_to_subscribers_asks_again_when_already_sent(monkeypatch, te
         db.commit()
 
     calls = []
+    monkeypatch.setattr("telogify.email.settings.resend_api_key", "re_test")
     monkeypatch.setattr("telogify.email.send_digest", lambda year, round, db: calls.append(1) or 1)
 
     declined = runner.invoke(cli.app, ["send-digest", "2026", "8", "--to-subscribers"], input="y\nn\n")

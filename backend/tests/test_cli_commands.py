@@ -293,6 +293,7 @@ def test_send_digest_declined_confirmation_sends_nothing_and_claims_nothing(monk
 
 def test_send_digest_already_sent_needs_a_second_yes(monkeypatch, test_engine):
     monkeypatch.setattr("telogify.db.engine", test_engine)
+    monkeypatch.setattr("telogify.email.settings.resend_api_key", "re_test")  # the send is stubbed
     _seed_weekend(test_engine, subscribers=1)
     with Session(test_engine) as db:
         wk = db.exec(select(RaceWeekend)).one()

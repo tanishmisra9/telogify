@@ -890,7 +890,14 @@ def send_digest(
             # Claims the same guard poll's auto-send uses, BEFORE sending, so a manual blast
             # and an unattended poll tick can never both send the same weekend. If poll (or an
             # earlier manual send) already claimed it, sending again needs a second yes.
+            from telogify.config import require_production_send_urls, settings
             from telogify.models import RaceWeekend
+
+            # Checked BEFORE the claim, as in _maybe_send_digest: a send that is certain to
+            # fail must not leave the weekend marked sent.
+            if not settings.resend_api_key:
+                raise RuntimeError("RESEND_API_KEY is not set; cannot send the digest.")
+            require_production_send_urls()
 
             weekend = db.exec(
                 select(RaceWeekend).where(RaceWeekend.year == year, RaceWeekend.round == round)

@@ -59,7 +59,8 @@ class Settings(BaseSettings):
     api_base_url: str = "http://localhost:8000"
 
     # HMAC key for unsubscribe tokens and IP hashing (subscriptions.py). Rotating it invalidates
-    # every outstanding unsubscribe link, which is the intended emergency lever.
+    # the unsubscribe links signed with it, NOT ones signed with the DATABASE_URL fallback key,
+    # which parse_unsubscribe_token still accepts. Revoking those means changing DATABASE_URL.
     subscriber_token_secret: str = ""
 
     # reCAPTCHA v3. Empty secret skips verification, which is only tolerable locally; see
@@ -166,7 +167,11 @@ def require_production_send_urls() -> None:
     every image and link broken -- the poll cron process runs as its own Railway service,
     distinct from the main web service, and never had these vars set on it since it never had to
     render an email before poll's auto-send existed. Called from send_digest() itself so every
-    real digest send, manual or automatic, is protected the same way."""
+    real digest send, manual or automatic, is protected the same way.
+
+    Also refuses an unset SUBSCRIBER_TOKEN_SECRET: the same cron service lacked it, so auto-sent
+    unsubscribe links were signed with the fallback key while the API expected the real secret.
+    This catches a missing secret, not one that differs from the API's."""
     if not settings.is_production:
         return
     from urllib.parse import urlparse
@@ -189,6 +194,11 @@ def require_production_send_urls() -> None:
         raise RuntimeError(
             f"{', '.join(bad)} still points at localhost with ENVIRONMENT=production. "
             "Refusing to send real mail with broken links/images."
+        )
+    if not settings.subscriber_token_secret:
+        raise RuntimeError(
+            "SUBSCRIBER_TOKEN_SECRET must be set (the same value as the API's) when "
+            "ENVIRONMENT=production. Refusing to send real mail with unsubscribe links."
         )
 
 

@@ -100,5 +100,26 @@ def test_a_real_secret_takes_precedence_over_the_fallback(monkeypatch):
     monkeypatch.setattr(subscriptions.settings, "subscriber_token_secret", "")
     fallback = unsubscribe_token(1)
     monkeypatch.setattr(subscriptions.settings, "subscriber_token_secret", "a-real-secret")
-    assert unsubscribe_token(1) != fallback
-    assert parse_unsubscribe_token(fallback) is None
+    assert unsubscribe_token(1) != fallback  # new links are signed with the real secret
+
+
+def test_links_signed_with_the_fallback_key_still_work_once_a_secret_is_set(monkeypatch):
+    """The cron service auto-sent digests without the secret; those links are in inboxes."""
+    from telogify import subscriptions
+
+    monkeypatch.setattr(subscriptions.settings, "subscriber_token_secret", "")
+    old = unsubscribe_token(1)
+    monkeypatch.setattr(subscriptions.settings, "subscriber_token_secret", "a-real-secret")
+    assert parse_unsubscribe_token(old) == 1
+    assert parse_unsubscribe_token(f"2.{old.split('.')[1]}") is None
+
+
+def test_a_fallback_key_from_another_database_url_is_rejected(monkeypatch):
+    from telogify import subscriptions
+
+    monkeypatch.setattr(subscriptions.settings, "subscriber_token_secret", "")
+    monkeypatch.setattr(subscriptions.settings, "database_url", "postgresql://u:other@h/db")
+    foreign = unsubscribe_token(1)
+    monkeypatch.setattr(subscriptions.settings, "subscriber_token_secret", "a-real-secret")
+    monkeypatch.setattr(subscriptions.settings, "database_url", "postgresql://u:pw@h/db")
+    assert parse_unsubscribe_token(foreign) is None

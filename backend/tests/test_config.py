@@ -65,6 +65,15 @@ def test_require_production_send_urls_passes_with_real_hostnames_in_production(m
     require_production_send_urls()  # must not raise
 
 
+def test_require_production_send_urls_raises_without_the_token_secret(monkeypatch):
+    monkeypatch.setattr(settings, "environment", "production")
+    monkeypatch.setattr(settings, "web_base_url", "https://www.telogify.com")
+    monkeypatch.setattr(settings, "api_base_url", "https://telogify-production.up.railway.app")
+    monkeypatch.setattr(settings, "subscriber_token_secret", "")
+    with pytest.raises(RuntimeError, match="SUBSCRIBER_TOKEN_SECRET"):
+        require_production_send_urls()
+
+
 def test_require_production_send_urls_raises_on_a_scheme_less_localhost_value(monkeypatch):
     # A bare "localhost:8000" (missing "http://") parses via plain urlparse() with hostname=None,
     # not "localhost" -- this pins that the guard still catches it.

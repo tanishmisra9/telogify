@@ -53,6 +53,7 @@ def _valid_production_send_urls(monkeypatch):
     localhost value themselves.
     """
     monkeypatch.setattr("telogify.config.settings.api_base_url", "https://api.telogify.com")
+    monkeypatch.setattr("telogify.config.settings.subscriber_token_secret", "test-secret")
 
 
 @pytest.fixture
