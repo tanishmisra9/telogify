@@ -493,3 +493,104 @@ def test_load_quali_insight_never_returns_a_sprint_qualifying_row(db_session):
     loaded = email_module._load_quali_insight(db_session, wk.id)
     assert loaded is not None
     assert loaded.header == "Q header"
+
+
+# --- Season finale ---------------------------------------------------------------------------
+
+def _season_wrap(year=2025):
+    return {
+        "year": year, "total_laps": 40854, "total_km": 198438.1, "corner_passes": 423719,
+        "sessions": 110, "car_launches": 480, "insights": 120,
+    }
+
+
+def test_finale_replaces_next_race_and_closer_in_both_parts():
+    next_race = {"round": 1, "name": "Australian Grand Prix", "place": "Melbourne", "days": 90}
+    kw = dict(next_race=next_race, season_wrap=_season_wrap())
+    html = render_email_neubrutalist(_weekend(), _insights(), "https://telogify.app", **kw)
+    text = render_email_plaintext(_weekend(), _insights(), "https://telogify.app", **kw)
+    for part in (html, text):
+        assert "how much data we looked at this year." in part
+        assert "40,854" in part and "198,000" in part and "423,719" in part
+        assert "https://telogify.app/trends/2025" in part
+        assert "Australian Grand Prix" not in part  # the finale panel wins over a published next season
+        assert "next session" not in part
+    assert "SEASON+COMPLETE" in html  # the chip image's text parameter
+    assert "That&#x27;s a wrap, see you in 2026!" in html
+    assert "That's a wrap, see you in 2026!" in text
+    assert "—" not in html and "—" not in text
+
+
+def test_finale_year_follows_the_weekend_not_a_hardcoded_season():
+    wk = _weekend()
+    wk.year = 2031
+    html = render_email_neubrutalist(wk, _insights(), "https://telogify.app", season_wrap=_season_wrap(2031))
+    assert "see you in 2032!" in html and "/trends/2031" in html and "2026" not in html
+
+
+def test_non_final_round_keeps_the_normal_ending():
+    html = render_email_neubrutalist(_weekend(), _insights(), "https://telogify.app")
+    text = render_email_plaintext(_weekend(), _insights(), "https://telogify.app")
+    assert "See you after the next session!" in html and "See you after the next session." in text
+    assert "SEASON+COMPLETE" not in html and "SEASON COMPLETE" not in text
+
+
+def _schedule(*rounds):
+    from telogify.analysis.schedule import Event
+    return tuple(Event(round=r, name=f"GP {r}", date=datetime(2025, 1, 1 + r)) for r in rounds)
+
+
+def test_load_season_wrap_only_on_the_last_scheduled_round(monkeypatch):
+    from telogify.email import _load_season_wrap
+
+    monkeypatch.setattr(email_module, "build_season_wrap", lambda year, db: {"year": year})
+    import contextlib
+    from types import SimpleNamespace
+
+    db = SimpleNamespace(begin_nested=contextlib.nullcontext)
+    monkeypatch.setattr(email_module, "fetch_season_schedule", lambda year: _schedule(0, 10, 11))
+    assert _load_season_wrap(db, _weekend()) == {"year": 2025}  # round 11 of 11
+    monkeypatch.setattr(email_module, "fetch_season_schedule", lambda year: _schedule(10, 11, 12))
+    assert _load_season_wrap(None, _weekend()) is None
+
+
+def test_load_season_wrap_failed_schedule_fetch_is_not_season_over(monkeypatch):
+    from telogify.email import _load_season_wrap
+
+    monkeypatch.setattr(email_module, "build_season_wrap", lambda year, db: {"year": year})
+    monkeypatch.setattr(email_module, "fetch_season_schedule", lambda year: ())
+    assert _load_season_wrap(None, _weekend()) is None
+
+
+def test_load_season_wrap_never_raises_and_rolls_back(monkeypatch):
+    from telogify.email import _load_season_wrap
+
+    class DeadDb:
+        def begin_nested(self):
+            raise RuntimeError("connection gone")
+
+    monkeypatch.setattr(email_module, "fetch_season_schedule", lambda year: _schedule(11))
+    assert _load_season_wrap(DeadDb(), _weekend()) is None
+
+
+def test_failed_season_query_leaves_the_send_transaction_usable(monkeypatch, db_session):
+    from sqlalchemy import text
+    from telogify.email import _load_season_wrap
+
+    def bad_query(year, db):
+        db.exec(text("select * from no_such_table"))
+
+    monkeypatch.setattr(email_module, "fetch_season_schedule", lambda year: _schedule(11))
+    monkeypatch.setattr(email_module, "build_season_wrap", bad_query)
+    db_session.exec(text("set local application_name = 'still-here'"))
+    assert _load_season_wrap(db_session, _weekend()) is None
+    # Without the savepoint the transaction is aborted (or rolled back, losing this SET LOCAL).
+    assert db_session.exec(text("show application_name")).one()[0] == "still-here"
+
+
+def test_finale_without_km_shows_the_other_figures():
+    wrap = {**_season_wrap(), "total_km": None}
+    html = render_email_neubrutalist(_weekend(), _insights(), "https://telogify.app", season_wrap=wrap)
+    text = render_email_plaintext(_weekend(), _insights(), "https://telogify.app", season_wrap=wrap)
+    for part in (html, text):
+        assert "km of running" not in part and "40,854" in part and "insights written" in part

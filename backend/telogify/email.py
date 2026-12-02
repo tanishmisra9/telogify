@@ -12,6 +12,7 @@ across recipients.
 """
 
 import html
+import logging
 import re
 from datetime import datetime
 from urllib.parse import urlencode
@@ -23,6 +24,7 @@ from telogify.analysis.attribution import _driver_constructor_map
 from telogify.analysis.constructor_index import _race_stints_as_dicts
 from telogify.analysis.race_pace import constructor_median_gaps
 from telogify.analysis.schedule import fetch_season_schedule, pick_next_event
+from telogify.analysis.season_stats import build_season_wrap
 from telogify.analysis.sectors import best_across_sessions, best_top_speeds, sector_dominance
 from telogify.analysis.sessions import pick_session
 from telogify.chipgen import measure_text_chip
@@ -33,6 +35,8 @@ from telogify.models import Insight, QualiInsight, RaceWeekend
 from telogify.models import Session as SessionRow
 from telogify.models import SectorBest, SessionResult, StraightSegment, Subscriber
 from telogify.serialize import format_lap_times, strip_em_dashes
+
+_log = logging.getLogger(__name__)
 
 # Same practice session set the site's own /sectors and /topspeeds endpoints treat as
 # "indicative" (api/routes.py's PRACTICE_SESSIONS) -- conditions vary run to run, so these
@@ -214,6 +218,7 @@ def render_email_plaintext(
     pace_spread: dict | None = None,
     practice: dict | None = None,
     quali_insight: QualiInsight | None = None,
+    season_wrap: dict | None = None,
     unsub_token: str | None = None,
 ) -> str:
     """Plain-text sibling of render_email_neubrutalist for the multipart/alternative text part
@@ -276,7 +281,15 @@ def render_email_plaintext(
     lines.append(f"Read the full analysis: {cta_url}")
     lines.append("")
 
-    if next_race is not None:
+    if season_wrap is not None:
+        lines.append("SEASON COMPLETE")
+        lines.append("Here's how much data we looked at this year.")
+        for value, label in _season_wrap_figures(season_wrap):
+            lines.append(f"  {value} {label}")
+        lines.append(f"See the full {season_wrap['year']} season trends: "
+                     f"{base_url.rstrip('/')}/trends/{season_wrap['year']}")
+        lines.append("")
+    elif next_race is not None:
         place = f" ({next_race['place']})" if next_race.get("place") else ""
         days = next_race["days"]
         when = "today" if days == 0 else ("tomorrow" if days == 1 else f"in {days} days")
@@ -291,7 +304,7 @@ def render_email_plaintext(
         "filtering, fuel correction, and the ERS depletion signal. Timing data comes from FastF1."
     )
     lines.append("")
-    lines.append("See you after the next session.")
+    lines.append("See you after the next session." if season_wrap is None else _closer(weekend, season_wrap))
     lines.append("")
     lines.append(f"© {weekend.year} Tanish Misra")
     lines.append(f"Unsubscribe: {_unsub_link(base_url, unsub_token)}")
@@ -930,6 +943,60 @@ def _nb_next_race_html(next_race: dict | None) -> str:
     )
 
 
+def _nb_season_wrap_html(season_wrap: dict | None, base_url: str) -> str:
+    """The final round's panel, in the next-race slot: what the season's analysis covered."""
+    if season_wrap is None:
+        return ""
+    year = season_wrap["year"]
+
+    def cell(value: str, label: str) -> str:
+        return (
+            '<td width="50%" style="padding:0 8px 14px 0;vertical-align:top;">'
+            f'<b style="display:block;font-size:24px;margin:0;">{value}</b>'
+            f'<span class="stat-label" style="font-size:14px;">{label}</span></td>'
+        )
+
+    cells = [cell(v, label) for v, label in _season_wrap_figures(season_wrap)]
+    grid = "".join(f"<tr>{''.join(cells[i:i + 2])}</tr>" for i in range(0, len(cells), 2))
+    trends_url = f"{base_url.rstrip('/')}/trends/{year}"
+    inner = (
+        _dynamic_chip_img(
+            "SEASON COMPLETE", font_size=17, text_color="#fff",
+            bg_color="#E10600", padding=(4, 13, 4, 12), block=True,
+        )
+        + '<div style="padding:12px 24px 22px;">'
+        "<h3>Here&rsquo;s how much data we looked at this year.</h3>"
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="stats">'
+        f"{grid}</table>"
+        f'<p style="margin:4px 0 0;"><a href="{html.escape(trends_url)}" '
+        f'style="color:#E10600;font-weight:700;">See the full {year} season trends</a></p></div>'
+    )
+    return _nb_shadow_box(
+        inner, box_class="next-race-inner", box_style="padding:0;",
+        wrapper_style="margin-bottom:40px;",
+    )
+
+
+def _season_wrap_figures(season_wrap: dict) -> list[tuple[str, str]]:
+    """(value, label) pairs shared by the HTML and plain-text finale, in display order."""
+    km = season_wrap["total_km"]
+    figures = [
+        (f"{season_wrap['total_laps']:,}", "clean laps"),
+        (f"{round(km, -3):,.0f}", "km of running") if km is not None else None,
+        (f"{season_wrap['corner_passes']:,}", "corner passes analysed"),
+        (f"{season_wrap['sessions']:,}", "sessions"),
+        (f"{season_wrap['car_launches']:,}", "car launches timed"),
+        (f"{season_wrap['insights']:,}", "insights written"),
+    ]
+    return [f for f in figures if f is not None]
+
+
+def _closer(weekend: RaceWeekend, season_wrap: dict | None) -> str:
+    if season_wrap is not None:
+        return f"That's a wrap, see you in {weekend.year + 1}!"
+    return "See you after the next session!"
+
+
 def render_email_neubrutalist(
     weekend: RaceWeekend,
     insights: list[Insight],
@@ -940,6 +1007,7 @@ def render_email_neubrutalist(
     pace_spread: dict | None = None,
     practice: dict | None = None,
     quali_insight: QualiInsight | None = None,
+    season_wrap: dict | None = None,
     unsub_token: str | None = None,
 ) -> str:
     cta_url = f"{base_url.rstrip('/')}/weekends/{weekend.year}/{weekend.round}"
@@ -1107,9 +1175,9 @@ def render_email_neubrutalist(
 
   {cta}
 
-  {_nb_next_race_html(next_race)}
+  {_nb_season_wrap_html(season_wrap, base_url) if season_wrap is not None else _nb_next_race_html(next_race)}
 
-  <p class="closer">See you after the next session!</p>
+  <p class="closer">{html.escape(_closer(weekend, season_wrap))}</p>
 
   <footer>
     Methodology inputs come from <a href="https://www.instagram.com/fdataanalysis/" style="color:#0a0a0a">Mirco Bartolozzi (@fdataanalysis)</a>, covering clean-air filtering, fuel correction, and the ERS depletion signal. Timing data comes from FastF1.<br>
@@ -1259,6 +1327,25 @@ def _load_quali_insight(db: Session, weekend_id: int) -> QualiInsight | None:
     ).first()
 
 
+def _load_season_wrap(db: Session, weekend: RaceWeekend) -> dict | None:
+    """Season figures when `weekend` is its year's final round, else None. Final = the year's
+    schedule is non-empty and no round is later than this one, so a failed schedule fetch (which
+    returns ()) never reads as "season over". Never raises: poll claims digest_sent_at BEFORE
+    sending and never retries, so an error here must fall back to the normal ending, not lose the
+    send. The SAVEPOINT undoes only a failed season query, so the send's own transaction (loaded
+rows, service scope) survives it."""
+    year, round_ = weekend.year, weekend.round
+    try:
+        rounds = [e.round for e in fetch_season_schedule(year) if e.round > 0]
+        if not rounds or round_ < max(rounds):
+            return None
+        with db.begin_nested():
+            return build_season_wrap(year, db)
+    except Exception:
+        _log.warning("season wrap skipped for %s round %s", year, round_, exc_info=True)
+        return None
+
+
 def _load_extras(db: Session, weekend: RaceWeekend) -> dict:
     return {
         "winner": _load_winner(db, weekend.id),
@@ -1266,6 +1353,7 @@ def _load_extras(db: Session, weekend: RaceWeekend) -> dict:
         "pace_spread": _load_pace_spread_constructors(db, weekend.id),
         "practice": _load_practice_summary(db, weekend.id),
         "quali_insight": _load_quali_insight(db, weekend.id),
+        "season_wrap": _load_season_wrap(db, weekend),
     }
 
 

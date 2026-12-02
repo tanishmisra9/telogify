@@ -3,10 +3,15 @@ telemetry. Not a new class of number -- laps come straight from Stint.lap_times_
 same representative, clean-lap-filtered laps every other analysis function already reads.
 """
 
+import logging
+
+from sqlalchemy import func
 from sqlmodel import Session as DBSession
 from sqlmodel import select
 
-from telogify.models import RaceWeekend, Session, Stint
+from telogify.models import (
+    Fingerprint, Insight, QualiInsight, RaceRestart, RaceStart, RaceWeekend, Session, Stint,
+)
 
 # Official circuit length in km, keyed by RaceWeekend.circuit_name (FastF1's event Location,
 # e.g. "Melbourne", "Monte Carlo" -- not the full track name). A circuit missing from this
@@ -37,6 +42,8 @@ CIRCUIT_LENGTH_KM: dict[str, float] = {
     "Las Vegas": 6.201,
     "Lusail": 5.419,
     "Yas Island": 5.281,
+    "Yas Marina": 5.281,
+    "Kuala Lumpur": 5.543,  # Sepang: 2026 R16, the Bahrain Grand Prix held in Malaysia  # FastF1's 2026 Location for Abu Dhabi (earlier seasons say "Yas Island")
     "Madrid": 5.474,
 }
 
@@ -63,3 +70,40 @@ def build_season_stats(year: int, db: DBSession) -> dict | None:
             total_km += weekend_laps * length_km
 
     return {"year": year, "total_laps": total_laps, "total_km": round(total_km, 1)}
+
+
+_log = logging.getLogger(__name__)
+
+
+def build_season_wrap(year: int, db: DBSession) -> dict | None:
+    """The season-finale digest's "how much data we looked at" figures for `year`. Counts of what
+    is stored, plus km = laps x official lap length. km is None (left out of the email) when any
+    weekend's circuit has no length in CIRCUIT_LENGTH_KM: an undercount would be mailed unreviewed.
+    None when the year has no weekends."""
+    stats = build_season_stats(year, db)
+    if stats is None:
+        return None
+    unknown = sorted(
+        {c for c in db.exec(select(RaceWeekend.circuit_name).where(RaceWeekend.year == year)) if c not in CIRCUIT_LENGTH_KM}
+    )
+    if unknown:
+        _log.warning("season wrap %s: no lap length for %s, km left out", year, ", ".join(unknown))
+    weekend_ids = select(RaceWeekend.id).where(RaceWeekend.year == year)
+    session_ids = select(Session.id).where(Session.weekend_id.in_(weekend_ids))
+
+    def count(column, where) -> int:
+        return int(db.exec(select(func.coalesce(func.sum(column), 0)).where(where)).one())
+
+    return {
+        "year": year,
+        "total_laps": stats["total_laps"],
+        "total_km": None if unknown else stats["total_km"],
+        # One driver through one corner on one clean lap (each fingerprint row averages that many).
+        "corner_passes": count(Fingerprint.clean_lap_count, Fingerprint.session_id.in_(session_ids)),
+        "sessions": count(1, Session.weekend_id.in_(weekend_ids)),
+        # One car's standing start, red-flag restarts included.
+        "car_launches": count(1, RaceStart.session_id.in_(session_ids))
+        + count(1, RaceRestart.session_id.in_(session_ids)),
+        "insights": count(1, Insight.weekend_id.in_(weekend_ids))
+        + count(1, QualiInsight.weekend_id.in_(weekend_ids)),
+    }

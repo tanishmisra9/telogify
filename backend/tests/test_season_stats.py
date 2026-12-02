@@ -73,3 +73,46 @@ def test_build_season_stats_sums_across_multiple_weekends_same_year(db_session):
 
     expected_km = round(2 * 5.278 + 1 * 5.451, 1)
     assert out == {"year": 2025, "total_laps": 3, "total_km": expected_km}
+
+
+def test_build_season_wrap_counts_stored_rows_for_that_year_only(db_session):
+    from telogify.analysis.season_stats import build_season_wrap
+    from telogify.models import Fingerprint, Insight, QualiInsight, RaceRestart, RaceStart
+
+    assert build_season_wrap(2025, db_session) is None
+    ids = {}
+    for year in (2025, 2024):
+        wk = RaceWeekend(year=year, round=1, circuit_name="Yas Marina", country="UAE", event_name="Abu Dhabi GP")
+        db_session.add(wk)
+        db_session.commit()
+        race, quali = SessionRow(weekend_id=wk.id, session_type="R"), SessionRow(weekend_id=wk.id, session_type="Q")
+        db_session.add_all([race, quali])
+        db_session.commit()
+        db_session.add_all([
+            Stint(session_id=race.id, driver="VER", stint_number=1, lap_times_json=[90.0, 90.1]),
+            Fingerprint(session_id=race.id, driver="VER", corner_number=1, clean_lap_count=2),
+            Fingerprint(session_id=quali.id, driver="VER", corner_number=2, clean_lap_count=3),
+            RaceStart(session_id=race.id, driver="VER", t_0_100_s=2.9),
+            RaceStart(session_id=race.id, driver="NOR", t_0_100_s=3.0),
+            RaceRestart(session_id=race.id, start_index=1, driver="VER", t_0_100_s=2.8),
+            Insight(weekend_id=wk.id, slot=1, header="h", explanation_web="w", explanation_email="e"),
+            QualiInsight(weekend_id=wk.id, slot=1, header="h", explanation_web="w", explanation_email="e"),
+        ])
+        db_session.commit()
+
+    assert build_season_wrap(2025, db_session) == {
+        "year": 2025, "total_laps": 2, "total_km": round(2 * 5.281, 1),  # Yas Marina has a length now
+        "corner_passes": 5, "sessions": 2, "car_launches": 3, "insights": 2,
+    }
+
+
+def test_build_season_wrap_leaves_km_out_when_a_circuit_has_no_length(db_session):
+    from telogify.analysis.season_stats import build_season_wrap
+
+    db_session.add_all([
+        RaceWeekend(year=2025, round=1, circuit_name="Melbourne", country="AU", event_name="AUS"),
+        RaceWeekend(year=2025, round=2, circuit_name="Nowhere Street", country="X", event_name="New GP"),
+    ])
+    db_session.commit()
+    out = build_season_wrap(2025, db_session)
+    assert out["total_km"] is None and out["sessions"] == 0
