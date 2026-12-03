@@ -952,7 +952,7 @@ def _nb_season_wrap_html(season_wrap: dict | None, base_url: str) -> str:
     def cell(value: str, label: str) -> str:
         return (
             '<td width="50%" style="padding:0 8px 14px 0;vertical-align:top;">'
-            f'<b style="display:block;font-size:24px;margin:0;">{value}</b>'
+            f'<b style="display:block;font-size:24px;margin:0;white-space:nowrap;">{value}</b>'
             f'<span class="stat-label" style="font-size:14px;">{label}</span></td>'
         )
 
@@ -980,10 +980,9 @@ def _nb_season_wrap_html(season_wrap: dict | None, base_url: str) -> str:
 def _season_wrap_figures(season_wrap: dict) -> list[tuple[str, str]]:
     """(value, label) pairs shared by the HTML and plain-text finale, in display order."""
     km = season_wrap["total_km"]
-    km = round(km, -3) if km is not None else None  # to the thousand, hence "about"; 0 (a tiny season) is left out
     figures = [
         (f"{season_wrap['total_laps']:,}", "clean laps"),
-        (f"about {km:,.0f}", "km of running") if km else None,
+        (f"{km:,.0f}", "km of running") if km else None,  # left out when unknown (a circuit has no length) or 0
         (f"{season_wrap['corner_passes']:,}", "corner passes analysed"),
         (f"{season_wrap['sessions']:,}", "sessions"),
         (f"{season_wrap['car_launches']:,}", "car launches timed"),

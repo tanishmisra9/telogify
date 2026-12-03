@@ -8,6 +8,7 @@ import { ScrollReveal } from '@/components/ScrollReveal'
 import { Skeleton } from '@/components/Skeleton'
 import { Tooltip } from '@/components/Tooltip'
 import { useApi, type SeasonWeekendRow, type WeekendSummary } from '@/lib/api'
+import { defaultOpenYear, pendingLabel, shortRaceDate } from '@/lib/seasonStatus'
 
 // Only the first screenful cascades on load; rows reached by scrolling fade in one at a time as
 // they enter the viewport, so the scroll itself is the stagger and no per-row delay is needed.
@@ -51,12 +52,14 @@ export function Weekends() {
   ].sort((a, b) => a.year - b.year || a.round - b.round)
 
   // One collapsible group per year, newest first; rounds stay in calendar order inside a year.
-  // Only the newest year opens by default (a user's own toggle, tracked by year, always wins), so
-  // a long archive doesn't push the current season off the screen.
+  // Only the newest year with an analysed round opens by default (a user's own toggle, tracked by year, always wins),
+  // so a long archive doesn't push the current season off the screen, and a published-but-unrun calendar doesn't
+  // hide the season just finished.
   const years = [...new Set(weekends.map((w) => w.year))].sort((a, b) => b - a)
   const [toggled, setToggled] = useState<Record<number, boolean>>({})
   const reduce = useReducedMotion()
-  const isOpen = (year: number) => toggled[year] ?? year === years[0]
+  const openByDefault = defaultOpenYear(weekends)
+  const isOpen = (year: number) => toggled[year] ?? year === openByDefault
 
   return (
     <main className="mx-auto max-w-[1312px] px-6 py-16 sm:py-24">
@@ -172,17 +175,36 @@ export function Weekends() {
                             <li className="border-b border-border">
                               <Link
                                 to={`/weekends/${w.year}/${w.round}`}
-                                aria-label={`${w.event_name}, round ${w.round}, ${w.year}`}
+                                aria-label={`${w.event_name}, round ${w.round}, ${w.year}${w.ingested ? '' : `, ${pendingLabel(w.date_utc).toLowerCase()}`}`}
                                 className="group flex items-center gap-5 py-6 transition-colors hover:bg-surface"
                               >
-                                <span className="num w-14 text-2xl font-bold text-accent">
+                                {/* A round that hasn't run reads as a calendar entry: muted, with its date and an
+                                    "Upcoming" (or, once its date has passed, "Not analysed yet") label in text, not colour alone. It still links to its countdown page. */}
+                                <span className={`num w-14 text-2xl font-bold ${w.ingested ? 'text-accent' : 'text-muted'}`}>
                                   {String(w.round).padStart(2, '0')}
                                 </span>
                                 <span className="flex-1">
-                                  <span className="block font-display text-2xl leading-tight transition-transform duration-200 group-hover:translate-x-1 sm:text-3xl">
+                                  <span
+                                    className={`block font-display text-2xl leading-tight transition-transform duration-200 group-hover:translate-x-1 sm:text-3xl ${
+                                      w.ingested ? '' : 'text-muted'
+                                    }`}
+                                  >
                                     {w.event_name}
                                   </span>
+                                  {/* Phones: under the name, so the label doesn't squeeze it onto three lines. */}
+                                  {!w.ingested && (
+                                    <span className="kicker mt-1.5 block text-muted sm:hidden">
+                                      {pendingLabel(w.date_utc)}
+                                      {w.date_utc && <span className="normal-case"> · {shortRaceDate(w.date_utc)}</span>}
+                                    </span>
+                                  )}
                                 </span>
+                                {!w.ingested && (
+                                  <span className="kicker hidden shrink-0 text-right text-muted sm:block">
+                                    {pendingLabel(w.date_utc)}
+                                    {w.date_utc && <span className="mt-1 block normal-case">{shortRaceDate(w.date_utc)}</span>}
+                                  </span>
+                                )}
                               </Link>
                             </li>
                           </Reveal>

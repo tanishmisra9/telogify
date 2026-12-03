@@ -20,6 +20,7 @@ const HowItWorksPage = lazy(() => import('@/pages/HowItWorksPage').then((m) => (
 const SeasonPage = lazy(() => import('@/pages/SeasonPage').then((m) => ({ default: m.SeasonPage })))
 const SubscribePage = lazy(() => import('@/pages/SubscribePage').then((m) => ({ default: m.SubscribePage })))
 const VerifyPage = lazy(() => import('@/pages/VerifyPage').then((m) => ({ default: m.VerifyPage })))
+const SeasonReportPage = lazy(() => import('@/pages/SeasonReportPage').then((m) => ({ default: m.SeasonReportPage })))
 const ChangelogPage = lazy(() => import('@/pages/ChangelogPage').then((m) => ({ default: m.ChangelogPage })))
 const UnsubscribePage = lazy(() => import('@/pages/UnsubscribePage').then((m) => ({ default: m.UnsubscribePage })))
 
@@ -62,6 +63,7 @@ export default function App() {
                 <Route path="/weekends/:year/:round" element={<WeekendPage />} />
                 <Route path="/trends" element={<SeasonPage />} />
                 <Route path="/trends/:year" element={<SeasonPage />} />
+                <Route path="/trends/:year/report" element={<SeasonReportPage />} />
                 {/* The page was /season before it was renamed: keep old links working. */}
                 <Route path="/season" element={<Navigate to="/trends" replace />} />
                 <Route path="/season/:year" element={<LegacySeasonRedirect />} />

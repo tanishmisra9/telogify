@@ -179,3 +179,32 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Season report (`/trends/:year/report`) and any page printed: paper, not screen. The report forces the light
+   theme on beforeprint itself; this hides the chrome and keeps panels whole. */
+@page {
+  margin: 16mm;
+}
+
+@media print {
+  header.nav-glass,
+  footer,
+  [data-print='hide'],
+  [data-export='omit'] {
+    display: none !important;
+  }
+  body::before {
+    display: none;
+  }
+  .glass {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+  [data-print-url]::after {
+    content: ' (' attr(data-print-url) ')';
+    display: block;
+    font-family: var(--font-sans);
+    font-size: 0.7rem;
+    color: var(--color-muted);
+  }
+}

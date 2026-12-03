@@ -2,9 +2,10 @@ import { Link } from 'react-router-dom'
 import { BlurFade } from '@/components/BlurFade'
 import { Countdown } from '@/components/Countdown'
 import { Insight } from '@/components/Insight'
+import { SeasonCompletePanel, SeasonInsightShuffle } from '@/components/SeasonComplete'
 import { SeasonStats } from '@/components/SeasonStats'
 import { Tooltip } from '@/components/Tooltip'
-import { useAppSettled, useApi, type LatestInsight } from '@/lib/api'
+import { useAppSettled, useApi, type LatestInsight, type SeasonWrap, type WeekendSummary } from '@/lib/api'
 import { useIsMobile } from '@/lib/useIsMobile'
 
 function CTAs() {
@@ -92,6 +93,14 @@ function LiveInsight() {
 }
 
 export function Landing() {
+  // Newest season with an ingested weekend, the same rule as SeasonStats and SeasonRedirect. Once its final round has
+  // raced, a shuffle of that season's insights and the Season complete panel replace the live card and the "so far" stats.
+  const weekends = useApi<WeekendSummary[]>('/weekends')
+  const years = (weekends.data ?? []).map((w) => w.year)
+  const year = years.length > 0 ? Math.max(...years) : null
+  const wrap = useApi<SeasonWrap>(year != null ? `/season/${year}/wrap` : null)
+  const decided = !!wrap.data || !!wrap.error || (!!weekends.data && year == null) || !!weekends.error
+  const complete = wrap.data?.progress.complete ? wrap.data : null
   return (
     <main className="mx-auto max-w-[1312px] px-6 py-20 sm:py-28">
       <section>
@@ -118,9 +127,9 @@ export function Landing() {
 
       <Countdown />
 
-      <LiveInsight />
+      {decided && (complete ? <SeasonInsightShuffle year={complete.year} /> : <LiveInsight />)}
 
-      <SeasonStats />
+      {decided && (complete ? <SeasonCompletePanel wrap={complete} /> : <SeasonStats />)}
     </main>
   )
 }

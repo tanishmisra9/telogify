@@ -71,7 +71,7 @@ from telogify.ingest.results import (
     strategy_string,
 )
 from telogify.db import get_session, set_db_context, set_subscriber_context
-from telogify.email import _first_sentence, _load_winner, send_verification_email, send_welcome_email
+from telogify.email import send_verification_email, send_welcome_email
 from telogify.resend_webhooks import verify as verify_resend_webhook
 from telogify.subscriptions import (
     hash_ip,
@@ -1159,24 +1159,44 @@ def season_wrap(year: int, db: Session = Depends(get_session)):
 
 @router.get("/season/{year}/insights")
 def season_insights(year: int, db: Session = Depends(get_session)):
-    """Each analysed round's headline (slot 1) race insight, in calendar order, with the winner
-    (driver code + team; the frontend maps the code to a full name)."""
+    """Every published race insight of the season (all slots), in calendar order, for the home page's
+    off-season panel."""
     rows = db.exec(
         select(Insight, RaceWeekend)
         .join(RaceWeekend, Insight.weekend_id == RaceWeekend.id)
-        .where(RaceWeekend.year == year, Insight.slot == 1)
-        .order_by(RaceWeekend.round.asc())
+        .where(RaceWeekend.year == year)
+        .order_by(RaceWeekend.round.asc(), Insight.slot.asc())
     ).all()
     return [
         {
+            "year": w.year,
             "round": w.round,
             "event_name": w.event_name,
+            "slot": ins.slot,
             "header": ins.header,
-            "summary": _first_sentence(ins.explanation_web),
-            "winner": _load_winner(db, w.id),
+            "explanation_web": ins.explanation_web,
         }
         for ins, w in rows
     ]
+
+
+@router.get("/season/{year}/podiums")
+def season_podiums(year: int, db: Session = Depends(get_session)):
+    """Each analysed round's main-race podium (classified positions 1-3), in calendar order, for the
+    season report. Driver codes; the frontend maps them to names. A round whose race isn't in yet is left out."""
+    rows = db.exec(
+        select(RaceWeekend, SessionResult)
+        .join(SessionRow, SessionRow.weekend_id == RaceWeekend.id)
+        .join(SessionResult, SessionResult.session_id == SessionRow.id)
+        .where(RaceWeekend.year == year, SessionRow.session_type == "R", SessionResult.position.in_([1, 2, 3]))
+        .order_by(RaceWeekend.round.asc(), SessionResult.position.asc())
+    ).all()
+    out: dict[int, dict] = {}
+    for w, r in rows:
+        out.setdefault(w.round, {"round": w.round, "event_name": w.event_name, "podium": []})["podium"].append(
+            {"position": r.position, "driver": r.driver, "constructor": r.constructor}
+        )
+    return list(out.values())
 
 
 @router.get("/season/{year}/export.csv")

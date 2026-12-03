@@ -1,4 +1,4 @@
-import { Navigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useParams } from 'react-router-dom'
 import { BackHomeButton } from '@/components/BackHomeButton'
 import { BackToTopButton } from '@/components/BackToTopButton'
 import { BlurFade } from '@/components/BlurFade'
@@ -17,9 +17,12 @@ import { deploymentInsights } from '@/lib/deploymentInsights'
 import { ExportSource } from '@/lib/exportSource'
 import { resolveTeamColor, teamColorWithAlpha } from '@/lib/teamColors'
 import { useIsMobile } from '@/lib/useIsMobile'
+import { seasonStatusLine, seasonYears } from '@/lib/seasonStatus'
 import {
+  apiUrl,
   useApi,
   type SeasonDeployment,
+  type SeasonWrap,
   type SeasonDeploymentInsightItem,
   type SeasonStartData,
   type SeasonSnapshot,
@@ -46,6 +49,8 @@ function SeasonView({ year }: { year: number }) {
   const season = useApi<SeasonSnapshot>(`/season/${year}`)
   const deployment = useApi<SeasonDeployment>(`/season/${year}/deployment`)
   const raceStart = useApi<SeasonStartData>(`/season/${year}/race-start`)
+  const wrap = useApi<SeasonWrap>(`/season/${year}/wrap`)
+  const years = seasonYears(useApi<WeekendSummary[]>('/weekends').data ?? [])
   const rows = season.data?.constructors ?? []
   // The ranking's own blend (overall_gap_s, the same one that sets overall_rank); the arrow is the cumulative
   // form, which is that blend computed per round.
@@ -96,11 +101,46 @@ function SeasonView({ year }: { year: number }) {
               (text-[3.375rem]) because the narrower column needs it, while sm+ is back on the raw
               text-7xl it was before the 0.9x pass -- the reduction was only ever wanted on mobile. */}
           <h1 className="font-display text-[3.375rem] leading-[0.95] tracking-tight sm:text-7xl">Season at a glance</h1>
-          <span className="kicker whitespace-nowrap text-muted">{year} season</span>
+          {years.length > 1 ? (
+            // One link per season; hidden while there is only one, so nothing changes until a second year exists.
+            <nav aria-label="Season" className="-mb-3 -ml-2 flex flex-wrap gap-x-1 sm:-mr-2 sm:ml-0 sm:justify-end">
+              {years.map((y) => (
+                <Link
+                  key={y}
+                  to={`/trends/${y}`}
+                  aria-current={y === year ? 'page' : undefined}
+                  className={`inline-flex min-h-11 items-center px-2 font-sans text-lg tabular-nums transition-colors ${
+                    y === year ? 'text-ink underline decoration-accent decoration-2 underline-offset-[6px]' : 'text-muted hover:text-accent'
+                  }`}
+                >
+                  {y}
+                </Link>
+              ))}
+            </nav>
+          ) : (
+            <span className="kicker whitespace-nowrap text-muted">{year} season</span>
+          )}
         </div>
-        <p className="mt-4 max-w-3xl text-lg leading-relaxed text-muted">
-          Every team's season so far, rolled up from the weekend pages.
-        </p>
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-8">
+          <p className="max-w-3xl text-lg leading-relaxed text-muted">{seasonStatusLine(wrap.data?.progress)}</p>
+          {wrap.data && (
+            <div data-export="omit" className="flex shrink-0 flex-wrap gap-x-6 gap-y-1">
+              <a
+                href={apiUrl(`/season/${year}/export.csv`)}
+                download
+                className="kicker inline-flex min-h-11 items-center text-ink underline-offset-4 transition-colors hover:text-accent hover:underline"
+              >
+                Download data (CSV)
+              </a>
+              <Link
+                to={`/trends/${year}/report`}
+                className="kicker inline-flex min-h-11 items-center text-ink underline-offset-4 transition-colors hover:text-accent hover:underline"
+              >
+                Season report
+              </Link>
+            </div>
+          )}
+        </div>
       </BlurFade>
 
       <section id="ranking" className="mt-16 scroll-mt-24">

@@ -3,6 +3,9 @@ import { useEffect, useState, useSyncExternalStore, useRef } from 'react'
 
 const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
 
+// A plain link to an API file (no fetch), e.g. the season CSV download.
+export const apiUrl = (path: string) => `${BASE}${path}`
+
 export interface WeekendSummary {
   // Null when GET /weekends/{year}/{round} falls back to the season schedule for a round that
   // hasn't been ingested yet -- there's no RaceWeekend row to have an id. Always non-null on rows
@@ -418,6 +421,31 @@ export interface SeasonStartRow {
 export interface SeasonStartData {
   rounds: SeasonRound[]
   views: { teams?: { rows: SeasonStartRow[] }; pu?: { rows: SeasonStartRow[] } }
+}
+// GET /season/{year}/wrap: the season's headline figures (the finale digest's six) plus how far it has got.
+// `complete` = the calendar's final round has raced (backend schedule.is_final_round); `rounds_total` is null
+// when the calendar couldn't be fetched.
+export interface SeasonProgress {
+  rounds_done: number
+  rounds_total: number | null
+  complete: boolean
+}
+export interface SeasonWrap {
+  year: number
+  total_laps: number
+  total_km: number | null
+  corner_passes: number
+  sessions: number
+  car_launches: number
+  insights: number
+  progress: SeasonProgress
+}
+
+// GET /season/{year}/podiums: each analysed round's main-race top three, in calendar order.
+export interface SeasonPodium {
+  round: number
+  event_name: string
+  podium: { position: number; driver: string; constructor: string }[]
 }
 
 // One power unit in the Deployment ranking table (backend analysis/season_deployment.py build_ranking).

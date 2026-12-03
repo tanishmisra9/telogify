@@ -9,6 +9,10 @@ export const CHANGELOG: Release[] = [
     date: '2026-12-02',
     changes: [
       "The last race's email ends the season with how much data we looked at that year.",
+      'Trends: switch between seasons, see how far a season has got, and download its data as a CSV.',
+      'A printable season report: the season\'s figures, the final rankings with their round-by-round charts, and every race\'s podium.',
+      'When a season ends, the home page shows its figures and shuffles through insights from every weekend of it.',
+      'The Weekends list marks rounds that have not run yet, or are still waiting for data, with their date.',
       'The site now has a version number, in the footer, and this changelog.',
     ],
   },

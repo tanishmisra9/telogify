@@ -1389,15 +1389,29 @@ def test_season_wrap_endpoint(client, monkeypatch):
     assert out["progress"] == {"rounds_done": 1, "rounds_total": 1, "complete": True}
 
 
-def test_season_insights_endpoint_serves_slot_one_per_round(client, test_engine):
+def test_season_insights_endpoint_serves_every_race_insight_in_order(client, test_engine):
     with Session(test_engine) as db:
         wk = db.exec(select(RaceWeekend).where(RaceWeekend.year == 2025)).first()
         db.add(Insight(weekend_id=wk.id, slot=2, header="Second", explanation_web="No.", explanation_email="E"))
         db.commit()
     out = client.get("/season/2025/insights").json()
-    assert [r["round"] for r in out] == [11]
-    assert out[0]["header"] != "Second" and out[0]["winner"] == {"driver": "NOR", "constructor": "McLaren"}
+    assert [(r["round"], r["slot"]) for r in out] == [(11, 1), (11, 2)]
+    assert out[1] == {"year": 2025, "round": 11, "event_name": out[0]["event_name"], "slot": 2, "header": "Second", "explanation_web": "No."}
     assert client.get("/season/2019/insights").json() == []
+
+
+def test_season_podiums_endpoint_serves_the_main_race_top_three(client, test_engine):
+    with Session(test_engine) as db:
+        wk = db.exec(select(RaceWeekend).where(RaceWeekend.year == 2025)).first()
+        sprint = SessionRow(weekend_id=wk.id, session_type="SPRINT", status="loaded")
+        db.add(sprint)
+        db.commit()
+        db.add(SessionResult(session_id=sprint.id, position=1, driver="VER", constructor="Red Bull Racing", status="Finished"))
+        db.commit()
+    out = client.get("/season/2025/podiums").json()
+    assert [r["round"] for r in out] == [11]
+    assert [(p["position"], p["driver"]) for p in out[0]["podium"]] == [(1, "NOR"), (2, "LEC"), (3, "ALO")]  # sprint ignored
+    assert client.get("/season/2019/podiums").json() == []
 
 
 def test_season_export_csv(client):

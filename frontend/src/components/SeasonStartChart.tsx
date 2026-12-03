@@ -24,7 +24,7 @@ type View = 'teams' | 'pu'
 // round's best start (0 at the top, so a line hugging the top has launched best round after
 // round). Same layout as Gap by round and the same click-to-isolate legend. Drivers are left out
 // on purpose: a season of them is unreadable.
-function SeasonStartChart({ data, activeView }: { data: SeasonStartData; activeView: View }) {
+export function SeasonStartChart({ data, activeView }: { data: SeasonStartData; activeView: View }) {
   const reduce = useReducedMotion()
   const isMobile = useIsMobile()
   const [selected, setSelected] = useState<Set<string>>(new Set())
