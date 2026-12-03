@@ -14,6 +14,7 @@ import { SeasonStartSection } from '@/components/SeasonStartChart'
 import { SkeletonCard } from '@/components/Skeleton'
 import { RankingTable, type RankingRow } from '@/components/RankingTable'
 import { SectionLede, SubTitle } from '@/components/SectionLede'
+import { BUTTON_CHOICE } from '@/lib/button'
 import { deploymentInsights } from '@/lib/deploymentInsights'
 import { ExportSource } from '@/lib/exportSource'
 import { resolveTeamColor, teamColorWithAlpha } from '@/lib/teamColors'
@@ -126,16 +127,14 @@ function SeasonView({ year }: { year: number }) {
           <p className="max-w-3xl text-lg leading-relaxed text-muted">{seasonStatusLine(wrap.data?.progress)}</p>
           {/* Two distinct choices (as two kicker links side by side they read as one label); what each gives is in its
               tooltip. Not gated on a request: they only need the year, and waiting made them pop in late. */}
-          <div data-export="omit" className="flex shrink-0 flex-col gap-3 sm:flex-row">
-            <Tooltip label="A page to read or save as PDF">
+          <div data-export="omit" className="grid shrink-0 grid-cols-2 gap-4 sm:flex">
+            <Tooltip label="A page to read or save as PDF" className="relative flex">
               <Link to={`/trends/${year}/report`} className={OPTION}>
-                <OptionIcon d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7" />
                 Season report
               </Link>
             </Tooltip>
-            <Tooltip label="Every figure per round, as CSV">
+            <Tooltip label="Every figure per round, as CSV" className="relative flex">
               <a href={apiUrl(`/season/${year}/export.csv`)} download className={OPTION}>
-                <OptionIcon d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 20h14" />
                 Download data
               </a>
             </Tooltip>
@@ -375,16 +374,7 @@ function SeasonRedirect() {
   )
 }
 
-const OPTION =
-  'lift flex min-h-11 w-full items-center gap-2.5 rounded-panel border-[1.5px] border-ink bg-surface px-4 text-sm font-medium text-ink transition-colors hover:text-accent-text'
-
-function OptionIcon({ d }: { d: string }) {
-  return (
-    <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-ink" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="square">
-      <path d={d} />
-    </svg>
-  )
-}
+const OPTION = `${BUTTON_CHOICE} bg-surface text-ink`
 
 export function SeasonPage() {
   const { year } = useParams()

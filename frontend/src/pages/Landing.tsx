@@ -6,42 +6,28 @@ import { SeasonCompletePanel, SeasonInsightShuffle } from '@/components/SeasonCo
 import { SeasonStats } from '@/components/SeasonStats'
 import { Tooltip } from '@/components/Tooltip'
 import { useAppSettled, useApi, type LatestInsight, type SeasonWrap, type WeekendSummary } from '@/lib/api'
+import { BUTTON_CHOICE } from '@/lib/button'
 import { useIsMobile } from '@/lib/useIsMobile'
 
-// One primary action (Browse), one secondary (Subscribe), then the two reference pages as plain links: four equal
-// buttons gave the fold no first choice and stacked into a wall on a phone. Trends and How it works are also in the nav.
-const BUTTON =
-  'lift inline-flex w-full items-center justify-center border-[1.5px] border-ink px-6 py-2.5 font-display text-2xl shadow-[4px_4px_0_var(--color-shadow)] sm:w-auto'
-const TEXT_LINK =
-  'inline-flex min-h-11 items-center font-display text-xl text-ink underline decoration-[1.5px] underline-offset-[6px] transition-colors hover:text-accent-text'
+// Four buttons of one shape, only Browse filled so the fold still has a first choice. Two by two on a phone, one row
+// from sm.
+const CTA = [
+  { to: '/weekends', text: 'Browse', hint: 'See every analysed race weekend', fill: 'bg-accent text-accent-ink' },
+  { to: '/subscribe', text: 'Subscribe', hint: 'Get the weekly digest in your inbox', fill: 'bg-surface text-ink' },
+  { to: '/trends', text: 'Trends', hint: 'See how teams compare across the season', fill: 'bg-surface text-ink' },
+  { to: '/how-it-works', text: 'How it works', hint: 'See where every figure comes from', fill: 'bg-surface text-ink' },
+]
 
 function CTAs() {
   return (
-    <div className="flex flex-col gap-5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:gap-4">
-        <Tooltip label="See every analysed race weekend">
-          <Link to="/weekends" aria-label="Browse analysed race weekends" className={`${BUTTON} bg-accent text-accent-ink`}>
-            Browse
+    <div className="grid grid-cols-2 gap-4 sm:flex sm:flex-wrap">
+      {CTA.map((c) => (
+        <Tooltip key={c.to} label={c.hint} className="relative flex">
+          <Link to={c.to} className={`${BUTTON_CHOICE} ${c.fill}`}>
+            {c.text}
           </Link>
         </Tooltip>
-        <Tooltip label="Get the weekly digest in your inbox">
-          <Link to="/subscribe" aria-label="Subscribe to the weekly email digest" className={`${BUTTON} bg-surface text-ink`}>
-            Subscribe
-          </Link>
-        </Tooltip>
-      </div>
-      <div className="flex gap-6">
-        <Tooltip label="See how teams compare across the season">
-          <Link to="/trends" className={TEXT_LINK}>
-            Trends
-          </Link>
-        </Tooltip>
-        <Tooltip label="See where every figure comes from">
-          <Link to="/how-it-works" className={TEXT_LINK}>
-            How it works
-          </Link>
-        </Tooltip>
-      </div>
+      ))}
     </div>
   )
 }

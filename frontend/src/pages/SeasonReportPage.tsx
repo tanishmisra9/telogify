@@ -99,7 +99,7 @@ export function SeasonReportPage() {
             <button
               type="button"
               onClick={() => window.print()}
-              className="lift inline-flex min-h-11 cursor-pointer items-center border-[1.5px] border-ink bg-accent px-5 font-display text-2xl text-accent-ink shadow-[4px_4px_0_var(--color-shadow)]"
+              className="lift inline-flex min-h-11 cursor-pointer items-center rounded-panel border-[1.5px] border-ink bg-accent px-5 font-display text-2xl text-accent-ink shadow-[4px_4px_0_var(--color-shadow)]"
             >
               Save as PDF
             </button>
