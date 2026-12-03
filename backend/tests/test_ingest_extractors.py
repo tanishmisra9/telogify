@@ -278,8 +278,7 @@ def test_extract_quali_traces_ignores_results_rows_without_a_position(monkeypatc
 
 def _split_by_lap_number(monkeypatch, q3_from: int):
     """Stand in for FastF1's segment split: laps before `q3_from` are Q2, the rest Q3."""
-    from fastf1.core import Laps
-
+    
     def split(self):
         return [None, self[self["LapNumber"] < q3_from], self[self["LapNumber"] >= q3_from]]
 
@@ -325,8 +324,7 @@ def test_unsplit_session_never_replaces_stored_traces(db_session, monkeypatch):
 
 
 def test_select_final_segment_laps_falls_back_when_segments_cannot_be_split(monkeypatch):
-    from fastf1.core import Laps
-
+    
     from telogify.ingest.quali_trace import select_final_segment_laps
 
     monkeypatch.setattr(Laps, "split_qualifying_sessions", lambda self: (_ for _ in ()).throw(ValueError("no status")))
@@ -500,12 +498,10 @@ def test_refresh_quali_traces_cli(monkeypatch):
 
 
 def test_extractors_never_store_a_missing_team_as_the_text_none(monkeypatch):
-    # FastF1's loader casts a missing team to "None", which then ranked as a team of its own.
+    # FastF1's loader can hand a lap's missing team over as the text "None" (or NaN, depending on the pandas
+    # version), and the text then ranked as a team of its own.
     patch_telemetry(monkeypatch, {"AAA": lap_telemetry()})
-    # A second car with a team: a column that is missing everywhere is filled with "" instead.
-    ses = fake_session([lap_row("AAA", 1, 90.0, team=None), lap_row("BBB", 1, 91.0, team="Alpha")], corners=CORNERS)
-    ses.laps = Laps(pd.DataFrame(ses.laps), _force_default_cols=True)  # as FastF1.s own loader builds laps
-    assert ses.laps.iloc[0]["Team"] == "None"  # the cast this guards against
+    ses = fake_session([lap_row("AAA", 1, 90.0, team="None")], corners=CORNERS)
     assert extract_quali_character(ses)["AAA"][0] is None
     assert extract_deployment(ses)["AAA"]["constructor"] is None
     assert extract_accel_samples(ses) == {}  # no team to pool its samples under
