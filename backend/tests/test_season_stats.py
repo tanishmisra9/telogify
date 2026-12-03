@@ -116,3 +116,36 @@ def test_build_season_wrap_leaves_km_out_when_a_circuit_has_no_length(db_session
     db_session.commit()
     out = build_season_wrap(2025, db_session)
     assert out["total_km"] is None and out["sessions"] == 0
+
+
+def _events(*rounds):
+    from datetime import datetime
+
+    from telogify.analysis.schedule import Event
+
+    return tuple(Event(round=r, name=f"R{r}", date=datetime(2025, 1, 1 + r)) for r in rounds)
+
+
+def test_is_final_round_needs_a_schedule_and_no_later_round():
+    from telogify.analysis.schedule import is_final_round
+
+    assert is_final_round(3, _events(0, 1, 2, 3))  # round 0 = pre-season testing, ignored
+    assert not is_final_round(2, _events(1, 2, 3))
+    assert not is_final_round(3, ())  # a failed fetch never ends a season
+
+
+def test_season_progress_counts_races_and_ends_only_on_the_final_race(db_session):
+    from telogify.analysis.season_stats import season_progress
+
+    for rnd, types in ((1, ["Q", "R"]), (2, ["Q", "R"]), (3, ["FP1"])):  # round 3: practice only
+        wk = RaceWeekend(year=2025, round=rnd, circuit_name="X", country="X", event_name=f"R{rnd}")
+        db_session.add(wk)
+        db_session.commit()
+        db_session.add_all([SessionRow(weekend_id=wk.id, session_type=t) for t in types])
+    db_session.commit()
+
+    assert season_progress(2025, db_session, _events(1, 2, 3)) == {"rounds_done": 2, "rounds_total": 3, "complete": False}
+    # Round 3's weekend row exists, but the season is not over until its RACE is in.
+    assert season_progress(2025, db_session, _events(1, 2)) == {"rounds_done": 2, "rounds_total": 2, "complete": True}
+    assert season_progress(2025, db_session, ()) == {"rounds_done": 2, "rounds_total": None, "complete": False}
+    assert season_progress(2031, db_session, _events(1)) == {"rounds_done": 0, "rounds_total": 1, "complete": False}

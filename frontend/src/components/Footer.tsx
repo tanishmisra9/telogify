@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { BlurFade } from '@/components/BlurFade'
 import { Tooltip } from '@/components/Tooltip'
 import { useAppSettled, useApi, type WeekendSummary } from '@/lib/api'
@@ -98,7 +99,14 @@ export function Footer() {
           </div>
           <div className="flex shrink-0 flex-col gap-1.5 sm:items-end sm:text-right">
             <p className="text-sm text-muted">Timing data via FastF1{year != null ? ` · ${year} season` : ''}</p>
-            <p className="text-sm text-muted">© 2026 Tanish Misra</p>
+            <p className="text-sm text-muted">
+              © {new Date().getFullYear()} Tanish Misra ·{' '}
+              <Tooltip label="What changed in each version">
+                <Link to="/changelog" className="num text-ink underline-offset-4 transition-colors hover:text-accent hover:underline">
+                  v{__APP_VERSION__}
+                </Link>
+              </Tooltip>
+            </p>
           </div>
         </div>
       </div>

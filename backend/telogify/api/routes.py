@@ -1,8 +1,11 @@
 """Read endpoints for the weekend page (insights, pace, sectors, top speeds, qualifying
 car character, tyre degradation, finishing order, session progress), plus subscribe."""
 
+import csv
+import io
 import json
 import re
+import time
 from datetime import datetime, timezone
 from typing import Literal
 
@@ -55,7 +58,8 @@ from telogify.analysis.race_start import (
     Skip,
     no_start_summary,
 )
-from telogify.analysis.season_stats import build_season_stats
+from telogify.analysis.season_export import COLUMNS as EXPORT_COLUMNS, season_export_rows
+from telogify.analysis.season_stats import build_season_stats, build_season_wrap, season_progress
 from telogify.ingest.results import (
     classified_gap,
     compound_letter,
@@ -67,7 +71,7 @@ from telogify.ingest.results import (
     strategy_string,
 )
 from telogify.db import get_session, set_db_context, set_subscriber_context
-from telogify.email import send_verification_email, send_welcome_email
+from telogify.email import _first_sentence, _load_winner, send_verification_email, send_welcome_email
 from telogify.resend_webhooks import verify as verify_resend_webhook
 from telogify.subscriptions import (
     hash_ip,
@@ -224,21 +228,24 @@ def latest_insight(db: Session = Depends(get_session)):
     }
 
 
-_schedule_cache: dict[int, tuple[Event, ...]] = {}
+_schedule_cache: dict[int, tuple[float, tuple[Event, ...]]] = {}
+_EMPTY_SCHEDULE_TTL_S = 600
 
 
 def _schedule_events(year: int) -> tuple[Event, ...]:
     """Cached wrapper around fetch_season_schedule, for the landing countdown, the weekend
-    detail/sessions "not ingested yet" fallback, and the season weekends list. Only a non-empty
-    result is cached: a transient fetch failure (network blip, FastF1 hiccup) must self-heal on
-    the next request rather than permanently hiding a season's future rounds for the rest of the
-    process's life (an `lru_cache` would happily cache and keep serving the empty `()`)."""
+    detail/sessions "not ingested yet" fallback, and the season weekends list. A non-empty result
+    is cached for good, an empty one for `_EMPTY_SCHEDULE_TTL_S` only: a transient fetch failure
+    (network blip, FastF1 hiccup) must self-heal within minutes rather than hiding a season's
+    future rounds for the rest of the process's life (an `lru_cache` would keep serving the empty
+    `()`). Not caching it at all cost 1-2 s on every off-season home-page load, while next year's
+    calendar is unpublished."""
+    now = time.monotonic()
     cached = _schedule_cache.get(year)
-    if cached:
-        return cached
+    if cached and (cached[1] or now - cached[0] < _EMPTY_SCHEDULE_TTL_S):
+        return cached[1]
     events = fetch_season_schedule(year)
-    if events:
-        _schedule_cache[year] = events
+    _schedule_cache[year] = (now, events)
     return events
 
 
@@ -1137,6 +1144,61 @@ def season_stats(year: int, db: Session = Depends(get_session)):
     if stats is None:
         raise HTTPException(status_code=404, detail="no weekends for year")
     return stats
+
+
+@router.get("/season/{year}/wrap")
+def season_wrap(year: int, db: Session = Depends(get_session)):
+    """The season's headline figures (the same six the finale digest prints) plus `progress`:
+    races done, races on the calendar, and whether the season is over (schedule.is_final_round)."""
+    wrap = build_season_wrap(year, db)
+    if wrap is None:
+        raise HTTPException(status_code=404, detail="no weekends for year")
+    return {**wrap, "progress": season_progress(year, db, _schedule_events(year))}
+
+
+@router.get("/season/{year}/insights")
+def season_insights(year: int, db: Session = Depends(get_session)):
+    """Each analysed round's headline (slot 1) race insight, in calendar order, with the winner
+    (driver code + team; the frontend maps the code to a full name)."""
+    rows = db.exec(
+        select(Insight, RaceWeekend)
+        .join(RaceWeekend, Insight.weekend_id == RaceWeekend.id)
+        .where(RaceWeekend.year == year, Insight.slot == 1)
+        .order_by(RaceWeekend.round.asc())
+    ).all()
+    return [
+        {
+            "round": w.round,
+            "event_name": w.event_name,
+            "header": ins.header,
+            "summary": _first_sentence(ins.explanation_web),
+            "winner": _load_winner(db, w.id),
+        }
+        for ins, w in rows
+    ]
+
+
+@router.get("/season/{year}/export.csv")
+def season_export(year: int, db: Session = Depends(get_session)):
+    """The Trends page's figures as CSV, one row per team per round (analysis/season_export.py).
+    Built from the same payloads the page draws, so a downloaded figure matches the page."""
+    snapshot = build_season_snapshot(year, db)
+    if snapshot is None:
+        raise HTTPException(status_code=404, detail="no weekends for year")
+    by_round = build_season_accel_by_round(year, db)
+    scatter = build_season_accel_scatter(year, db, by_round)
+    pu_ranking = build_ranking(scatter, by_round) if pu_map_applies(year, set(scatter)) else []
+    pu_groups = [{"name": g.name, "teams": list(g.teams)} for g in PU_GROUPS]
+    rows = season_export_rows(snapshot, build_season_start(year, db), pu_ranking, pu_groups)
+    buf = io.StringIO()
+    writer = csv.DictWriter(buf, fieldnames=EXPORT_COLUMNS)
+    writer.writeheader()
+    writer.writerows(rows)
+    return Response(
+        buf.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="telogify-{year}-season.csv"'},
+    )
 
 
 @router.get("/season/{year}/race-start")

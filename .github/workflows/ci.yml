@@ -40,3 +40,14 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+  version:
+    # README "Versioning": the release number, the changelog and the backend agree, and shipped code never
+    # changes without a bump. Base: the PR base; on main, the commit before the push; on any other branch,
+    # main (a feature branch carries ONE bump over main, not one per push).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-version.mjs "${{ github.event.pull_request.base.sha || (github.ref == 'refs/heads/main' && github.event.before) || 'origin/main' }}"

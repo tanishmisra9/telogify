@@ -611,9 +611,9 @@ def test_next_race_none_when_no_upcoming_events(client, monkeypatch):
     assert client.get("/next-race").json() is None
 
 
-def test_schedule_events_does_not_cache_a_transient_empty_fetch(monkeypatch):
+def test_schedule_events_self_heals_after_a_transient_empty_fetch(monkeypatch):
     """A single failed/empty fetch_season_schedule call must not poison the cache for the rest
-    of the process -- only a non-empty result is remembered, so the next call retries instead of
+    of the process -- an empty result expires after an hour, so a later call retries instead of
     permanently serving (). Both /season/{year}/weekends and the weekend_detail/sessions
     "coming soon" fallback depend on this to self-heal after a transient FastF1 outage."""
     from datetime import datetime
@@ -630,7 +630,10 @@ def test_schedule_events_does_not_cache_a_transient_empty_fetch(monkeypatch):
         return () if calls["n"] == 1 else events
 
     monkeypatch.setattr(routes, "fetch_season_schedule", flaky)
+    clock = {"t": 0.0}
+    monkeypatch.setattr(routes.time, "monotonic", lambda: clock["t"])
     assert routes._schedule_events(2030) == ()
+    clock["t"] += routes._EMPTY_SCHEDULE_TTL_S  # an empty result is held briefly, no longer
     assert routes._schedule_events(2030) == events  # retried, not stuck on the empty result
     assert routes._schedule_events(2030) == events  # now cached for real
     assert calls["n"] == 2
@@ -1349,3 +1352,63 @@ def test_results_an_all_zero_grid_is_unknown_not_everyone_in_the_pit_lane(client
     rows = {r["driver"]: r for r in client.get("/weekends/2025/11/results").json()}
     assert {r["grid_source"] for r in rows.values()} == {"qualifying"}
     assert not any(r["pit_lane"] for r in rows.values())
+
+
+def test_schedule_events_keeps_an_empty_result_briefly_only(monkeypatch):
+    from telogify.api import routes
+
+    routes._schedule_events.cache_clear()
+    calls, clock = {"n": 0}, {"t": 1000.0}
+    monkeypatch.setattr(routes.time, "monotonic", lambda: clock["t"])
+
+    def empty(year):
+        calls["n"] += 1
+        return ()
+
+    monkeypatch.setattr(routes, "fetch_season_schedule", empty)
+    routes._schedule_events(2031)
+    clock["t"] += routes._EMPTY_SCHEDULE_TTL_S - 1
+    routes._schedule_events(2031)
+    assert calls["n"] == 1  # served from cache: the off-season home page stops refetching
+    clock["t"] += 2
+    routes._schedule_events(2031)
+    assert calls["n"] == 2  # expired: a newly published calendar is picked up
+    routes._schedule_events.cache_clear()
+
+
+def test_season_wrap_endpoint(client, monkeypatch):
+    from datetime import datetime
+
+    from telogify.analysis.schedule import Event
+    from telogify.api import routes
+
+    assert client.get("/season/2019/wrap").status_code == 404
+    monkeypatch.setattr(routes, "_schedule_events", lambda year: (Event(round=11, name="X", date=datetime(2025, 6, 29)),))
+    out = client.get("/season/2025/wrap").json()
+    assert out["year"] == 2025 and out["sessions"] == 3
+    assert out["progress"] == {"rounds_done": 1, "rounds_total": 1, "complete": True}
+
+
+def test_season_insights_endpoint_serves_slot_one_per_round(client, test_engine):
+    with Session(test_engine) as db:
+        wk = db.exec(select(RaceWeekend).where(RaceWeekend.year == 2025)).first()
+        db.add(Insight(weekend_id=wk.id, slot=2, header="Second", explanation_web="No.", explanation_email="E"))
+        db.commit()
+    out = client.get("/season/2025/insights").json()
+    assert [r["round"] for r in out] == [11]
+    assert out[0]["header"] != "Second" and out[0]["winner"] == {"driver": "NOR", "constructor": "McLaren"}
+    assert client.get("/season/2019/insights").json() == []
+
+
+def test_season_export_csv(client):
+    import csv as _csv
+    import io as _io
+
+    from telogify.analysis.season_export import COLUMNS
+
+    assert client.get("/season/2019/export.csv").status_code == 404
+    resp = client.get("/season/2025/export.csv")
+    assert resp.headers["content-type"].startswith("text/csv")
+    assert 'filename="telogify-2025-season.csv"' in resp.headers["content-disposition"]
+    rows = list(_csv.DictReader(_io.StringIO(resp.text)))
+    assert list(rows[0]) == COLUMNS if rows else resp.text.strip() == ",".join(COLUMNS)

@@ -26,6 +26,14 @@ def pick_next_event(events: list[Event], now: datetime) -> Event | None:
     return min(upcoming, key=lambda e: e.date)
 
 
+def is_final_round(round_: int, events: Sequence[Event]) -> bool:
+    """True when the season schedule `events` is non-empty and no scheduled round is later than
+    `round_`. An empty schedule (fetch_season_schedule's failure value) is never "final", so a
+    FastF1 outage can never make the site or the digest declare a season over."""
+    rounds = [e.round for e in events if e.round > 0]
+    return bool(rounds) and round_ >= max(rounds)
+
+
 def fetch_season_schedule(year: int) -> tuple[Event, ...]:
     """FastF1 season schedule mapped to Event rows (naive UTC dates). Returns () on failure."""
     try:

@@ -140,6 +140,22 @@ for client-side routing. Set `VITE_API_URL` to the Railway backend URL.
 
 No CI yet.
 
+## Versioning
+
+`frontend/package.json` `version` is the one release number. The footer shows it (Vite injects it as
+`__APP_VERSION__`) and links to `/changelog`, which renders `frontend/src/lib/changelog.ts`.
+`backend/pyproject.toml` carries the same number.
+
+- **major**: a full redesign. **minor**: a new user-visible feature or page. **patch**: a fix, polish,
+  refactor or chore. Lower numbers reset to 0. 1.0.0 is the public launch (26 July 2026).
+- **Every change that ships bumps the version and adds a changelog entry in the same commit**: one plain line
+  per visible change, written for visitors. Docs-only changes don't bump. A feature branch carries one bump
+  over `main`; add to that entry instead of bumping on every push.
+- `cd frontend && npm version <x.y.z> --no-git-tag-version` (updates the lockfile too), then the
+  `pyproject.toml` line and the changelog.
+- Check: `node scripts/check-version.mjs [base]` from the repo root (base defaults to `origin/main`). CI's
+  `version` job runs it on every push and PR.
+
 ## Contributing
 
 `.githooks/pre-commit` runs `gitleaks protect --staged` to block committing secrets. It's

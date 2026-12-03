@@ -4,11 +4,13 @@ same representative, clean-lap-filtered laps every other analysis function alrea
 """
 
 import logging
+from collections.abc import Sequence
 
 from sqlalchemy import func
 from sqlmodel import Session as DBSession
 from sqlmodel import select
 
+from telogify.analysis.schedule import Event, is_final_round
 from telogify.models import (
     Fingerprint, Insight, QualiInsight, RaceRestart, RaceStart, RaceWeekend, Session, Stint,
 )
@@ -42,8 +44,8 @@ CIRCUIT_LENGTH_KM: dict[str, float] = {
     "Las Vegas": 6.201,
     "Lusail": 5.419,
     "Yas Island": 5.281,
-    "Yas Marina": 5.281,
-    "Kuala Lumpur": 5.543,  # Sepang: 2026 R16, the Bahrain Grand Prix held in Malaysia  # FastF1's 2026 Location for Abu Dhabi (earlier seasons say "Yas Island")
+    "Yas Marina": 5.281,  # FastF1's 2026 Location for Abu Dhabi (earlier seasons say "Yas Island")
+    "Kuala Lumpur": 5.543,  # Sepang: 2026 R16, the Bahrain Grand Prix held in Malaysia
     "Madrid": 5.474,
 }
 
@@ -87,7 +89,8 @@ def build_season_wrap(year: int, db: DBSession) -> dict | None:
         {c for c in db.exec(select(RaceWeekend.circuit_name).where(RaceWeekend.year == year)) if c not in CIRCUIT_LENGTH_KM}
     )
     if unknown:
-        _log.warning("season wrap %s: no lap length for %s, km left out", year, ", ".join(unknown))
+        # debug, not warning: /season/{y}/wrap calls this on every request. The digest logs its own warning.
+        _log.debug("season wrap %s: no lap length for %s, km left out", year, ", ".join(unknown))
     weekend_ids = select(RaceWeekend.id).where(RaceWeekend.year == year)
     session_ids = select(Session.id).where(Session.weekend_id.in_(weekend_ids))
 
@@ -106,4 +109,28 @@ def build_season_wrap(year: int, db: DBSession) -> dict | None:
         + count(1, RaceRestart.session_id.in_(session_ids)),
         "insights": count(1, Insight.weekend_id.in_(weekend_ids))
         + count(1, QualiInsight.weekend_id.in_(weekend_ids)),
+    }
+
+
+def season_progress(year: int, db: DBSession, events: Sequence[Event]) -> dict:
+    """How far `year` has got: races ingested, races on the calendar, and whether the season is
+    over. Over = the last ingested RACE (not just any session: a weekend row exists from FP1) is
+    the calendar's final round, the same rule as the finale digest (schedule.is_final_round).
+    `events` is that year's schedule; empty (a failed fetch) gives rounds_total None, never over.
+    `complete` means the final round has raced; an earlier round still held back (incomplete
+    results) does not block it, so rounds_done can be below rounds_total."""
+    raced = sorted(
+        set(
+            db.exec(
+                select(RaceWeekend.round)
+                .join(Session, Session.weekend_id == RaceWeekend.id)
+                .where(RaceWeekend.year == year, Session.session_type == "R")
+            ).all()
+        )
+    )
+    scheduled = [e.round for e in events if e.round > 0]
+    return {
+        "rounds_done": len(raced),
+        "rounds_total": len(scheduled) or None,
+        "complete": bool(raced) and is_final_round(raced[-1], events),
     }

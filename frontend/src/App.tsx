@@ -20,6 +20,7 @@ const HowItWorksPage = lazy(() => import('@/pages/HowItWorksPage').then((m) => (
 const SeasonPage = lazy(() => import('@/pages/SeasonPage').then((m) => ({ default: m.SeasonPage })))
 const SubscribePage = lazy(() => import('@/pages/SubscribePage').then((m) => ({ default: m.SubscribePage })))
 const VerifyPage = lazy(() => import('@/pages/VerifyPage').then((m) => ({ default: m.VerifyPage })))
+const ChangelogPage = lazy(() => import('@/pages/ChangelogPage').then((m) => ({ default: m.ChangelogPage })))
 const UnsubscribePage = lazy(() => import('@/pages/UnsubscribePage').then((m) => ({ default: m.UnsubscribePage })))
 
 // Route changes keep the previous scroll offset by default; reset to the top so a weekend
@@ -70,6 +71,7 @@ export default function App() {
                     Subscribe tab active. /unsubscribe matches no nav entry, which is right. */}
                 <Route path="/subscribe/verify" element={<VerifyPage />} />
                 <Route path="/unsubscribe" element={<UnsubscribePage />} />
+                <Route path="/changelog" element={<ChangelogPage />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </Suspense>

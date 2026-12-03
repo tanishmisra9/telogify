@@ -23,7 +23,7 @@ from sqlmodel import select
 from telogify.analysis.attribution import _driver_constructor_map
 from telogify.analysis.constructor_index import _race_stints_as_dicts
 from telogify.analysis.race_pace import constructor_median_gaps
-from telogify.analysis.schedule import fetch_season_schedule, pick_next_event
+from telogify.analysis.schedule import fetch_season_schedule, is_final_round, pick_next_event
 from telogify.analysis.season_stats import build_season_wrap
 from telogify.analysis.sectors import best_across_sessions, best_top_speeds, sector_dominance
 from telogify.analysis.sessions import pick_session
@@ -980,9 +980,10 @@ def _nb_season_wrap_html(season_wrap: dict | None, base_url: str) -> str:
 def _season_wrap_figures(season_wrap: dict) -> list[tuple[str, str]]:
     """(value, label) pairs shared by the HTML and plain-text finale, in display order."""
     km = season_wrap["total_km"]
+    km = round(km, -3) if km is not None else None  # to the thousand, hence "about"; 0 (a tiny season) is left out
     figures = [
         (f"{season_wrap['total_laps']:,}", "clean laps"),
-        (f"{round(km, -3):,.0f}", "km of running") if km is not None else None,
+        (f"about {km:,.0f}", "km of running") if km else None,
         (f"{season_wrap['corner_passes']:,}", "corner passes analysed"),
         (f"{season_wrap['sessions']:,}", "sessions"),
         (f"{season_wrap['car_launches']:,}", "car launches timed"),
@@ -1333,14 +1334,16 @@ def _load_season_wrap(db: Session, weekend: RaceWeekend) -> dict | None:
     returns ()) never reads as "season over". Never raises: poll claims digest_sent_at BEFORE
     sending and never retries, so an error here must fall back to the normal ending, not lose the
     send. The SAVEPOINT undoes only a failed season query, so the send's own transaction (loaded
-rows, service scope) survives it."""
+    rows, service scope) survives it."""
     year, round_ = weekend.year, weekend.round
     try:
-        rounds = [e.round for e in fetch_season_schedule(year) if e.round > 0]
-        if not rounds or round_ < max(rounds):
+        if not is_final_round(round_, fetch_season_schedule(year)):
             return None
         with db.begin_nested():
-            return build_season_wrap(year, db)
+            wrap = build_season_wrap(year, db)
+        if wrap is not None and wrap.get("total_km") is None:
+            _log.warning("season wrap %s: a circuit has no lap length in CIRCUIT_LENGTH_KM, km left out", year)
+        return wrap
     except Exception:
         _log.warning("season wrap skipped for %s round %s", year, round_, exc_info=True)
         return None

@@ -511,7 +511,7 @@ def test_finale_replaces_next_race_and_closer_in_both_parts():
     text = render_email_plaintext(_weekend(), _insights(), "https://telogify.app", **kw)
     for part in (html, text):
         assert "how much data we looked at this year." in part
-        assert "40,854" in part and "198,000" in part and "423,719" in part
+        assert "40,854" in part and "about 198,000" in part and "423,719" in part
         assert "https://telogify.app/trends/2025" in part
         assert "Australian Grand Prix" not in part  # the finale panel wins over a published next season
         assert "next session" not in part
