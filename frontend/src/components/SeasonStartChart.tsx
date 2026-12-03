@@ -17,6 +17,7 @@ import { useChartPointHover } from '@/lib/useChartPointHover'
 import { useChartZoom } from '@/lib/useChartZoom'
 import { MIN_ZOOM } from '@/lib/zoom'
 import type { SeasonStartData, SeasonStartRow } from '@/lib/api'
+import { SrTable } from '@/components/SrTable'
 
 type View = 'teams' | 'pu'
 
@@ -166,11 +167,25 @@ export function SeasonStartChart({ data, activeView }: { data: SeasonStartData; 
         </g>
       </ZoomChartFrame>
       <PointPopup hovered={hovered} tip={tip} />
+      <SrTable
+        caption={`Start gap by round, per ${activeView === 'pu' ? 'power unit' : 'team'}: percent slower than the round's best start (0 to 100 km/h rounds marked)`}
+        head={[activeView === 'pu' ? 'Power unit' : 'Team', ...roundNums.map((r) => eventOf.get(r) ?? `Round ${r}`)]}
+        rows={rows.map((r) => {
+          const byRound = new Map(r.points.map((p) => [p.round, p]))
+          return [
+            r.label,
+            ...roundNums.map((n) => {
+              const p = byRound.get(n)
+              return p ? `${p.gap_pct.toFixed(1)}%${p.metric === 100 ? ' (0 to 100 only)' : ''}` : 'no data'
+            }),
+          ]
+        })}
+      />
 
       <div className="mt-6 border-t border-border pt-5">
         <TeamSelectLegend rows={legendRows} selected={selected} onToggle={toggle} isFiltering={isFiltering} stackValue={isMobile} />
       </div>
-      <p data-export="omit" className="mt-4 text-sm text-muted">
+      <p data-export="omit" className="mt-4 max-w-[60ch] text-sm text-muted">
         Hollow points are rounds where only 0 to 100 km/h could be read (the first braking zone comes before
         200 km/h): they are drawn but kept out of the season figures, because the two scales differ. The
         legend shows the season gap with recent rounds weighted more (a round&apos;s weight halves every 6

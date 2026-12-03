@@ -31,7 +31,7 @@ export function Results({ rows }: { rows: ResultRow[] }) {
     <div>
       <CardHeader
         className="mb-6"
-        title={<h3 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">Finishing order</h3>}
+        title={<h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">Finishing order</h2>}
         name="Finishing order"
         view={switchable ? (gapTo === 'leader' ? 'Gap to the leader' : 'Gap to the car ahead') : undefined}
       />
@@ -65,8 +65,8 @@ export function Results({ rows }: { rows: ResultRow[] }) {
         {rows.map((r, i) => {
           // Strategy comes back empty when there is no tyre data to show (every stint unknown, or
           // no stints at all, e.g. a DNS); grey the row out so the blank Tyres cell reads as
-          // missing, not as a bug.
-          const b = `${i > 0 ? 'border-t border-border' : ''}${r.strategy === '' ? ' opacity-50' : ''}`
+          // missing, not as a bug. Muted text, not opacity: opacity-50 dropped the row to 2.2:1.
+          const b = `${i > 0 ? 'border-t border-border' : ''}${r.strategy === '' ? ' text-muted! [&_*]:text-muted!' : ''}`
           const cell = { backgroundColor: teamColorWithAlpha(r.constructor, 0.09) }
           return (
             <li key={`${r.position}-${r.driver}`} className="contents">

@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState, type MouseEvent, type RefObject, type TouchEvent } from 'react'
+import { useEffect, useRef, useState, type FocusEvent, type MouseEvent, type RefObject, type TouchEvent } from 'react'
 
 export interface FollowTipAt {
   key: string
   // The pointer in DOCUMENT coordinates (client position + page scroll) when the key was selected; `pointer` keeps tracking.
   x: number
   y: number
+  // Opened by a KEYBOARD focus (`:focus-visible`), not a click or hover: only then does the tip survive a page scroll and get
+  // spoken by the live region (a mouse user with a screen reader would otherwise hear every row the pointer crosses).
+  kb?: boolean
 }
 
 // How long a mouseleave waits before closing the tip. Moving from one row to the next fires leave then enter back to back; an
@@ -32,7 +35,9 @@ export function useFollowTip(containerRef?: RefObject<HTMLElement | null>) {
     lastY.current = window.scrollY
     let t: ReturnType<typeof setTimeout>
     const onWindowScroll = () => {
-      if (Math.abs(window.scrollY - lastY.current) > 2) setAt(null)
+      // A keyboard focus scrolls its mark into view; the tip is placed in document coordinates, so it stays right. Only THIS
+      // chart's keyboard-opened tip is kept: a clicked mark, or one in another chart, must not hold every tip open.
+      if (Math.abs(window.scrollY - lastY.current) > 2) setAt((cur) => (cur?.kb ? cur : null))
       lastY.current = window.scrollY
     }
     // The chart's own scroll box: a capture listener on the document (element scroll events do not bubble), matched against
@@ -40,7 +45,12 @@ export function useFollowTip(containerRef?: RefObject<HTMLElement | null>) {
     // gets its guard.
     const onAnyScroll = (e: Event) => {
       if (!containerRef?.current || e.target !== containerRef.current) return
-      setAt(null)
+      // Focusing an off-screen mark is itself what scrolls the box: a keyboard tip follows its mark instead of closing.
+      const f = document.activeElement
+      if (f && containerRef.current.contains(f) && f.matches('[data-follow]:focus-visible')) {
+        const r = f.getBoundingClientRect()
+        track(r.left + r.width / 2, r.top + r.height / 2)
+      } else setAt(null)
       setIsScrolling(true)
       clearTimeout(t)
       t = setTimeout(() => setIsScrolling(false), 200)
@@ -74,6 +84,18 @@ export function useFollowTip(containerRef?: RefObject<HTMLElement | null>) {
 
   const handlers = (key: string) => ({
     'data-follow': '', // marks a hoverable, so a tap OUTSIDE every hoverable can dismiss the tip
+    // Keyboard: every hoverable is a tab stop (one per car or team in these charts, never per point), and focus opens the
+    // same readout at the mark's centre. Blur closes it unless another mark already took over.
+    tabIndex: 0,
+    onFocus: (e: FocusEvent<Element>) => {
+      // A mouse click also focuses the mark; the pointer handlers own that, or the readout jumps to the mark's centre.
+      if (!e.currentTarget.matches(':focus-visible')) return
+      cancelLeave()
+      const r = e.currentTarget.getBoundingClientRect()
+      track(r.left + r.width / 2, r.top + r.height / 2)
+      setAt({ key, ...pointer.current, kb: true })
+    },
+    onBlur: () => setAt((cur) => (cur?.key === key ? null : cur)),
     onMouseEnter: (e: MouseEvent<Element>) => {
       cancelLeave()
       track(e.clientX, e.clientY)

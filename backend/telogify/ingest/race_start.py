@@ -24,6 +24,7 @@ from telogify.analysis.race_start import (
     stationary_launches,
 )
 from telogify.ingest.loader import WeekendData
+from telogify.ingest.results import team_name
 from telogify.models import RaceRestart, RaceStart, RaceStartSkip, Session
 
 logger = logging.getLogger("telogify.ingest")
@@ -46,7 +47,7 @@ def _roster(session) -> dict[str, tuple[str | None, str | None]]:
         res = session.results
         return {
             r["Abbreviation"]: (
-                r["TeamName"] if isinstance(r.get("TeamName"), str) else None,
+                team_name(r.get("TeamName")),
                 r["Status"] if isinstance(r.get("Status"), str) else None,
             )
             for _, r in res.iterrows()
@@ -147,8 +148,7 @@ def extract_race_start_detail(session) -> tuple[dict[str, dict], Skipped]:
     cars: dict[str, tuple[str, list[float], list[float]]] = {}
     for _, lap in lap1.iterrows():
         driver = lap["Driver"]
-        team = lap.get("Team")
-        team = team if isinstance(team, str) and team else roster.get(driver, (None, None))[0]
+        team = team_name(lap.get("Team")) or roster.get(driver, (None, None))[0]
         # Pit-lane starters are NOT filtered on lap 1's PitOutTime: OpenF1 sets it for every car.
         # They are told apart by launching late (see `grid_field`).
         if pd.isna(lap["LapStartDate"]) or not team:
@@ -220,8 +220,7 @@ def extract_restarts(session) -> list[dict[str, dict]]:
     roster = _roster(session)
     drivers: dict[str, tuple[str, object]] = {}  # driver -> (team, driver number)
     for _, lap in laps.drop_duplicates("Driver").iterrows():
-        team = lap.get("Team")
-        team = team if isinstance(team, str) and team else roster.get(lap["Driver"], (None, None))[0]
+        team = team_name(lap.get("Team")) or roster.get(lap["Driver"], (None, None))[0]
         if team:
             drivers[lap["Driver"]] = (team, lap["DriverNumber"])
     series: dict[str, tuple[list[float], list[float]]] = {}

@@ -72,7 +72,7 @@ export function PracticeTeamRanking({ data }: { data: PracticeRankingData }) {
         view={practiceViewLabel(data.session)}
         note="Theoretical lap: each team's best three sectors. Practice only, so indicative."
       />
-      <p className="mt-3 text-sm text-muted">
+      <p className="mt-3 max-w-[60ch] text-sm text-muted">
         Teams ranked by theoretical lap: the best sector 1, 2 and 3 set by either car.
         {leader?.theoretical_lap_s != null && (
           <> Fastest: <span className="text-ink">{leader.constructor}, <span className="num">{formatLap(leader.theoretical_lap_s)}</span></span>.</>
@@ -104,7 +104,7 @@ export function PracticeTeamRanking({ data }: { data: PracticeRankingData }) {
       )}
       <h3 className="mb-2 mt-8 text-[1.35rem] font-semibold text-ink">Sector strengths and top speed</h3>
       <StrengthGrid rows={data.rows} />
-      <p data-export="omit" className="mt-3 text-sm text-muted">
+      <p data-export="omit" className="mt-3 max-w-[60ch] text-sm text-muted">
         Indicative: practice fuel loads and engine modes vary between runs. A theoretical lap can join sectors from
         different laps and drivers, so it is not a time anyone drove. In a session where a team ran a reserve driver,
         its figures can rest on that car.

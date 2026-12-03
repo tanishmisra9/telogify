@@ -611,10 +611,11 @@ def build_tools(year: int, round_num: int, session_factory=None, quali_session: 
 
     @tool
     def get_quali_character() -> str:
-        """Car-character comparison from the top teams' fastest qualifying laps: lap time, top
+        """Car-character comparison from the top teams' fastest dry qualifying laps (from any segment, so
+        not always the lap that set the grid; never read the order as the qualifying result): lap time, top
         speed, minimum speed (mechanical grip), speed through the fastest corner (picked once
         across the compared teams, so every team's downforce is read through the same corner),
-        and full-throttle percentage, per constructor's fastest qualifier. drag_label is a
+        and full-throttle percentage, per constructor's faster car (its fastest dry lap). drag_label is a
         rank-relative read within the compared teams: "efficient, low drag", "draggy,
         high-downforce", "lacks efficiency", or "balanced". is_top_speed_leader /
         is_corner_speed_leader / is_grip_leader flag the single best car on that metric.

@@ -19,6 +19,7 @@ export function SubscribePage() {
   // and out of the accessibility tree so no real user ever meets it.
   const [company, setCompany] = useState('')
   const doneRef = useRef<HTMLParagraphElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     loadRecaptcha()
@@ -28,6 +29,8 @@ export function SubscribePage() {
   // on a control that no longer exists with no idea anything happened.
   useEffect(() => {
     if (status === 'done') doneRef.current?.focus()
+    // A rejected address sends focus back to the field, whose error now sits right under it.
+    if (status === 'invalid') inputRef.current?.focus()
   }, [status])
 
   async function onSubmit(event: FormEvent) {
@@ -36,6 +39,12 @@ export function SubscribePage() {
     if (company) {
       // Silently accept: telling a bot it was caught just teaches it what to avoid.
       setStatus('done')
+      return
+    }
+    // The browser's own email check (empty, or not an address) before a round trip to the server.
+    if (inputRef.current && !inputRef.current.validity.valid) {
+      setStatus('invalid')
+      inputRef.current.focus()
       return
     }
     setStatus('submitting')
@@ -68,7 +77,7 @@ export function SubscribePage() {
         {/* 0.9x text-7xl/text-8xl -- the same scale factor applied to the Weekends/Season
             headings, so this stays one ramp step above them exactly as it did before. */}
         <h1 className="select-none font-display text-[4.05rem] leading-[1.05] tracking-tight sm:text-[5.4rem]">
-          Telo<span className="text-accent">gify</span> your weekend
+          Telo<span className="text-accent-text">gify</span> your weekend
         </h1>
       </BlurFade>
 
@@ -86,7 +95,7 @@ export function SubscribePage() {
           <div aria-live="polite" aria-atomic="true" className="mt-12">
             {status === 'done' ? (
               <div className="glass rounded-panel p-7 sm:p-8">
-                <p className="kicker text-accent">Check your inbox</p>
+                <p className="kicker text-accent-text">Check your inbox</p>
                 <p
                   ref={doneRef}
                   tabIndex={-1}
@@ -106,6 +115,7 @@ export function SubscribePage() {
                   Email
                 </label>
                 <input
+                  ref={inputRef}
                   id="email"
                   type="email"
                   name="email"
@@ -118,6 +128,11 @@ export function SubscribePage() {
                   placeholder="you@example.com"
                   className="mt-2 w-full rounded-panel border-[1.5px] border-ink bg-surface px-4 py-3 text-ink outline-none transition-shadow placeholder:text-muted focus-visible:shadow-[3px_3px_0_var(--color-accent)]"
                 />
+                {errorMessage && (
+                  <p id="subscribe-error" role="alert" className="mt-2 text-sm text-accent-text">
+                    {errorMessage}
+                  </p>
+                )}
 
                 {/* Off-screen rather than display:none so a naive bot still fills it. */}
                 <div aria-hidden="true" className="absolute left-[-9999px] h-px w-px overflow-hidden">
@@ -141,11 +156,6 @@ export function SubscribePage() {
                   {status === 'submitting' ? 'Checking...' : 'Join the grid'}
                 </button>
 
-                {errorMessage && (
-                  <p id="subscribe-error" role="alert" className="mt-4 text-sm text-accent">
-                    {errorMessage}
-                  </p>
-                )}
 
                 <p className="mt-6 text-xs leading-relaxed text-muted">
                   No spam, one email per race weekend, unsubscribe in one click.

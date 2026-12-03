@@ -25,6 +25,9 @@ const DRIVER_NAMES: Record<string, string> = {
   BOT: 'Valtteri Bottas',
   PER: 'Sergio Perez',
   LIN: 'Arvid Lindblad',
+  // Stand-ins (official FastF1 FullName, diacritics dropped like the names above).
+  HIR: 'Ryo Hirakawa',
+  CAM: 'Rafael Camara',
 }
 
 export function driverName(code: string | null | undefined): string {

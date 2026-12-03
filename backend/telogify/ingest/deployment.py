@@ -12,6 +12,7 @@ from sqlmodel import delete, select
 from telogify.analysis.deployment import detect_clipping, summarize_deployment
 from telogify.ingest.loader import WeekendData
 from telogify.ingest.quali_character import select_representative_laps
+from telogify.ingest.results import team_name
 from telogify.models import DeploymentTrace, Session
 
 _QUALI_SESSIONS = ("Q", "SQ")
@@ -47,7 +48,7 @@ def extract_deployment(session) -> dict[str, dict]:
         if not runs:
             continue
         out[driver] = {
-            "constructor": lap.get("Team"),
+            "constructor": team_name(lap.get("Team")),
             "summary": summarize_deployment(runs),
             "straights": [
                 {

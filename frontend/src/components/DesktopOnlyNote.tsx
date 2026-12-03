@@ -4,7 +4,7 @@
 export function DesktopOnlyNote({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
     <div className={`glass rounded-panel p-5 md:hidden ${className}`}>
-      <p className="kicker text-accent">Desktop experience</p>
+      <p className="kicker text-accent-text">Desktop experience</p>
       <p className="mt-1.5 text-sm leading-relaxed text-ink">{children}</p>
     </div>
   )

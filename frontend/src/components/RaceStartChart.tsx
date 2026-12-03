@@ -97,14 +97,15 @@ export function RaceStartChart({ data }: { data: RaceStartData }) {
   const max = axisMax(rows, toKmh)
   // The readout for the hovered segment: whose, and which phase of the launch it covers.
   const hoveredRow = at ? rows.find((r) => at.key.startsWith(`${r.key}:`)) : undefined
+  const first = (r: LadderRow) => `0 to 100 km/h: ${fmtSeconds(r.t_0_100_s)} s`
+  const second = (r: LadderRow) => (r.t_100_200_s == null ? null : `100 to 200 km/h: ${fmtSeconds(r.t_100_200_s)} s`)
+  // A pointer reads the segment it is on; a keyboard has one stop per row, so it reads both phases.
   const tip = hoveredRow
     ? {
         title: hoveredRow.name,
-        lines: [
-          at?.key.endsWith(':b')
-            ? `100 to 200 km/h: ${fmtSeconds(hoveredRow.t_100_200_s as number)} s`
-            : `0 to 100 km/h: ${fmtSeconds(hoveredRow.t_0_100_s)} s`,
-        ],
+        lines: (at?.kb ? [first(hoveredRow), second(hoveredRow)] : [at?.key.endsWith(':b') ? second(hoveredRow) : first(hoveredRow)]).filter(
+          (l): l is string => l != null,
+        ),
       }
     : null
   const ticks = secondTicks(max)
@@ -216,7 +217,8 @@ export function RaceStartChart({ data }: { data: RaceStartData }) {
 
       <ol ref={listRef}>
         {rows.map((r, i) => {
-          const { first, second } = segmentFractions(r, max)
+          const frac = segmentFractions(r, max)
+          const label = [`${r.name}: ${first(r)}`, second(r)].filter(Boolean).join(', ')
           const delay = reduce ? 0 : i * 0.03
           const color = resolveTeamColor(r.colorTeam)
           const speed = r.v_75m_kmh != null ? `${Math.round(r.v_75m_kmh)} km/h` : null
@@ -240,7 +242,8 @@ export function RaceStartChart({ data }: { data: RaceStartData }) {
                 )}
                 {r.compound && (
                   <span
-                    className="hidden shrink-0 text-xs text-muted sm:inline"
+                    // Mono (`num`): in Space Grotesk the Intermediate "I" read as a stray "|".
+                    className="num hidden shrink-0 text-xs text-muted sm:inline"
                     title="Starting tyre"
                     aria-label={`Started on ${r.compound}`}
                   >
@@ -252,12 +255,8 @@ export function RaceStartChart({ data }: { data: RaceStartData }) {
                   segments grow from it in absolute seconds. Each segment is hoverable (tap on a
                   phone) and says what it covers; the same numbers are in the sr-only text. */}
               <span className="relative h-[1.375rem] flex-1 border-l-[1.5px] border-ink/25">
-                <span className="sr-only">
-                  {`0 to 100 km/h: ${fmtSeconds(r.t_0_100_s)} s`}
-                  {r.t_100_200_s != null && `. 100 to 200 km/h: ${fmtSeconds(r.t_100_200_s)} s`}
-                </span>
-                <span className="absolute inset-y-0 left-0" style={{ width: `${first * 100}%` }}>
-                  <span className="relative flex h-full w-full" data-row={`${r.key}:a`} {...handlers(`${r.key}:a`)}>
+                <span className="absolute inset-y-0 left-0" style={{ width: `${frac.first * 100}%` }}>
+                  <span className="relative flex h-full w-full" data-row={`${r.key}:a`} {...handlers(`${r.key}:a`)} role="img" aria-label={label}>
                     <m.span
                       className="block h-full w-full rounded-l-[1px]"
                       style={{ backgroundColor: color, transformOrigin: 'left' }}
@@ -267,12 +266,12 @@ export function RaceStartChart({ data }: { data: RaceStartData }) {
                     />
                   </span>
                 </span>
-                {second > 0 && r.t_100_200_s != null && (
+                {frac.second > 0 && r.t_100_200_s != null && (
                   <span
                     className="absolute inset-y-0"
-                    style={{ left: `${first * 100}%`, width: `${second * 100}%` }}
+                    style={{ left: `${frac.first * 100}%`, width: `${frac.second * 100}%` }}
                   >
-                    <span className="relative flex h-full w-full" data-row={`${r.key}:b`} {...handlers(`${r.key}:b`)}>
+                    <span className="relative flex h-full w-full" data-row={`${r.key}:b`} {...handlers(`${r.key}:b`)} tabIndex={-1}>
                       <m.span
                         className="block h-full w-full rounded-r-[1px]"
                         style={{ backgroundColor: teamColorWithAlpha(r.colorTeam, 0.5), transformOrigin: 'left' }}
@@ -303,7 +302,7 @@ export function RaceStartChart({ data }: { data: RaceStartData }) {
       </ol>
       <FollowTip at={at} tip={tip} pointer={pointer} container={listRef} />
 
-      <p data-export="omit" className="mt-4 text-sm text-muted">
+      <p data-export="omit" className="mt-4 max-w-[60ch] text-sm text-muted">
         Times run from one shared instant for the whole field: when the median car left the grid. A
         slower reaction than that costs time, a quicker one gains it.
         {hasSpeed &&

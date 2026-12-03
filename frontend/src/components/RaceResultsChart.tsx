@@ -62,18 +62,18 @@ export function RaceResultsChart({ rows }: { rows: ResultRow[] }) {
   const wash = (cy: number, key: string, bad: boolean, cx0 = PAD - 6, cx1 = x1 + 6) => (
     <rect
       x={cx0} y={cy - ROW_H / 2} width={cx1 - cx0} height={ROW_H}
-      fill={bad ? 'var(--color-accent)' : 'var(--color-ink)'} fillOpacity={at?.key === key ? (bad ? 0.2 : 0.07) : bad ? 0.09 : 0}
+      fill="var(--color-ink)" fillOpacity={at?.key === key ? (bad ? 0.12 : 0.07) : bad ? 0.05 : 0}
     />
   )
 
   // A car with nothing to point at (DNF / DNS / DSQ, PL, no grid): no glyph, its code and a label right-aligned at `xr`, on
-  // a light red wash, exactly as qualifying shows a car with no time. A hover/tap row like any car.
+  // a light ink wash, exactly as qualifying shows a car with no time. A hover/tap row like any car.
   // `centerX` centres the text there instead (Places, on its zero line); the wash still spans the row.
   const outRow = (o: OutRow, cy: number, xr: number, washX0: number, centerX?: number, h = ROW_H) => {
     const key = rowKey(o.row)
     return (
       <g key={key} {...handlers(key)}>
-        <rect x={washX0} y={cy - h / 2} width={xr - washX0 + 6} height={h} fill="var(--color-accent)" fillOpacity={at?.key === key ? 0.2 : 0.09} />
+        <rect x={washX0} y={cy - h / 2} width={xr - washX0 + 6} height={h} fill="var(--color-ink)" fillOpacity={at?.key === key ? 0.12 : 0.05} />
         <text data-row={key} x={centerX ?? xr} y={cy + BASELINE} textAnchor={centerX == null ? 'end' : 'middle'} fill="var(--color-ink)" fontSize={13} fontWeight={500}>
           {o.row.driver}
           <tspan dx={8} fill="var(--color-muted)" fontSize={12} className="num">{o.label}</tspan>
@@ -301,7 +301,7 @@ export function RaceResultsChart({ rows }: { rows: ResultRow[] }) {
                 <Car id={carId} x={x} y={cy} color={resolveTeamColor(r.constructor)} faceRight={gained} />
                 <text x={gained ? x + 6 : x - 6} y={cy + BASELINE} textAnchor={gained ? 'start' : 'end'} fill="var(--color-ink)" fontSize={13} fontWeight={500} style={HALO}>
                   {r.driver}
-                  <tspan dx={6} fill={v < 0 ? 'var(--color-accent)' : 'var(--color-ink)'} fontSize={12} fontWeight={700} className="num">{signed(v)}</tspan>
+                  <tspan dx={6} fill="var(--color-ink)" fontSize={12} fontWeight={700} className="num">{signed(v)}</tspan>
                 </text>
               </g>
             </g>
@@ -453,7 +453,7 @@ export function RaceResultsChart({ rows }: { rows: ResultRow[] }) {
           })}
         </ul>
       )}
-      <p data-export="omit" className="mt-4 text-sm text-muted">{captions[view]}</p>
+      <p data-export="omit" className="mt-4 max-w-[60ch] text-sm text-muted">{captions[view]}</p>
     </m.div>
   )
 }

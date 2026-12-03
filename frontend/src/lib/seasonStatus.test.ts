@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultOpenYear, pendingLabel, seasonFigures, seasonStatusLine, seasonYears, shortRaceDate } from '@/lib/seasonStatus'
+import { defaultOpenYear, pendingLabel, pendingLine, seasonFigures, seasonStatusLine, seasonYears, shortRaceDate } from '@/lib/seasonStatus'
 
 describe('seasonStatusLine', () => {
   it('says final, and "all" only when every round is in', () => {
@@ -73,5 +73,13 @@ describe('pendingLabel', () => {
     expect(pendingLabel('2026-12-06T13:00:00Z', now)).toBe('Upcoming')
     expect(pendingLabel('2026-11-22T04:00:00Z', now)).toBe('Not analysed yet')
     expect(pendingLabel(null, now)).toBe('Upcoming')
+  })
+})
+
+describe('pendingLine', () => {
+  it('puts the date first, and shows only the label without one', () => {
+    const now = new Date('2026-12-02T00:00:00Z')
+    expect(pendingLine('2026-12-06T13:00:00Z', now)).toBe('6 Dec, upcoming')
+    expect(pendingLine(null, now)).toBe('Upcoming')
   })
 })

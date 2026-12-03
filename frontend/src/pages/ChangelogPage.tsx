@@ -25,7 +25,7 @@ export function ChangelogPage() {
           <li key={version} id={`v${version}`} className="scroll-mt-24 border-b border-border">
             <ScrollReveal delay={i < 6 ? 0.04 * i : 0} className="grid gap-2 py-6 md:grid-cols-[12rem_1fr] md:gap-8">
               <div>
-                <h2 className="num text-2xl font-bold text-accent">{version}</h2>
+                <h2 className="num text-2xl font-bold text-accent-text">{version}</h2>
                 <time dateTime={date} className="mt-1 block text-sm text-muted">
                   {formatDate(date)}
                 </time>

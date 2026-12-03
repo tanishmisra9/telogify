@@ -4,6 +4,7 @@ import { ChartTabs } from '@/components/ChartTabs'
 import { DesktopOnlyNote } from '@/components/DesktopOnlyNote'
 import { CardHeader } from '@/components/ExportButton'
 import { FollowTip } from '@/components/FollowTip'
+import { SrTable } from '@/components/SrTable'
 import { TeamMark } from '@/components/TeamMark'
 import { TeamSelectLegend, type TeamSelectRow } from '@/components/TeamSelectLegend'
 import { resolveTeamColor, teamColorWithAlpha } from '@/lib/teamColors'
@@ -24,14 +25,14 @@ const INNER_H = HEIGHT - MARGIN.top - MARGIN.bottom
 // not removed), so the list height never changes.
 function DegradationRankingList({ rows }: { rows: TeamSelectRow[] }) {
   return (
-    <ol className="flex flex-col gap-1">
+    <ol className="flex flex-col">
       {rows.map((r, i) => (
         <li
           key={r.team}
-          className={`grid min-h-11 grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 rounded-sm px-2 py-1 text-sm ${
-            r.disabled ? 'opacity-40' : ''
-          }`}
-          style={r.disabled ? undefined : { backgroundColor: teamColorWithAlpha(r.team, 0.09) }}
+          // Ruled rows, no team-colour fill: the colour is TeamMark's rule (same as TeamSelectLegend).
+          className={`grid min-h-11 grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 px-2 py-1 text-sm ${
+            i > 0 ? 'border-t border-border' : ''
+          } ${r.disabled ? 'opacity-40' : ''}`}
         >
           {/* Disabled rows are the array suffix, so ranked rows keep a contiguous 1..K count. */}
           {r.disabled ? <span aria-hidden /> : <span className="num text-xs text-muted">{i + 1}</span>}
@@ -265,6 +266,12 @@ export function DegradationChart({ data }: { data: DegradationData }) {
 
       <FollowTip at={at} tip={tip} pointer={pointer} container={plotRef} />
 
+      <SrTable
+        caption={`Tyre degradation, ${compound.toLowerCase()} tyre`}
+        head={['Team', 'Seconds per lap of tyre age', 'Laps']}
+        rows={rankedFits.map((f) => [f.constructor, f.slope_s_per_lap.toFixed(3), f.n_laps])}
+      />
+
       <DesktopOnlyNote className="mt-4">
         Open this weekend on a larger screen to compare wear lines. The ranking below still
         updates with the compound tab above.
@@ -286,7 +293,7 @@ export function DegradationChart({ data }: { data: DegradationData }) {
           <DegradationRankingList rows={legendRows} />
         </div>
       </div>
-      <p data-export="omit" className="mt-4 hidden text-sm text-muted md:block">
+      <p data-export="omit" className="mt-4 hidden max-w-[60ch] text-sm text-muted md:block">
         Fuel-corrected lap time against tyre age, one fitted line per team. A bold line wears at
         least 1.5 times the field&apos;s median rate on this compound. Teams are ranked worst wear first
         below: click one to isolate its line, click again to bring it back. Teams that never ran this

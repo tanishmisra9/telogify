@@ -39,6 +39,11 @@ export function PointPopup({
   const pos = hovered && view ? placeBubble(hovered.box, { w: TIP_W, h }, view, 'center', gap, 8, prefer) : null
 
   return createPortal(
+    <>
+    {/* Always mounted, so a screen reader announces the readout a keyboard focus opens (same as FollowTip). */}
+    <span className="sr-only" aria-live="polite">
+      {tip && hovered?.kb ? [tip.title, ...tip.lines].join('. ') : ''}
+    </span>
     <AnimatePresence>
       {tip && hovered && pos && (
         <m.div
@@ -59,7 +64,8 @@ export function PointPopup({
           ))}
         </m.div>
       )}
-    </AnimatePresence>,
+    </AnimatePresence>
+    </>,
     document.body,
   )
 }

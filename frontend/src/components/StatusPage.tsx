@@ -41,7 +41,7 @@ export function StatusContent({
           here. A div inside a <p> is invalid HTML and the browser silently splits the <p>,
           corrupting the tree. .kicker is pure text styling with no <p>-specific semantics, so
           this renders identically for the plain-string case in every other marker. */}
-      {marker && <div className="kicker text-accent">{marker}</div>}
+      {marker && <div className="kicker text-accent-text">{marker}</div>}
       <h1 className={`font-display text-[3.375rem] leading-[0.95] tracking-tight sm:text-[5.4rem] ${marker ? 'mt-3' : ''}`}>
         {heading}
       </h1>

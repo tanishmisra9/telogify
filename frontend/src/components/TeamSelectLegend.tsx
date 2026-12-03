@@ -1,6 +1,5 @@
 import { TeamMark } from '@/components/TeamMark'
 import { Tooltip } from '@/components/Tooltip'
-import { teamColorWithAlpha } from '@/lib/teamColors'
 
 export interface TeamSelectRow {
   team: string
@@ -58,10 +57,11 @@ function Row({
         onClick={() => onToggle(row.team)}
         aria-pressed={isSelected}
         aria-label={isSelected ? 'Show every team again' : `Isolate ${row.label ?? row.team}'s line`}
-        className={`grid min-h-11 w-full cursor-pointer ${stackValue ? 'grid-cols-[1.25rem_minmax(0,1fr)]' : 'grid-cols-[1.25rem_minmax(0,1fr)_auto]'} items-center gap-x-3 border-[0.75px] border-ink/20 px-2 py-1 text-left text-sm shadow-[inset_0_0_0_1.5px_transparent] transition-[opacity,box-shadow] duration-150 hover:shadow-[inset_0_0_0_1.5px_var(--color-ink)] ${
-          isDimmed ? 'opacity-40' : ''
-        }`}
-        style={{ backgroundColor: teamColorWithAlpha(row.team, isSelected ? 0.2 : 0.09) }}
+        className={`grid min-h-11 w-full cursor-pointer ${stackValue ? 'grid-cols-[1.25rem_minmax(0,1fr)]' : 'grid-cols-[1.25rem_minmax(0,1fr)_auto]'} items-center gap-x-3 border-[0.75px] border-ink/20 px-2 py-1 text-left text-sm transition-[opacity,box-shadow] duration-150 hover:shadow-[inset_0_0_0_1.5px_var(--color-ink)] ${
+          // No team-colour fill (the "typographic rows over coloured blocks" standard): the colour lives on TeamMark's
+          // rule, and a selected row holds the ink outline that hover previews.
+          isSelected ? 'shadow-[inset_0_0_0_1.5px_var(--color-ink)]' : 'shadow-[inset_0_0_0_1.5px_transparent]'
+        } ${isDimmed ? 'opacity-40' : ''}`}
       >
         <span className="num text-xs text-muted">{rank}</span>
         {stackValue ? (

@@ -17,13 +17,25 @@ export function bindMetricSpaces(text: string): string {
 // blocked ("W17" must not fall through to match the "7"). A real number is never preceded by a
 // bare digit: the earlier digit would have started the match itself. The trailing (?![a-zA-Z])
 // stops the bare "s"/"m" unit alternatives from swallowing the first letter of the next word
-// ("lap 7, served" must not match "7, s" out of "served").
-const NUM_RE = /(?<![A-Za-z\d])(\d[\d.,]*(?:st|nd|rd|th|\s?(?:seconds?|metres?|meters?|km\/h|mph|m\/s²|°C|%|km|m|s)(?![a-zA-Z]))?)/g
+// ("lap 7, served" must not match "7, s" out of "served"). Red means a cited figure, so a label's number
+// stays ink ("Sector 2", "Turn 8", "Round 3"), and so does every number in a run of them ("Turns 8 and 9",
+// "Sectors 1, 2 and 3", "Turns 4-6"), and the number stops at its last digit: a sentence's
+// trailing comma or full stop is not part of the figure ("3," and "1." used to turn red).
+const UNITS = 'seconds?|metres?|meters?|km\\/h|mph|m\\/s²|°C|%|km|m|s'
+// \b: "around" and "return" end in a label word and are not labels.
+const LABEL = '\\b(?:[Ss]ectors?|[Tt]urns?|[Cc]orners?|[Rr]ounds?)'
+// A later number in a label run ("Turns 8 and 9"): only a bare integer, so "Sector 2 and 0.3 seconds" still accents the figure.
+const LABEL_RUN = `${LABEL}\\s\\d+(?:(?:,\\s*|\\s(?:and|or|to)\\s|-)\\d+)*(?:,\\s*|\\s(?:and|or|to)\\s|-)`
+const NUM_RE = new RegExp(
+  `(?<![A-Za-z\\d])(?<!${LABEL}\\s)(?!(?<=${LABEL_RUN})\\d+(?!\\d|\\.\\d|,\\d|st|nd|rd|th|\\s(?:laps?|cars?|places?|points?)\\b|\\s?(?:${UNITS})(?![a-zA-Z])))` +
+    `(\\d+(?:[.,]\\d+)*(?:st|nd|rd|th|\\s?(?:${UNITS})(?![a-zA-Z]))?)`,
+  'g',
+)
 
 export function emphasize(text: string): ReactNode[] {
   return text.split(NUM_RE).map((part, i) =>
     i % 2 === 1 ? (
-      <span key={i} className="num text-accent">
+      <span key={i} className="num text-accent-text">
         {part}
       </span>
     ) : (

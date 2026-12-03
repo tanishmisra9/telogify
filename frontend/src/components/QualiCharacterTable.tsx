@@ -42,7 +42,7 @@ function InsightCard({ item }: { item: QualiInsightItem }) {
           <span
             // Same 40px tap-target convention as Insight.tsx's chevron: the hover-color area is
             // scoped to the icon, not the whole (also-clickable) header row.
-            className="-m-3 flex shrink-0 items-center justify-center rounded-full p-3 text-muted transition-colors hover:bg-accent/10 hover:text-accent active:bg-accent/20 md:hidden"
+            className="-m-3 flex shrink-0 items-center justify-center rounded-full p-3 text-muted transition-colors hover:bg-accent/10 hover:text-accent-text active:bg-accent/20 md:hidden"
           >
             <m.svg
               width="16"
@@ -227,7 +227,7 @@ export function QualiCharacterTable({
                         deficit everywhere else on the site, so phrase it as an advantage. */}
                     <p className="num mt-0.5 text-sm text-muted">
                       {d.best_time_s.toFixed(3)}s
-                      {d.margin_s != null && <span className="text-accent"> {d.margin_s.toFixed(3)}s clear</span>}
+                      {d.margin_s != null && <span className="text-accent-text"> {d.margin_s.toFixed(3)}s clear</span>}
                     </p>
                   </>
                 ) : (
@@ -240,7 +240,7 @@ export function QualiCharacterTable({
       )}
       <p className="mt-2 text-sm text-muted">
         The five fastest teams, one car each: the team's faster driver, on their best representative lap in this
-        session. Cells shade toward the accent as a car ranks higher on that metric among these five.
+        session. Cells shade more strongly as a car ranks higher on that metric among these five.
       </p>
     </div>
   )

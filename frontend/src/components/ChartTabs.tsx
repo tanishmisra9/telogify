@@ -33,7 +33,7 @@ export function ChartTabs<T extends string>({
             onClick={() => onChange(tab.value)}
             aria-pressed={isActive}
             aria-label={tab.label}
-            className={`inline-flex min-h-11 items-center border-b-2 font-display text-base font-medium tracking-tight transition-colors sm:text-lg ${
+            className={`inline-flex min-h-11 min-w-11 items-center justify-center border-b-2 font-display text-base font-medium tracking-tight transition-colors sm:text-lg ${
               isActive ? 'border-accent text-ink' : 'border-transparent text-muted hover:border-ink hover:text-ink'
             }`}
           >

@@ -12,6 +12,7 @@ from telogify.analysis.deployment import smoothed_longitudinal_acceleration_ms2
 from telogify.analysis.kinematics import deployment_samples, lateral_acceleration_ms2
 from telogify.ingest.loader import WeekendData
 from telogify.ingest.quali_character import select_representative_laps
+from telogify.ingest.results import team_name
 from telogify.models import AccelSample, Session
 
 _RACE_SESSIONS = ("R",)
@@ -53,7 +54,7 @@ def extract_accel_samples(session) -> dict[str, dict]:
             long_accel = smoothed_longitudinal_acceleration_ms2(speed, time_s)
             lat_accel = lateral_acceleration_ms2(tel["X"].tolist(), tel["Y"].tolist(), time_s)
             points.extend(deployment_samples(speed, throttle, brake, long_accel, lat_accel))
-            constructor = constructor or lap.get("Team")
+            constructor = constructor or team_name(lap.get("Team"))
         if points and constructor:
             out[driver] = {"constructor": constructor, "points": points}
     return out

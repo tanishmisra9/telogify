@@ -211,7 +211,7 @@ export function RaceTopSpeedChart({ data }: { data: RaceTopSpeedData }) {
                 const cx = band.center(i)
                 const anchor = cx > innerW - 60 ? 'end' : cx < 60 ? 'start' : 'middle'
                 return (
-                  <text x={cx} y={y(speedBin(best.kmh)) - 12} textAnchor={anchor} fill="var(--color-accent)" fontSize={12} fontWeight={600} className="num pointer-events-none">
+                  <text x={cx} y={y(speedBin(best.kmh)) - 12} textAnchor={anchor} fill="var(--color-accent-text)" fontSize={12} fontWeight={600} className="num pointer-events-none">
                     {kmh(best.kmh)}
                   </text>
                 )
@@ -236,7 +236,7 @@ export function RaceTopSpeedChart({ data }: { data: RaceTopSpeedData }) {
       </table>
       </div>
 
-      <p data-export="omit" className="mt-4 text-sm text-muted">
+      <p data-export="omit" className="mt-4 max-w-[60ch] text-sm text-muted">
         Each dot is one clean green-flag lap: the highest speed the car's telemetry sampled on it, about four readings a
         second, so a peak can read a little low. Dots in the same 1 km/h row spread sideways, so a wider stack means more
         laps at that speed. Filled dots are laps that started or ended within {data.near_gap_s} s of the car ahead at the

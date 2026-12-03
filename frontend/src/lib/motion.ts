@@ -31,3 +31,7 @@ export const blurFadeIn = {
 // Exit state for a loading placeholder in LoadingSwap: fades/blurs out in place (no y-shift,
 // unlike blurFadeIn's entrance) as the real content blurs in on top of it.
 export const blurFadeOut = { opacity: 0, filter: 'blur(10px)' }
+
+/** 'smooth' unless the visitor asked for reduced motion (a smooth scroll is motion too). */
+export const scrollBehavior = (): ScrollBehavior =>
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'

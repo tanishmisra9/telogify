@@ -9,6 +9,9 @@
   --color-muted: oklch(0.468 0.012 60);     /* warm grey */
   --color-accent: oklch(0.585 0.238 28);    /* F1 hot red ~ #E10600 */
   --color-accent-ink: oklch(0.985 0.01 83); /* cream on red */
+  /* The red for TEXT (insight figures, kickers, chart labels): a step darker than the fill so it clears
+     4.5:1 on cream and on team-tinted panels (the fill measured 4.29-4.49 there). Fills keep --color-accent. */
+  --color-accent-text: oklch(0.52 0.21 28);  /* in sRGB gamut: 0.55 at chroma 0.238 clipped to #da0000, 4.4:1 on tints */
   --color-border: oklch(0.205 0.012 60 / 15%);
 
   /* Type: Instrument Sans for display headers, Space Grotesk for body/UI,
@@ -47,6 +50,7 @@
   --color-muted: oklch(0.668 0.013 72);
   --color-accent: oklch(0.64 0.232 28);     /* the red, nudged brighter to glow on dark */
   --color-accent-ink: oklch(0.98 0.01 82);
+  --color-accent-text: oklch(0.7 0.2 28);   /* text red at night: the fill measured 4.03:1 on surface */
   --color-border: oklch(0.938 0.009 82 / 16%);
   /* Was oklch(0.085 ...), nearly the same lightness as --color-bg (0.192): the signature hard
      offset shadow all but disappeared at night, flattening the printed-card look that reads
@@ -63,6 +67,13 @@
 }
 
 @layer base {
+  /* The browser's default focus ring was faint on cream. Ink is >= 12:1 on bg in both themes; utilities that set their
+     own ring (outline-none + ring-*) still win, being a later layer. */
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
   html {
     color-scheme: light;
     background-color: var(--color-bg);
@@ -180,13 +191,35 @@
   }
 }
 
-/* Season report (`/trends/:year/report`) and any page printed: paper, not screen. The report forces the light
-   theme on beforeprint itself; this hides the chrome and keeps panels whole. */
+/* Season report (`/trends/:year/report`): one flat colour, no grain. White by day, the night background after dark. */
+:root[data-report] {
+  --color-bg: #fff;
+  --color-surface: #fff;
+}
+:root[data-report][data-theme='dark'] {
+  --color-bg: oklch(0.192 0.009 55);
+  --color-surface: oklch(0.192 0.009 55);
+}
+/* Unlayered, to beat the first-paint `html, body` colour inlined in index.html. */
+:root[data-report],
+:root[data-report] body {
+  background-color: var(--color-bg);
+}
+:root[data-report] body::before {
+  display: none;
+}
+
+/* Printing: paper, not screen. Hides the chrome and keeps panels whole. The report takes no page margin (a margin
+   prints white around a dark page) and pads itself instead. */
 @page {
   margin: 16mm;
 }
 
 @media print {
+  :root[data-report] {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
   header.nav-glass,
   footer,
   [data-print='hide'],

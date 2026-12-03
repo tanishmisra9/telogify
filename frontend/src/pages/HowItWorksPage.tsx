@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Tooltip } from '@/components/Tooltip'
 import { BackHomeButton } from '@/components/BackHomeButton'
 import { BackToTopButton } from '@/components/BackToTopButton'
 import { BlurFade } from '@/components/BlurFade'
@@ -24,7 +25,7 @@ function CodeLine({ text }: { text: string }) {
     <>
       {text.split(/(\{\{.*?\}\}|"[A-Za-z_]+":)/).map((t, i) =>
         t.startsWith('{{') ? (
-          <span key={i} className="text-accent">
+          <span key={i} className="text-accent-text">
             {t.slice(2, -2)}
           </span>
         ) : /^"[A-Za-z_]+":$/.test(t) ? (
@@ -50,7 +51,7 @@ function CodeBlock({ label, lines }: { label: string; lines: string[] }) {
         <code className="block">
           {lines.map((line, i) => (
             <span key={i} className="grid grid-cols-[2.25rem_minmax(0,1fr)]">
-              <span aria-hidden className="select-none pr-3 text-right text-muted/70">
+              <span aria-hidden className="select-none pr-3 text-right text-muted">
                 {i + 1}
               </span>
               {/* Indent as padding, not spaces, so a wrapped line never breaks inside its own indent. */}
@@ -197,7 +198,7 @@ const REPLIES = [
 
 const rowGrid = 'grid grid-cols-[3.25rem_minmax(0,1fr)] gap-x-4 sm:grid-cols-[5rem_minmax(0,1fr)] sm:gap-x-6'
 const cell = 'min-w-0 lg:grid lg:grid-cols-[minmax(0,4fr)_minmax(0,6fr)] lg:gap-12'
-const numeral = 'font-display text-4xl leading-none text-accent sm:text-6xl'
+const numeral = 'font-display text-4xl leading-none text-accent-text sm:text-6xl'
 
 export function HowItWorksPage() {
   const examples = useApi<TracedExample[]>('/insights/traced?limit=48')
@@ -249,7 +250,7 @@ export function HowItWorksPage() {
               <p className="font-display text-[2.025rem] leading-[1.12] tracking-tight sm:text-[2.7rem] lg:text-[3.375rem]">
                 &ldquo;{quote.before}
                 {quote.figure && (
-                  <span className="text-accent">
+                  <span className="text-accent-text">
                     <span className="num">{quote.figure}</span>
                   </span>
                 )}
@@ -260,13 +261,15 @@ export function HowItWorksPage() {
                   Worked example: {example.year} {example.event_name}
                 </span>
                 {pool.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={pick}
-                    className="min-h-8 cursor-pointer font-medium text-ink underline underline-offset-4 hover:text-accent"
-                  >
-                    Another example
-                  </button>
+                  <Tooltip label="Trace a different published figure back to its source">
+                    <button
+                      type="button"
+                      onClick={pick}
+                      className="min-h-11 cursor-pointer font-medium text-ink underline underline-offset-4 hover:text-accent-text"
+                    >
+                      Another example
+                    </button>
+                  </Tooltip>
                 )}
               </p>
             </BlurFade>

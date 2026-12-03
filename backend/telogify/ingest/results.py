@@ -282,6 +282,17 @@ def _int(value) -> int | None:
         return None
 
 
+def team_name(value) -> str | None:
+    """A team name, or None when the feed has none. OpenF1 sent a stand-in driver's team as missing
+    (2026 R19 Mexico, HIR), which reached the DB as the text "None" and ranked a team called "None"
+    on Trends; the same text check as `compounds.is_known_compound`. FastF1's own loader casts a lap's missing team to
+    that text, and OpenF1-built laps can hold NaN, so every reader of a lap's or a result's team goes through here."""
+    if value is None or (isinstance(value, float) and pd.isna(value)):
+        return None
+    text = str(value).strip()
+    return None if text.lower() in ("", "none", "nan", "unknown") else text
+
+
 def _float(value) -> float | None:
     try:
         if value is None or (isinstance(value, float) and pd.isna(value)):
@@ -334,7 +345,7 @@ def extract_results(session) -> list[ResultRow]:
             ResultRow(
                 position=pos,
                 driver=r.get("Abbreviation"),
-                constructor=r.get("TeamName"),
+                constructor=team_name(r.get("TeamName")),
                 gap_to_leader=compute_gap(
                     pos,
                     time_s,

@@ -445,7 +445,8 @@ export interface SeasonWrap {
 export interface SeasonPodium {
   round: number
   event_name: string
-  podium: { position: number; driver: string; constructor: string }[]
+  // constructor is null when the feed had no team name (ingest stores a missing name as NULL, never the text "None").
+  podium: { position: number; driver: string; constructor: string | null }[]
 }
 
 // One power unit in the Deployment ranking table (backend analysis/season_deployment.py build_ranking).

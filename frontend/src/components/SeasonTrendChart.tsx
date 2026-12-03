@@ -15,6 +15,7 @@ import { formArrow, formSentence } from '@/lib/seasonStart'
 import { smoothPath } from '@/lib/svgPath'
 import { MIN_ZOOM } from '@/lib/zoom'
 import type { SeasonConstructorRow, SeasonRound } from '@/lib/api'
+import { SrTable } from '@/components/SrTable'
 
 type Metric = 'pace' | 'quali' | 'cumulative'
 const METRIC_LABEL: Record<Metric, string> = { pace: 'Race pace', quali: 'Qualifying', cumulative: 'Cumulative' }
@@ -309,6 +310,15 @@ export function SeasonTrendChart({ rows, rounds }: { rows: SeasonConstructorRow[
         </g>
       </ZoomChartFrame>
       <PointPopup hovered={hovered} tip={tip} />
+      <SrTable
+        caption={`${METRIC_LABEL[metric]} gap by round, per team (0 is the round's best)`}
+        head={['Team', ...roundNums.map((r) => eventOf.get(r) ?? `Round ${r}`)]}
+        rows={series.map(({ team }) => {
+          const byRound = new Map(rowByTeam.get(team)!.trend[metric].map((p) => [p.round, p.value]))
+          const unit = metric === 'pace' ? ' s' : metric === 'quali' ? '%' : ''
+          return [team, ...roundNums.map((r) => (byRound.has(r) ? `${byRound.get(r)!.toFixed(2)}${unit}` : 'no data'))]
+        })}
+      />
 
       <div className="mt-6 border-t border-border pt-5">
         <TeamSelectLegend
@@ -319,7 +329,7 @@ export function SeasonTrendChart({ rows, rounds }: { rows: SeasonConstructorRow[
           stackValue={isMobile}
         />
       </div>
-      <p data-export="omit" className="mt-4 text-sm text-muted">
+      <p data-export="omit" className="mt-4 max-w-[60ch] text-sm text-muted">
         Each team's gap to the round's fastest team, round by round. Each dot is a real round (hover or
         tap it for the value); a stretch of line with no dot under it is filled in between the nearest
         rounds. 100% is that round's fastest team on this metric and higher is further behind, so a

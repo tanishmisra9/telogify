@@ -60,3 +60,7 @@ export function pendingLabel(dateUtc: string | null, now: Date = new Date()): st
 /** "6 Dec" from a scheduled race start (UTC, so the date never shifts with the reader's timezone). */
 export const shortRaceDate = (dateUtc: string) =>
   new Date(dateUtc).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+
+/** The row's one line of plain text: "6 Dec, upcoming". Just the label when the round has no date. */
+export const pendingLine = (dateUtc: string | null, now: Date = new Date()): string =>
+  dateUtc ? `${shortRaceDate(dateUtc)}, ${pendingLabel(dateUtc, now).toLowerCase()}` : pendingLabel(dateUtc, now)

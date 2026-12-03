@@ -1,6 +1,7 @@
-// Restrained single-accent heatmap: rank each column, then shade with the accent color
-// at an opacity proportional to rank, so the eye finds the extremes without introducing
-// a second hue (the design system holds to one amber accent).
+// Restrained heatmap: rank each column, then shade with ink at an opacity proportional to rank,
+// so the eye finds the extremes without a second hue. Ink, not the red accent: red is reserved
+// for figures the insights cite, and a red cell beside a red Ferrari row read as a third meaning.
+// Ink is near-black by day and paper-white at night, so the shade always moves away from the page.
 //
 // The falloff is cubic, not linear: a linear ramp puts visible color on nearly every cell
 // in an 11-row table (2nd place reads almost as strong as 1st), which turns the table into
@@ -30,5 +31,5 @@ export function heatBg(rank: number, total: number, opacityMax = 0.22): string {
   if (total <= 1) return 'transparent'
   const t = 1 - (rank - 1) / (total - 1)
   const pct = Math.round(t * t * t * opacityMax * 100)
-  return `color-mix(in oklch, var(--color-accent) ${pct}%, transparent)`
+  return `color-mix(in oklch, var(--color-ink) ${pct}%, transparent)`
 }

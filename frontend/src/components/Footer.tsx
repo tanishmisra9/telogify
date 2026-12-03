@@ -74,7 +74,7 @@ export function Footer() {
                   // prose; same accent hover recipe as the copy/collapse icon buttons. -mx-1 (not
                   // -mx-1.5): the wider box bled far enough left to overlap the "y" in the
                   // preceding "by".
-                  className="-mx-1 -my-1 inline-flex items-center gap-1 rounded-[--radius-panel] px-1 py-1 text-ink transition-colors hover:bg-accent/10 hover:text-accent active:bg-accent/20"
+                  className="-mx-1 -my-1 inline-flex items-center gap-1 rounded-panel px-1 py-1 text-ink transition-colors hover:bg-accent/10 hover:text-accent-text active:bg-accent/20"
                 >
                   Mirco Bartolozzi
                   {/* The icon stands in for "@" entirely (no literal @ character) -- gap-0.5, not
@@ -102,7 +102,7 @@ export function Footer() {
             <p className="text-sm text-muted">© {new Date().getFullYear()} Tanish Misra</p>
             <p className="text-sm text-muted">
               <Tooltip label="What changed in each version">
-                <Link to="/changelog" className="num text-ink underline-offset-4 transition-colors hover:text-accent hover:underline">
+                <Link to="/changelog" className="num relative text-ink underline-offset-4 before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] transition-colors hover:text-accent-text hover:underline">
                   v{__APP_VERSION__}
                 </Link>
               </Tooltip>

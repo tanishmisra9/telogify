@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { m } from 'framer-motion'
-import { spring } from '@/lib/motion'
+import { spring, scrollBehavior } from '@/lib/motion'
 
 export interface NavSection {
   id: string
@@ -58,10 +58,10 @@ export function SectionNav({ sections }: { sections: NavSection[] }) {
       : el?.querySelector<HTMLElement>('h2 button[aria-expanded="false"]')
     if (toggle) {
       toggle.click()
-      requestAnimationFrame(() => el?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+      requestAnimationFrame(() => el?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' }))
       return
     }
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    el?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
   }
 
   if (sections.length < 2) return null
@@ -79,7 +79,7 @@ export function SectionNav({ sections }: { sections: NavSection[] }) {
         onClick={() => sections[activeIndex - 1] && jump(sections[activeIndex - 1].id)}
         disabled={activeIndex <= 0}
         aria-label="Previous section"
-        className="-m-3 rounded-full p-3 text-muted transition-[color,background-color,opacity] enabled:hover:bg-accent/10 enabled:hover:text-accent enabled:active:bg-accent/20 disabled:pointer-events-none disabled:opacity-0"
+        className="-m-3 rounded-full p-3 text-muted transition-[color,background-color,opacity] enabled:hover:bg-accent/10 enabled:hover:text-accent-text enabled:active:bg-accent/20 disabled:pointer-events-none disabled:opacity-0"
       >
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="m18 15-6-6-6 6" />
@@ -109,7 +109,7 @@ export function SectionNav({ sections }: { sections: NavSection[] }) {
         onClick={() => sections[activeIndex + 1] && jump(sections[activeIndex + 1].id)}
         disabled={activeIndex >= sections.length - 1}
         aria-label="Next section"
-        className="-m-3 rounded-full p-3 text-muted transition-[color,background-color,opacity] enabled:hover:bg-accent/10 enabled:hover:text-accent enabled:active:bg-accent/20 disabled:pointer-events-none disabled:opacity-0"
+        className="-m-3 rounded-full p-3 text-muted transition-[color,background-color,opacity] enabled:hover:bg-accent/10 enabled:hover:text-accent-text enabled:active:bg-accent/20 disabled:pointer-events-none disabled:opacity-0"
       >
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="m6 9 6 6 6-6" />

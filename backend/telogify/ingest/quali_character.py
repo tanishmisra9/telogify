@@ -28,6 +28,7 @@ from sqlmodel import Session as DBSession
 from sqlmodel import delete, select
 
 from telogify.ingest.loader import WeekendData
+from telogify.ingest.results import team_name
 from telogify.ingest.segment import corner_windows, get_corners, lap_rainfall
 from telogify.models import QualiCharacter, Session
 
@@ -150,7 +151,7 @@ def extract_quali_character(session) -> dict[str, tuple[str | None, float, LapCh
         )
         if char is None:
             continue
-        constructor = lap.get("Team")
+        constructor = team_name(lap.get("Team"))
         out[driver] = (constructor, lap["LapTime"].total_seconds(), char)
     return out
 

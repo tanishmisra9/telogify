@@ -2,7 +2,7 @@ import { Tooltip } from '@/components/Tooltip'
 import { MAX_ZOOM, MIN_ZOOM } from '@/lib/zoom'
 
 const BTN =
-  'inline-flex h-10 min-w-10 items-center justify-center border-[1.5px] border-ink bg-surface px-2 font-display text-lg leading-none text-ink transition-colors enabled:hover:bg-ink enabled:hover:text-bg disabled:cursor-not-allowed disabled:opacity-35'
+  'inline-flex h-11 min-w-11 items-center justify-center border-[1.5px] border-ink bg-surface px-2 font-display text-lg leading-none text-ink transition-colors enabled:hover:bg-ink enabled:hover:text-bg disabled:cursor-not-allowed disabled:opacity-35'
 
 // Zoom controls for a "by round" chart: zoom out, current level, zoom in, reset. A plain mouse has no pinch,
 // so these are the discoverable way in (pinch and trackpad / ctrl-scroll work too, hinted on the buttons).

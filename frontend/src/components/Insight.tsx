@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
 import { Link } from 'react-router-dom'
+import { BlurSwap } from '@/components/BlurSwap'
 import { Tooltip } from '@/components/Tooltip'
 import { emphasize, bindMetricSpaces } from '@/lib/emphasize'
 import { expandTransition } from '@/lib/motion'
@@ -47,16 +48,22 @@ function CopyButton({ text }: { text: string }) {
         type="button"
         onClick={handleCopy}
         aria-label={copied ? 'Copied insight to clipboard' : 'Copy insight to clipboard'}
-        // -m-3 + p-3 grows the tap target to a real 40px square (matches ThemeToggle's h-10
-        // w-10 convention) without shifting the visible icon's position in the header row.
+        // -m-3.5 + p-3.5 grows the tap target to a real 44px square (matches ThemeToggle's h-11
+        // w-11) without shifting the visible icon's position in the header row.
         // rounded-full turns that square into a circular hover/active highlight behind the icon.
-        className="-m-3 mt-[-2px] flex shrink-0 cursor-pointer items-center justify-center rounded-full p-3 text-muted transition-colors hover:bg-accent/10 hover:text-accent active:bg-accent/20"
+        className="-m-3.5 mt-[-6px] flex shrink-0 cursor-pointer items-center justify-center rounded-full p-3.5 text-muted transition-colors hover:bg-accent/10 hover:text-accent-text active:bg-accent/20"
       >
         {copied ? <CheckIcon /> : <CopyIcon />}
       </button>
     </Tooltip>
   )
 }
+
+// Shared with the invisible sizing copies of a cycling card, which must wrap exactly like the real one.
+const KICKER = 'kicker mb-4 text-sm! text-accent-text'
+const HEADING = 'font-display text-[1.5625rem] font-semibold leading-[1.05] tracking-tight sm:text-[1.875rem] lg:text-[2.5rem]'
+const BODY = 'mt-4 max-w-[68ch] text-[17px] leading-relaxed text-ink'
+const SPLIT_GRID = 'items-start lg:grid-cols-[5fr_7fr] lg:gap-x-12'
 
 export function Insight({
   item,
@@ -68,6 +75,9 @@ export function Insight({
   tintColor,
   accentColor,
   href,
+  swapKey,
+  split = false,
+  sizers = [],
 }: {
   item: InsightItem
   showSlot?: boolean
@@ -93,6 +103,13 @@ export function Insight({
   // wrapping the card in an <a>, since the CopyButton inside is a real nested <button> and an
   // <a> containing interactive content is invalid HTML / confusing to screen readers.
   href?: string
+  // Set when one card cycles through insights: its text blurs into the next while the card itself stays.
+  swapKey?: string
+  // A wide standalone card: from lg the heading sits left and the explanation right, so a readable line length
+  // doesn't leave the text bunched on one side. Only for cards without a slot number.
+  split?: boolean
+  // With `swapKey`: every insight (and its kicker) the card can cycle to, so it is as tall as the longest one.
+  sizers?: { item: InsightItem; kicker: ReactNode }[]
 }) {
   const [open, setOpen] = useState(defaultOpen)
   const titleId = `insight-${item.slot}-title`
@@ -107,7 +124,7 @@ export function Insight({
   // stays toggle-only, no stretched link at all.
   const headingText = bindMetricSpaces(item.header)
   const heading = (
-    <h3 id={titleId} className="font-display text-[1.5625rem] font-semibold leading-[1.05] tracking-tight sm:text-[1.875rem] lg:text-[2.5rem]">
+    <h3 id={titleId} className={HEADING}>
       {href && collapsible ? (
         <Link
           to={href}
@@ -118,11 +135,19 @@ export function Insight({
           // No highlight at all on touch. Tailwind v4 already gates `hover:` behind
           // (hover: hover), but NOT `active:` -- hence the explicit query there, plus killing
           // iOS's own tap flash, which would otherwise still paint over the wrapped box.
-          className="-mx-2 -my-1 inline-block rounded-[--radius-panel] px-2 py-1 text-ink transition-colors [-webkit-tap-highlight-color:transparent] hover:bg-accent/10 hover:text-accent [@media(hover:hover)]:active:bg-accent/20"
+          className="-mx-2 -my-1 inline-block rounded-panel px-2 py-1 text-ink transition-colors [-webkit-tap-highlight-color:transparent] hover:bg-accent/10 hover:text-accent-text [@media(hover:hover)]:active:bg-accent/20"
           onClick={(e) => e.stopPropagation()}
         >
           {headingText}
         </Link>
+      ) : collapsible ? (
+        // The disclosure control itself. No onClick: its click (or Enter/Space) bubbles to the card's
+        // own handler below, so the card toggles exactly once whether you hit the heading or the card.
+        <Tooltip className="relative block" align="start" label={open ? 'Fold the explanation away' : 'Read the full explanation'}>
+          <button type="button" aria-expanded={open} className="cursor-pointer text-left">
+            {headingText}
+          </button>
+        </Tooltip>
       ) : (
         headingText
       )}
@@ -143,14 +168,16 @@ export function Insight({
   // jump, since the class swap is instant while the height transition isn't. Column 1's width
   // is real grid auto-sizing (the number's actual rendered width), not a guessed padding value,
   // so body still lines up under the heading with no per-font-metrics arithmetic.
-  const gridCols = showSlot ? 'grid-cols-[auto_1fr] gap-x-4 sm:gap-x-5' : 'grid-cols-1'
-  const contentCol = showSlot ? 'col-start-2' : 'col-start-1'
-  // Copy is a real nested interactive element, so its click must not also bubble into the
-  // outer toggle. There is deliberately no chevron: the card's whole upper region is already
+  // On a phone the numeral sits on its own row above the heading: beside it, it squeezed the body into a ~180px
+  // column (one insight ran to ~22 lines). From sm it moves back beside the heading.
+  const gridCols = showSlot ? 'grid-cols-1 sm:grid-cols-[auto_1fr] sm:gap-x-5' : 'grid-cols-1'
+  const contentCol = showSlot ? 'col-start-1 sm:col-start-2' : 'col-start-1'
+  // Copy is a real interactive element inside the clickable card, so its click must not also bubble into
+  // the card's toggle. There is deliberately no chevron: the card's whole upper region is already
   // the toggle and reads as clickable, so a separate affordance was only eating the heading's
   // width (its glyph plus the gap holding it off the copy icon), forcing the header to wrap
   // more than it needed to and look vertically cramped on a phone. `aria-expanded` on the
-  // wrapping <button> still announces collapse state to assistive tech.
+  // heading button announces collapse state to assistive tech.
   const buttonGroup = (
     <div className="flex shrink-0 items-start">
       <span onClick={(e) => e.stopPropagation()}>
@@ -160,12 +187,12 @@ export function Insight({
   )
   const content = (
     <>
-      {kicker && <p className="kicker mb-4 text-sm! text-accent">{kicker}</p>}
-      <div className={`grid items-center ${gridCols}`}>
+      {kicker && <p className={KICKER}>{kicker}</p>}
+      <div className={`grid ${split ? SPLIT_GRID : 'items-center'} ${gridCols}`}>
         {showSlot && (
           <span
-            className="col-start-1 row-start-1 font-display text-[2.7rem] font-semibold leading-none sm:text-[4.05rem]"
-            style={{ color: accentColor ?? 'var(--color-accent)' }}
+            className="col-start-1 row-start-1 mb-3 font-display text-[2.7rem] font-semibold leading-none sm:mb-0 sm:text-[4.05rem]"
+            style={{ color: accentColor ?? 'var(--color-accent-text)' }}
             aria-hidden
           >
             {String(item.slot).padStart(2, '0')}
@@ -180,7 +207,7 @@ export function Insight({
             Without a slot number, there's no rank digit to line the button row up against, so
             the buttons move out of the heading's row entirely (see the absolutely-positioned
             copy of buttonGroup below) and the heading gets the row to itself. */}
-        <div className={`${contentCol} row-start-1 flex min-w-0 items-start ${showSlot ? 'justify-between gap-6' : ''}`}>
+        <div className={`${contentCol} ${showSlot ? 'row-start-2 sm:row-start-1' : 'row-start-1'} flex min-w-0 items-start ${showSlot ? 'justify-between gap-6' : ''}`}>
           {heading}
           {showSlot && buttonGroup}
         </div>
@@ -191,9 +218,9 @@ export function Insight({
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={expandTransition}
-              className={`${contentCol} overflow-hidden`}
+              className={`${contentCol} overflow-hidden ${split ? 'lg:col-start-2 lg:row-start-1' : ''}`}
             >
-              <p className="mt-4 text-[17px] leading-relaxed text-ink">
+              <p className={`${BODY} ${split ? 'lg:mt-0' : ''}`}>
                 {emphasize(item.explanation_web)}
               </p>
             </m.div>
@@ -229,9 +256,41 @@ export function Insight({
         <div className="absolute right-7 top-7 z-10 sm:right-8 sm:top-8">{buttonGroup}</div>
       )}
       {collapsible ? (
-        <button type="button" onClick={toggle} aria-expanded={open} className="block w-full cursor-pointer text-left">
+        // A plain div, not a <button>: the card holds the copy button and, with href, a heading link, and
+        // interactive content inside a <button> is invalid HTML (React warned on every insight card). The
+        // keyboard toggle is the heading button above; a card whose heading is a link gets a focus-only one.
+        <div onClick={toggle} className="block w-full cursor-pointer text-left">
           {content}
-        </button>
+          {href && (
+            <Tooltip align="start" label={open ? 'Fold the card back to its headline' : 'Open the full text under the headline'}>
+              <button
+                type="button"
+                aria-expanded={open}
+                className="sr-only text-sm text-muted underline underline-offset-4 focus-visible:not-sr-only focus-visible:mt-4 focus-visible:inline-block"
+              >
+                {open ? 'Hide the explanation' : 'Show the explanation'}
+              </button>
+            </Tooltip>
+          )}
+        </div>
+      ) : swapKey ? (
+        <BlurSwap
+          k={swapKey}
+          // Invisible copies in the same markup and classes as `content`, without its links or ids.
+          sizers={sizers.map((s) => (
+            <>
+              <p className={KICKER}>{s.kicker}</p>
+              <div className={`grid ${split ? SPLIT_GRID : ''} grid-cols-1`}>
+                <div className={`min-w-0 ${HEADING}`}>{bindMetricSpaces(s.item.header)}</div>
+                <p className={`${BODY} ${split ? 'lg:col-start-2 lg:row-start-1 lg:mt-0' : ''}`}>
+                  {emphasize(s.item.explanation_web)}
+                </p>
+              </div>
+            </>
+          ))}
+        >
+          {content}
+        </BlurSwap>
       ) : (
         content
       )}

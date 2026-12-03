@@ -5,7 +5,7 @@ export function NotFoundPage() {
   return (
     <main className="mx-auto flex min-h-[60vh] max-w-[1312px] flex-col justify-center px-6 py-16">
       <BlurFade>
-        <p className="kicker text-accent">404</p>
+        <p className="kicker text-accent-text">404</p>
         <h1 className="mt-3 font-display text-[3.375rem] leading-[0.95] tracking-tight sm:text-[5.4rem]">
           This page didn&apos;t finish the race.
         </h1>

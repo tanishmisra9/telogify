@@ -712,3 +712,14 @@ def test_stint_tools_keep_unknown_compound_stint_but_never_show_it_as_a_tyre(db_
 
     lap = json.loads(tools["get_lap_evolution"].invoke({"driver": "LEC", "stint_number": 2, "compound": "None"}))
     assert lap["found"] is True and lap["compound"] is None
+
+
+def test_quali_prompts_forbid_reading_character_laps_as_the_qualifying_result():
+    """2026 R20 Sao Paulo: the agent called Russell's dry Q2 lap 'quickest in qualifying' while Norris took
+    pole in a wet Q3. Character laps are fastest dry laps from any segment, never the result."""
+    from telogify.agent.prompts import QUALI_SYSTEM_PROMPT, SPRINT_QUALI_SYSTEM_PROMPT
+
+    for prompt in (QUALI_SYSTEM_PROMPT, SPRINT_QUALI_SYSTEM_PROMPT):
+        flat = " ".join(prompt.split())
+        assert 'never write that a car was "quickest in qualifying"' in flat
+        assert "not always the lap that set its grid place" in flat

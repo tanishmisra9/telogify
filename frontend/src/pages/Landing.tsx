@@ -8,45 +8,40 @@ import { Tooltip } from '@/components/Tooltip'
 import { useAppSettled, useApi, type LatestInsight, type SeasonWrap, type WeekendSummary } from '@/lib/api'
 import { useIsMobile } from '@/lib/useIsMobile'
 
+// One primary action (Browse), one secondary (Subscribe), then the two reference pages as plain links: four equal
+// buttons gave the fold no first choice and stacked into a wall on a phone. Trends and How it works are also in the nav.
+const BUTTON =
+  'lift inline-flex w-full items-center justify-center border-[1.5px] border-ink px-6 py-2.5 font-display text-2xl shadow-[4px_4px_0_var(--color-shadow)] sm:w-auto'
+const TEXT_LINK =
+  'inline-flex min-h-11 items-center font-display text-xl text-ink underline decoration-[1.5px] underline-offset-[6px] transition-colors hover:text-accent-text'
+
 function CTAs() {
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-4">
-      <Tooltip label="See every analysed race weekend">
-        <Link
-          to="/weekends"
-          aria-label="Browse analysed race weekends"
-          className="lift inline-flex w-full items-center justify-center border-[1.5px] border-ink bg-accent px-6 py-2.5 font-display text-2xl text-accent-ink shadow-[4px_4px_0_var(--color-shadow)] sm:w-auto"
-        >
-          Browse
-        </Link>
-      </Tooltip>
-      <Tooltip label="See season-wide rankings and trends">
-        <Link
-          to="/trends"
-          aria-label="View season rankings and trends"
-          className="lift inline-flex w-full items-center justify-center border-[1.5px] border-ink bg-surface px-6 py-2.5 font-display text-2xl text-ink shadow-[4px_4px_0_var(--color-shadow)] sm:w-auto"
-        >
-          Trends
-        </Link>
-      </Tooltip>
-      <Tooltip label="See how every figure is traced">
-        <Link
-          to="/how-it-works"
-          aria-label="How it works: see how every figure is traced"
-          className="lift inline-flex w-full items-center justify-center border-[1.5px] border-ink bg-surface px-6 py-2.5 font-display text-2xl text-ink shadow-[4px_4px_0_var(--color-shadow)] sm:w-auto"
-        >
-          How it works
-        </Link>
-      </Tooltip>
-      <Tooltip label="Get the weekly digest in your inbox">
-        <Link
-          to="/subscribe"
-          aria-label="Subscribe to the weekly email digest"
-          className="lift inline-flex w-full items-center justify-center border-[1.5px] border-ink bg-surface px-6 py-2.5 font-display text-2xl text-ink shadow-[4px_4px_0_var(--color-shadow)] sm:w-auto"
-        >
-          Subscribe
-        </Link>
-      </Tooltip>
+    <div className="flex flex-col gap-5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-8">
+      <div className="flex flex-col gap-3 sm:flex-row sm:gap-4">
+        <Tooltip label="See every analysed race weekend">
+          <Link to="/weekends" aria-label="Browse analysed race weekends" className={`${BUTTON} bg-accent text-accent-ink`}>
+            Browse
+          </Link>
+        </Tooltip>
+        <Tooltip label="Get the weekly digest in your inbox">
+          <Link to="/subscribe" aria-label="Subscribe to the weekly email digest" className={`${BUTTON} bg-surface text-ink`}>
+            Subscribe
+          </Link>
+        </Tooltip>
+      </div>
+      <div className="flex gap-6">
+        <Tooltip label="See how teams compare across the season">
+          <Link to="/trends" className={TEXT_LINK}>
+            Trends
+          </Link>
+        </Tooltip>
+        <Tooltip label="See where every figure comes from">
+          <Link to="/how-it-works" className={TEXT_LINK}>
+            How it works
+          </Link>
+        </Tooltip>
+      </div>
     </div>
   )
 }
@@ -72,6 +67,7 @@ function LiveInsight() {
         <Insight
           item={data}
           showSlot={false}
+          split
           collapsible
           defaultOpen={!isMobile}
           contextLabel={data.event_name}
@@ -86,7 +82,6 @@ function LiveInsight() {
           }
           href={`/weekends/${data.year}/${data.round}`}
         />
-        <p className="mt-3 text-xs text-muted">Every figure traced to official timing data. Nothing estimated.</p>
       </section>
     </BlurFade>
   )
@@ -108,7 +103,7 @@ export function Landing() {
           <h1 className="font-display text-6xl leading-[1.04] tracking-tight sm:text-7xl xl:text-8xl">
             Every weekend,
             <br />
-            cut the <span className="text-accent">noise</span>.
+            cut the <span className="text-accent-text">noise</span>.
           </h1>
         </BlurFade>
 

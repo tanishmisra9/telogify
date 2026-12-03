@@ -10,6 +10,7 @@ import { paceAxis, splitOutliers } from '@/lib/paceAxis'
 import { useFollowTip } from '@/lib/useFollowTip'
 import { useScrollFade } from '@/lib/useScrollFade'
 import type { PaceData, PaceRow } from '@/lib/api'
+import { SrTable } from '@/components/SrTable'
 
 type ViewMode = 'drivers' | 'constructors'
 
@@ -246,10 +247,21 @@ export function PaceSpreadChart({ pace, exportName = 'Pace spread' }: { pace: Pa
       {/* The readout follows the pointer and never covers the hovered column's own marks and labels (`data-row`: its highest mark
           down to its bottom labels, NOT the plot top). It renders on the page surface (portal), so it may leave the card. */}
       <FollowTip at={at} tip={tip} pointer={pointer} container={containerRef} />
+      <SrTable
+        caption={`Race pace per ${viewMode === 'drivers' ? 'driver' : 'team'}, sorted by median lap`}
+        head={[viewMode === 'drivers' ? 'Driver' : 'Team', 'Median', 'Gap to fastest', 'Middle half of laps', 'Laps']}
+        rows={rows.map((r) => [
+          driverName(r.label),
+          `${r.stats.median.toFixed(3)}s`,
+          `+${r.gap_to_fastest_s.toFixed(3)}s`,
+          `${r.stats.q1.toFixed(3)} to ${r.stats.q3.toFixed(3)}s`,
+          r.stats.n_laps,
+        ])}
+      />
 
       {rows.length > 0 && (
         <>
-          <p data-export="omit" className="mt-4 text-sm text-muted">
+          <p data-export="omit" className="mt-4 max-w-[60ch] text-sm text-muted">
             Sorted by median lap; the figure under each name is that median and the gap is the median
             delta to the fastest. Green-flag laps only, lap 1 excluded, fuel-corrected. The box is the
             middle 50 percent of laps, with a solid line at the median, a dashed line at the mean and a

@@ -116,7 +116,7 @@ export function Nav() {
         >
           <LogoMark />
           <span className="font-display text-3xl leading-none tracking-tight">
-            Telo<span className="text-accent">gify</span>
+            Telo<span className="text-accent-text">gify</span>
           </span>
         </Link>
         <div className="flex items-center gap-1">
@@ -142,38 +142,40 @@ export function Nav() {
             })}
           </div>
           <ThemeToggle />
-          <button
-            ref={menuTriggerRef}
-            type="button"
-            aria-expanded={menuOpen}
-            aria-controls="mobile-nav-overlay"
-            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-            onClick={() => setMenuOpen((o) => !o)}
-            className="flex h-10 w-10 items-center justify-center text-ink transition-colors hover:bg-ink hover:text-bg md:hidden"
-          >
-            <span className="relative grid h-6 w-6 place-items-center">
-              <m.span
-                aria-hidden
-                style={{ gridArea: '1 / 1' }}
-                className="flex items-center justify-center"
-                initial={false}
-                animate={{ opacity: menuOpen ? 0 : 1 }}
-                transition={{ duration: 0.15 }}
-              >
-                <MenuIcon />
-              </m.span>
-              <m.span
-                aria-hidden
-                style={{ gridArea: '1 / 1' }}
-                className="flex items-center justify-center"
-                initial={false}
-                animate={{ opacity: menuOpen ? 1 : 0 }}
-                transition={{ duration: 0.15 }}
-              >
-                <CloseIcon />
-              </m.span>
-            </span>
-          </button>
+          <Tooltip className="relative inline-flex md:hidden" align="end" label={menuOpen ? 'Back to the page' : 'See every page on the site'}>
+            <button
+              ref={menuTriggerRef}
+              type="button"
+              aria-expanded={menuOpen}
+              aria-controls="mobile-nav-overlay"
+              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              onClick={() => setMenuOpen((o) => !o)}
+              className="flex h-11 w-11 items-center justify-center text-ink transition-colors hover:bg-ink hover:text-bg md:hidden"
+            >
+              <span className="relative grid h-6 w-6 place-items-center">
+                <m.span
+                  aria-hidden
+                  style={{ gridArea: '1 / 1' }}
+                  className="flex items-center justify-center"
+                  initial={false}
+                  animate={{ opacity: menuOpen ? 0 : 1 }}
+                  transition={{ duration: 0.15 }}
+                >
+                  <MenuIcon />
+                </m.span>
+                <m.span
+                  aria-hidden
+                  style={{ gridArea: '1 / 1' }}
+                  className="flex items-center justify-center"
+                  initial={false}
+                  animate={{ opacity: menuOpen ? 1 : 0 }}
+                  transition={{ duration: 0.15 }}
+                >
+                  <CloseIcon />
+                </m.span>
+              </span>
+            </button>
+          </Tooltip>
         </div>
       </nav>
     </header>

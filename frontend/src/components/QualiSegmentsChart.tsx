@@ -26,7 +26,7 @@ const HALO = { paintOrder: 'stroke', stroke: 'var(--color-surface)', strokeWidth
 
 // Qualifying as a ladder: one band per segment (Q3 on top), every car that ENTERED the segment placed at its best lap
 // in it. Each band has its OWN left-to-right scale (gap to its fastest), so a tight segment fills the width, and cars
-// share lanes. The nose of each car is its time. The red line is the slowest time that went through to the next
+// share lanes. The nose of each car is its time. The dashed line is the slowest time that went through to the next
 // segment, computed by the API. A band collapses to its header.
 export function QualiSegmentsChart({ data, sprint = false }: { data: QualiSegmentsData; sprint?: boolean }) {
   const reduce = useReducedMotion()
@@ -138,10 +138,10 @@ export function QualiSegmentsChart({ data, sprint = false }: { data: QualiSegmen
                   )}
                   {cutX != null && (
                     <>
-                      <line x1={cutX} x2={cutX} y1={b.rowsTop - 5} y2={lanesBottom} stroke="var(--color-accent)" strokeWidth={2} />
+                      <line x1={cutX} x2={cutX} y1={b.rowsTop - 5} y2={lanesBottom} stroke="var(--color-ink)" strokeWidth={2} strokeDasharray="5 3" />
                       <text
                         x={cutX + (tagEnd ? -5 : 5)} y={b.rowsTop - 9} textAnchor={tagEnd ? 'end' : 'start'}
-                        fill="var(--color-accent)" fontSize={12} fontWeight={600} className="num" style={HALO}
+                        fill="var(--color-ink)" fontSize={12} fontWeight={600} className="num" style={HALO}
                       >
                         {cutTag}
                       </text>
@@ -159,7 +159,7 @@ export function QualiSegmentsChart({ data, sprint = false }: { data: QualiSegmen
                           {clipped && <BreakMark x={x} y={cy} />}
                           <Car id={carId} x={x} y={cy} color={resolveTeamColor(r.constructor)} />
                           {/* the three-letter code on the graphic; the readout carries the full name */}
-                          <text x={x + CAR_W + 5} y={cy + BASELINE} fill={figure ? 'var(--color-accent)' : 'var(--color-ink)'} fontSize={13} fontWeight={500} style={HALO}>
+                          <text x={x + CAR_W + 5} y={cy + BASELINE} fill="var(--color-ink)" fontSize={13} fontWeight={500} style={HALO}>
                             {r.driver}
                             {figure && <tspan dx={5} fontSize={12} fontWeight={700} className="num">{figure}</tspan>}
                           </text>
@@ -173,7 +173,7 @@ export function QualiSegmentsChart({ data, sprint = false }: { data: QualiSegmen
                     const cy = laneY(laneCount + i)
                     return (
                       <g key={key} {...handlers(key)}>
-                        <rect x={x0 - 6} y={cy - LANE / 2} width={x1 - x0 + 12} height={LANE} fill="var(--color-accent)" fillOpacity={at?.key === key ? 0.2 : 0.09} />
+                        <rect x={x0 - 6} y={cy - LANE / 2} width={x1 - x0 + 12} height={LANE} fill="var(--color-ink)" fillOpacity={at?.key === key ? 0.12 : 0.05} />
                         <text data-row={key} x={x1} y={cy + BASELINE} textAnchor="end" fill="var(--color-ink)" fontSize={13} fontWeight={500}>
                           {r.driver}
                           <tspan dx={8} fill="var(--color-muted)" fontSize={12} className="num">No time</tspan>
@@ -204,10 +204,10 @@ export function QualiSegmentsChart({ data, sprint = false }: { data: QualiSegmen
         </div>
       </div>
 
-      <p data-export="omit" className="mt-4 text-sm text-muted">
+      <p data-export="omit" className="mt-4 max-w-[60ch] text-sm text-muted">
         Each segment has its own scale, from its fastest car on the left, so compare positions only within a segment. The
-        nose is the time; cars share rows so the gaps can use the full width. The red cutoff line is the slowest time that
-        went through; a car that went out is in red with its gap to that line. A car behind a // mark is slower than
+        nose is the time; cars share rows so the gaps can use the full width. The dashed cutoff line is the slowest time that
+        went through; a car that went out shows its gap to that line. A car behind a // mark is slower than
         drawn. Who entered a segment follows the official classification, and a car that set no time is listed without a
         position. {first} lists every car that ran. Tap or hover a car for its lap time, and click a segment title to fold it.
       </p>

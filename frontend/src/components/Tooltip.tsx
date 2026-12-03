@@ -3,6 +3,13 @@ import { createPortal } from 'react-dom'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import { placeBubble } from '@/lib/placeBubble'
 
+const SHOW_DELAY_MS = 500
+// After a visible tooltip hides, hovering another within this window shows it at once (moving along a row of
+// controls); after a pause the delay returns. Same behaviour as the portfolio's tooltip.
+const SKIP_DELAY_MS = 400
+// Shared by every Tooltip: when the last visible one hid.
+let lastHiddenAt = -Infinity
+
 // Accessible control hint: shows on hover AND keyboard focus, links to the trigger via
 // aria-describedby. Paper-card styling flips with the theme. The bubble is rendered in a portal on
 // <body>, positioned in document coordinates, so it sits on the page surface: it can overlap
@@ -37,7 +44,10 @@ export function Tooltip({
   const wrapperRef = useRef<HTMLSpanElement>(null)
   const bubbleRef = useRef<HTMLSpanElement>(null)
 
-  // Hover waits ~500ms so it doesn't flash on pass-through; focus shows immediately.
+  const openRef = useRef(false)
+  openRef.current = open
+
+  // Hover waits so it doesn't flash on pass-through (unless warm, see SKIP_DELAY_MS); focus shows immediately.
   const show = (delay: number) => {
     clearTimeout(timer.current)
     timer.current = setTimeout(() => setOpen(true), delay)
@@ -45,6 +55,7 @@ export function Tooltip({
   const hide = () => {
     clearTimeout(timer.current)
     clearTimeout(autoHideTimer.current)
+    if (openRef.current) lastHiddenAt = performance.now()
     setOpen(false)
   }
   // Touch has no hover/blur to dismiss on, so a tap opens the tooltip immediately and it closes
@@ -98,7 +109,7 @@ export function Tooltip({
     <span
       ref={wrapperRef}
       className={className}
-      onMouseEnter={() => show(500)}
+      onMouseEnter={() => show(performance.now() - lastHiddenAt < SKIP_DELAY_MS ? 0 : SHOW_DELAY_MS)}
       onMouseLeave={hide}
       onFocusCapture={() => show(0)}
       onBlurCapture={hide}
@@ -117,7 +128,7 @@ export function Tooltip({
               exit={{ opacity: 0 }}
               transition={{ duration: 0.14 }}
               style={{ left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden' }}
-              className={`pointer-events-none absolute z-50 w-max ${wrap ? 'max-w-[min(18rem,calc(100vw-1rem))]' : 'max-w-[calc(100vw-1rem)]'} border-[1.5px] border-ink bg-surface px-2.5 py-1.5 text-[11px] font-medium tracking-wide text-ink shadow-[3px_3px_0_var(--color-shadow)]`}
+              className={`pointer-events-none absolute z-50 w-max print:hidden ${wrap ? 'max-w-[min(18rem,calc(100vw-1rem))]' : 'max-w-[calc(100vw-1rem)]'} border-[1.5px] border-ink bg-surface px-2.5 py-1.5 text-[11px] font-medium tracking-wide text-ink shadow-[3px_3px_0_var(--color-shadow)]`}
             >
               {label}
             </m.span>

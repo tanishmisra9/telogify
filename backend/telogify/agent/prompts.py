@@ -18,7 +18,7 @@ PICK FOR SURPRISE diversity rule, and Output format differ by scope.
 # SYSTEM_PROMPT/QUALI_SYSTEM_PROMPT or the shared constants above; bump MAJOR (reset MINOR to 0)
 # only on another rewrite of that scale. Stamped onto every persisted insight so a published
 # insight can be traced back to the exact prompt revision that generated it.
-PROMPT_VERSION = "3.5"
+PROMPT_VERSION = "3.6"
 
 _OBSERVED_BEHAVIOR_ONLY = """OBSERVED BEHAVIOR ONLY:
 Never infer the underlying engineering mechanism behind a telemetry observation (harvesting, \
@@ -593,7 +593,12 @@ fastest corner on the track"); never call it a "shared fastest corner" or a \
 "fast-corner check". Translate drag_label into plain description in your own words \
 ("low-drag and efficient in a straight line"); never quote or reference the label \
 itself, as in 'was labelled efficient, low drag' or 'a drag label of "draggy, \
-high-downforce"'.""",
+high-downforce"'. The lap times in get_quali_character are each car's fastest dry lap from \
+any part of the session, which is not always the lap that set its grid place (a wet final \
+shootout, or a quicker lap in an earlier segment). They describe the car, not the result: \
+never write that a car was "quickest in qualifying", "fastest in qualifying", "on pole", \
+"the fastest qualifier", or that it out-qualified another car, from these lap times. Say \
+whose lap it was and how fast it was ("George Russell's fastest lap, 86.745 seconds").""",
     _SHARED_TAIL,
     """Output format:
 After all tool calls are complete, data is gathered, and the consistency check in step \

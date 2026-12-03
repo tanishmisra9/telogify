@@ -79,6 +79,7 @@ function PracticeSectorChart({ sector, rows }: { sector: number; rows: SectorBes
       <h3 className="mb-2 text-[1.35rem] font-semibold text-ink">Sector {sector}</h3>
       <BarChart
         rows={bars}
+        label={`Sector ${sector}: best sector time per driver, as a gap to the fastest`}
         formatValue={(v, row) => (row.displayValue != null ? `${v.toFixed(3)}s` : `+${v.toFixed(3)}s`)}
         clippedLabel={(v) => `+${v.toFixed(1)}s`}
       />
@@ -164,6 +165,7 @@ function PracticeTopSpeeds({ data }: { data: TopSpeedsData }) {
       <div className="mt-5">
         <BarChart
           rows={bars}
+          label={`Top speed per driver, in ${unitLabel}`}
           // Axis ticks call this with a synthetic row (id: '', see BarChart's own tick
           // comment) and are left-anchored inside a fixed 60px margin: appending the unit
           // there overflows the SVG's left edge and gets clipped ("331 km/h" -> "31 km/h").
@@ -210,7 +212,7 @@ function MethodologyDisclosure() {
       >
         <p className="font-display text-[1.35rem] font-semibold tracking-tight text-ink">How these are made</p>
         <Tooltip label={open ? 'Collapse' : 'Expand'}>
-          <span className="-m-3 flex shrink-0 items-center justify-center rounded-full p-3 text-muted transition-colors hover:bg-accent/10 hover:text-accent active:bg-accent/20">
+          <span className="-m-3 flex shrink-0 items-center justify-center rounded-full p-3 text-muted transition-colors hover:bg-accent/10 hover:text-accent-text active:bg-accent/20">
             <m.svg
               width="18"
               height="18"
@@ -238,7 +240,7 @@ function MethodologyDisclosure() {
             transition={expandTransition}
             className="overflow-hidden"
           >
-            <p className="mt-3 text-sm leading-relaxed text-muted">
+            <p className="mt-3 max-w-[60ch] text-sm leading-relaxed text-muted">
               Every figure is computed from official timing and car telemetry by deterministic analysis and
               stored in a database. An agent then picks the three findings you could not get from the
               timing screen, favouring a weakness in one area (qualifying, straight-line speed, tyre wear,
@@ -349,7 +351,7 @@ const CHIP = 'inline-flex min-h-[50px] items-center sm:min-h-[67px] border-[1.5p
 function InfoChip({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
   return (
     <p className={`${CHIP} gap-2 px-3 py-2 text-base leading-snug sm:gap-2.5 sm:px-3.5 sm:text-xl`}>
-      <span className="text-accent" aria-hidden>{icon}</span>
+      <span className="text-accent-text" aria-hidden>{icon}</span>
       <span>{children}</span>
     </p>
   )
@@ -503,7 +505,7 @@ export function WeekendPage() {
         <p className="text-muted">
           {notFound ? "This weekend hasn't been analysed yet." : "Couldn't reach the API. Try again shortly."}
         </p>
-        <Link to="/weekends" className="mt-4 inline-block text-accent underline">
+        <Link to="/weekends" className="mt-4 inline-block text-accent-text underline">
           Back to weekends
         </Link>
       </main>
@@ -546,14 +548,14 @@ export function WeekendPage() {
             aria-label="Back to weekends"
             // Icon-only: the label lives in the tooltip. -m-3 + p-3 gives the same 40px
             // circular hover/active target as the copy/collapse buttons.
-            className="-m-3 inline-flex shrink-0 items-center justify-center rounded-full p-3 text-muted transition-colors hover:bg-accent/10 hover:text-accent active:bg-accent/20"
+            className="-m-3 inline-flex shrink-0 items-center justify-center rounded-full p-3 text-muted transition-colors hover:bg-accent/10 hover:text-accent-text active:bg-accent/20"
           >
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="m15 18-6-6 6-6" />
             </svg>
           </Link>
         </Tooltip>
-        <p className="kicker mt-6 text-base! text-accent">
+        <p className="kicker mt-6 text-base! text-accent-text">
           {year} · Round {round}
         </p>
         <h1 className="mt-3 font-display text-[3.375rem] leading-[0.95] tracking-tight sm:text-[5.4rem]">
@@ -573,15 +575,16 @@ export function WeekendPage() {
           height and the page below never shifts when it arrives. */}
       <div className={`mt-6 flex justify-end gap-5 text-sm font-medium ${topReady ? '' : 'invisible'}`}>
         {([['Expand all', true], ['Collapse all', false]] as const).map(([label, open]) => (
-          <button
-            key={label}
-            type="button"
-            disabled={!sessionsLoaded}
-            onClick={() => setAllSections(open)}
-            className="min-h-8 cursor-pointer text-muted underline-offset-4 transition-colors hover:text-ink hover:underline focus-visible:text-ink focus-visible:underline disabled:cursor-default disabled:opacity-40 disabled:no-underline"
-          >
-            {label}
-          </button>
+          <Tooltip key={label} align="end" label={open ? 'Open every session section on this page' : 'Close every session section on this page'}>
+            <button
+              type="button"
+              disabled={!sessionsLoaded}
+              onClick={() => setAllSections(open)}
+              className="min-h-11 cursor-pointer text-muted underline-offset-4 transition-colors hover:text-ink hover:underline focus-visible:text-ink focus-visible:underline disabled:cursor-default disabled:opacity-40 disabled:no-underline"
+            >
+              {label}
+            </button>
+          </Tooltip>
         ))}
       </div>
 
@@ -671,7 +674,7 @@ export function WeekendPage() {
             )
           )}
           {practiceFailed && (
-            <p role="alert" className="mb-4 text-sm text-accent">
+            <p role="alert" className="mb-4 text-sm text-accent-text">
               Could not load {wantedSession ?? 'all practice'}. Some cards below still show another session; each
               download names the one it shows.
             </p>
@@ -902,12 +905,12 @@ export function WeekendPage() {
               <div id="finishing-order" className="min-w-0 scroll-mt-24">
                 {results.data ? (
                   <ScrollReveal delay={0.1}>
-                    <div data-export-card className="glass mx-auto w-full max-w-4xl rounded-panel p-6 sm:p-8">
+                    <div data-export-card className="glass w-full rounded-panel p-6 sm:p-8">
                       <Results rows={results.data} />
                     </div>
                   </ScrollReveal>
                 ) : (
-                  <SkeletonCard label="Finishing order" className="mx-auto min-h-[400px] w-full max-w-4xl" />
+                  <SkeletonCard label="Finishing order" className="min-h-[400px] w-full" />
                 )}
               </div>
               {/* No skeleton on purpose: a round with no status or stints (an API that predates them, or a position-only

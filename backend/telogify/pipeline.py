@@ -52,7 +52,7 @@ from telogify.ingest.loader import (
     load_weekend,
 )
 from telogify.ingest.quali_character import store_quali_character
-from telogify.ingest.quali_trace import store_quali_traces
+from telogify.ingest.quali_trace import extract_quali_traces, qualifying_segments, store_quali_traces, write_quali_traces
 from telogify.ingest.race_start import (
     Skipped,
     extract_race_start_detail,
@@ -573,6 +573,33 @@ def run_refresh_top_speeds(year: int, round: int, dry_run: bool = False) -> list
             write_lap_top_speeds(db, race.id, rows)
             db.commit()
         return rows
+
+
+def run_refresh_quali_traces(year: int, round: int, dry_run: bool = False) -> dict[str, dict]:
+    """QualiTrace-only backfill ("The fight to pole") for each ingested qualifying session (Q, SQ) of a round:
+    re-fetches just that session and rewrites only its trace rows. Returns {code: traces} for the sessions
+    that read usable traces (written, or with `dry_run` that would be); a session whose read is empty,
+    or can't be split into qualifying segments (OpenF1), keeps its stored rows."""
+    out: dict[str, dict] = {}
+    with Session(engine) as db:
+        weekend_id = _weekend_id(db, year, round)
+        if weekend_id is None:
+            raise RuntimeError(f"{year} round {round} is not ingested. Run run-weekend first.")
+        for code in ("Q", "SQ"):
+            row = db.exec(
+                select(SessionModel).where(SessionModel.weekend_id == weekend_id, SessionModel.session_type == code)
+            ).first()
+            if row is None:
+                continue
+            ses = load_race_for_backfill(year, round, code=code)
+            traces, grid = extract_quali_traces(ses) if ses is not None else ({}, [])
+            if not traces or not qualifying_segments(ses):
+                continue  # never replace stored rows with an empty or fallback read
+            out[code] = traces
+            if not dry_run:
+                write_quali_traces(db, row.id, ses, traces, grid)
+                db.commit()
+    return out
 
 
 @dataclass

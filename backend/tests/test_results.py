@@ -469,3 +469,12 @@ def test_lapped_gap_is_not_published_when_the_lap_table_disagrees_with_the_resul
     assert lapped_gap({("WIN", 2): 200.0, ("LAP", 2): 305.0}, "LAP", "WIN", 2.0, True, status="Lapped", leader_laps=3.0, flag_delay_s=5.0) is None
     # no upstream delay at all (3 of 141 in 2026): nothing to cross-check against, the table alone is used
     assert lapped_gap(clock, "LAP", "WIN", 2.0, True, status="Lapped", leader_laps=3.0, flag_delay_s=None) == 105.0
+
+
+def test_team_treats_a_missing_name_as_missing():
+    """2026 R19 Mexico (OpenF1): a stand-in's team arrived as the text "None" and ranked a team called "None"."""
+    from telogify.ingest.results import team_name
+
+    for missing in (None, float("nan"), "None", "nan", "", "  ", "UNKNOWN"):
+        assert team_name(missing) is None
+    assert team_name(" Haas F1 Team ") == "Haas F1 Team"

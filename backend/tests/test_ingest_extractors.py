@@ -9,6 +9,7 @@ import types
 
 import pandas as pd
 import pytest
+from fastf1.core import Laps
 from fastf1_fakes import fake_session, lap_row, lap_telemetry, patch_telemetry
 from sqlmodel import select
 
@@ -90,6 +91,7 @@ STORES = [
 @pytest.mark.parametrize("name,store,model,code,stale_extra", STORES, ids=[s[0] for s in STORES])
 def test_store_is_idempotent_and_replaces_stale_rows(db_session, monkeypatch, name, store, model, code, stale_extra):
     patch_telemetry(monkeypatch, {"AAA": lap_telemetry(), "BBB": lap_telemetry(1.01)})
+    _split_by_lap_number(monkeypatch, q3_from=1)
     data, ids = _seed(db_session, [code], fake_session(_rows(), corners=CORNERS, results=_results("AAA")))
     sid = ids[code]
 
@@ -274,10 +276,79 @@ def test_extract_quali_traces_ignores_results_rows_without_a_position(monkeypatc
     assert not any(v["is_pole"] for v in traces.values())
 
 
+def _split_by_lap_number(monkeypatch, q3_from: int):
+    """Stand in for FastF1's segment split: laps before `q3_from` are Q2, the rest Q3."""
+    from fastf1.core import Laps
+
+    def split(self):
+        return [None, self[self["LapNumber"] < q3_from], self[self["LapNumber"] >= q3_from]]
+
+    monkeypatch.setattr(Laps, "split_qualifying_sessions", split)
+
+
+def test_select_final_segment_laps_takes_each_drivers_last_segment(monkeypatch):
+    """2026 R20 Sao Paulo: Russell's dry Q2 lap was faster than the wet Q3 pole lap. The chart must use
+    the pole sitter's Q3 lap, not his quickest lap of the day; an eliminated driver keeps his Q2 lap."""
+    from telogify.ingest.quali_trace import select_final_segment_laps
+
+    _split_by_lap_number(monkeypatch, q3_from=3)
+    rows = [
+        lap_row("AAA", 1, 86.7),  # Q2, quickest of the day
+        lap_row("AAA", 2, 120.0, pit_in=True),
+        lap_row("AAA", 3, 87.5),  # Q3: the lap that counts
+        lap_row("AAA", 4, 86.0, deleted=True),  # deleted laps never count
+        lap_row("BBB", 1, 89.0),  # eliminated in Q2
+    ]
+    picked = select_final_segment_laps(fake_session(rows))
+    assert sorted(zip(picked["Driver"], picked["LapTime"].dt.total_seconds())) == [("AAA", 87.5), ("BBB", 89.0)]
+
+
+def test_select_final_segment_laps_drops_a_pole_sitter_with_no_final_segment_lap(monkeypatch):
+    from telogify.ingest.quali_trace import select_final_segment_laps
+
+    _split_by_lap_number(monkeypatch, q3_from=3)
+    rows = [lap_row("AAA", 1, 86.7), lap_row("AAA", 3, 87.5, deleted=True), lap_row("BBB", 1, 89.0)]
+    picked = select_final_segment_laps(fake_session(rows, results=_results("AAA")))
+    assert list(picked["Driver"]) == ["BBB"]  # AAA's Q2 lap is not the pole lap
+
+
+def test_unsplit_session_never_replaces_stored_traces(db_session, monkeypatch):
+    patch_telemetry(monkeypatch, {"AAA": lap_telemetry(), "BBB": lap_telemetry(1.01)})
+    data, ids = _seed(db_session, ["Q"], fake_session(_rows(), corners=CORNERS, results=_results("AAA")))
+    store_quali_traces(data, db_session)  # fake laps cannot be split: the fallback fills an empty card
+    stored = _count(db_session, QualiTrace, ids["Q"])
+    assert stored > 0
+    db_session.add(QualiTrace(session_id=ids["Q"], driver="ZZZ"))
+    db_session.commit()
+    store_quali_traces(data, db_session)
+    assert _count(db_session, QualiTrace, ids["Q"]) == stored + 1  # untouched
+
+
+def test_select_final_segment_laps_falls_back_when_segments_cannot_be_split(monkeypatch):
+    from fastf1.core import Laps
+
+    from telogify.ingest.quali_trace import select_final_segment_laps
+
+    monkeypatch.setattr(Laps, "split_qualifying_sessions", lambda self: (_ for _ in ()).throw(ValueError("no status")))
+    picked = select_final_segment_laps(fake_session([lap_row("AAA", 1, 86.7), lap_row("AAA", 3, 87.5)]))
+    assert picked["LapTime"].dt.total_seconds().min() == 86.7  # the old fastest-dry-lap pick
+
+
 def test_extract_quali_traces_empty_when_nothing_usable(monkeypatch):
     assert extract_quali_traces(fake_session([])) == ({}, [])
     patch_telemetry(monkeypatch, {"AAA": None, "BBB": None, "CCC": None})
     assert extract_quali_traces(fake_session(_trace_rows())) == ({}, [])
+
+
+def test_store_quali_traces_keeps_stored_rows_on_an_empty_read(db_session, monkeypatch):
+    patch_telemetry(monkeypatch, {"AAA": lap_telemetry(), "BBB": lap_telemetry(1.01)})
+    data, ids = _seed(db_session, ["Q"], fake_session(_rows(), corners=CORNERS, results=_results("AAA")))
+    store_quali_traces(data, db_session)
+    stored = _count(db_session, QualiTrace, ids["Q"])
+    assert stored > 0
+    monkeypatch.setattr("telogify.ingest.quali_trace.extract_quali_traces", lambda s: ({}, []))
+    store_quali_traces(data, db_session)
+    assert _count(db_session, QualiTrace, ids["Q"]) == stored
 
 
 def test_store_quali_traces_records_corners_and_grid(db_session, monkeypatch):
@@ -383,3 +454,58 @@ def test_get_corners_gives_up_after_bounded_attempts(monkeypatch):
     monkeypatch.setattr("fastf1.mvapi.get_circuit_info", lambda **_: calls.append(1) or _Info(fail=True))
     assert segment.get_corners(_resilient_session()) == []
     assert len(calls) == 6  # one attempt per accurate lap here; the cap of 8 bounds longer sessions
+
+
+def test_refresh_quali_traces_writes_only_a_real_read(db_session, test_engine, monkeypatch):
+    from telogify import pipeline
+
+    monkeypatch.setattr(pipeline, "engine", test_engine)
+    with pytest.raises(RuntimeError):
+        pipeline.run_refresh_quali_traces(2026, 9)
+    _, ids = _seed(db_session, ["Q", "R"], fake_session([]))
+    trace = {"constructor": "Alpha", "lap_time_s": 87.47, "is_pole": True, "speed_kmh": [1.0], "throttle_pct": [1.0], "delta_s": [0.0]}
+    monkeypatch.setattr(pipeline, "load_race_for_backfill", lambda y, r, code="R": fake_session([]))
+    monkeypatch.setattr(pipeline, "extract_quali_traces", lambda s: ({"NOR": trace}, [0.0]))
+    monkeypatch.setattr(pipeline, "qualifying_segments", lambda s: [])
+    assert pipeline.run_refresh_quali_traces(2026, 1) == {}  # no segment split: nothing replaced
+    monkeypatch.setattr(pipeline, "qualifying_segments", lambda s: ["Q3"])
+
+    assert list(pipeline.run_refresh_quali_traces(2026, 1, dry_run=True)) == ["Q"]  # no SQ session: skipped
+    assert _count(db_session, QualiTrace, ids["Q"]) == 0
+    pipeline.run_refresh_quali_traces(2026, 1)
+    db_session.expire_all()
+    assert _count(db_session, QualiTrace, ids["Q"]) == 1
+
+    monkeypatch.setattr(pipeline, "extract_quali_traces", lambda s: ({}, []))  # an empty read keeps the rows
+    assert pipeline.run_refresh_quali_traces(2026, 1) == {}
+    monkeypatch.setattr(pipeline, "load_race_for_backfill", lambda y, r, code="R": None)
+    assert pipeline.run_refresh_quali_traces(2026, 1) == {}
+    db_session.expire_all()
+    assert _count(db_session, QualiTrace, ids["Q"]) == 1
+
+
+def test_refresh_quali_traces_cli(monkeypatch):
+    from typer.testing import CliRunner
+
+    from telogify import cli, pipeline
+    from test_cli import plain
+
+    runner = CliRunner()
+    monkeypatch.setattr(pipeline, "run_refresh_quali_traces", lambda y, r, dry_run=False: {})
+    assert "nothing written" in plain(runner.invoke(cli.app, ["refresh-quali-traces", "2026", "20"]).output)
+    traces = {"NOR": {"lap_time_s": 87.47, "is_pole": True}, "RUS": {"lap_time_s": 87.674, "is_pole": False}}
+    monkeypatch.setattr(pipeline, "run_refresh_quali_traces", lambda y, r, dry_run=False: {"Q": traces})
+    out = plain(runner.invoke(cli.app, ["refresh-quali-traces", "2026", "20", "--dry-run"]).output)
+    assert "Q: 2 drivers would be written. Quickest: NOR 87.470 (pole), RUS 87.674" in out
+
+
+def test_extractors_never_store_a_missing_team_as_the_text_none(monkeypatch):
+    # FastF1's loader casts a missing team to "None", which then ranked as a team of its own.
+    patch_telemetry(monkeypatch, {"AAA": lap_telemetry()})
+    # A second car with a team: a column that is missing everywhere is filled with "" instead.
+    ses = fake_session([lap_row("AAA", 1, 90.0, team=None), lap_row("BBB", 1, 91.0, team="Alpha")], corners=CORNERS)
+    ses.laps = Laps(pd.DataFrame(ses.laps), _force_default_cols=True)  # as FastF1.s own loader builds laps
+    assert ses.laps.iloc[0]["Team"] == "None"  # the cast this guards against
+    assert extract_quali_character(ses)["AAA"][0] is None
+    assert extract_deployment(ses)["AAA"]["constructor"] is None
+    assert extract_accel_samples(ses) == {}  # no team to pool its samples under

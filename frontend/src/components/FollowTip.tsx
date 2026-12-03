@@ -74,8 +74,15 @@ export function FollowTip({
     return () => cancelAnimationFrame(raf)
   }, [live, reduce, pointer, container, canHover])
 
-  if (!live || !tip || typeof window === 'undefined') return null
-  return createPortal(
+  // Always mounted, so a screen reader announces the readout when a keyboard focus opens it (a live region that mounts
+  // already holding its text is often not read out).
+  const spoken = (
+    <span className="sr-only" aria-live="polite">
+      {live && tip && at?.kb ? [tip.title, ...tip.lines].join('. ') : ''}
+    </span>
+  )
+  if (!live || !tip || typeof window === 'undefined') return spoken
+  return <>{spoken}{createPortal(
     <div
       ref={ref}
       role="tooltip"
@@ -90,5 +97,5 @@ export function FollowTip({
       ))}
     </div>,
     document.body,
-  )
+  )}</>
 }

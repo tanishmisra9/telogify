@@ -1,5 +1,5 @@
 import { Analytics } from '@vercel/analytics/react'
-import { LazyMotion, domAnimation } from 'framer-motion'
+import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
 import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { Footer } from '@/components/Footer'
@@ -49,13 +49,23 @@ function RouteChunkGate() {
 // (~4.6kb vs ~34kb for full `motion`); we use no layout/drag animations.
 export default function App() {
   return (
+    // reducedMotion="user": framer's JS springs ignore the CSS reduced-motion kill switch (SectionNav's 650ms spring ran
+    // anyway); this drops transform and layout motion app-wide when the visitor asks for less.
+    <MotionConfig reducedMotion="user">
     <LazyMotion features={domAnimation}>
       <BrowserRouter>
         <ScrollToTop />
         {/* Min-height flex column so short pages still push the footer to the viewport bottom. */}
         <div className="flex min-h-dvh flex-col">
+          {/* Skip link: the nav and, on the weekend page, the section rail come before the content. */}
+          <a
+            href="#content"
+            className="sr-only z-[60] rounded-panel border-[1.5px] border-ink bg-surface px-4 py-2 text-ink focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+          >
+            Skip to content
+          </a>
           <Nav />
-          <div className="flex-1">
+          <div id="content" tabIndex={-1} className="flex-1 outline-none">
             <Suspense fallback={<RouteChunkGate />}>
               <Routes>
                 <Route path="/" element={<Landing />} />
@@ -83,5 +93,6 @@ export default function App() {
         <Analytics />
       </BrowserRouter>
     </LazyMotion>
+    </MotionConfig>
   )
 }

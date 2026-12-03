@@ -47,6 +47,7 @@ export function RankingTable({
   nameHeader = 'Team',
   formHint = formMoveSentence,
   scaleMax,
+  dense = false,
 }: {
   rows: RankingRow[]
   fmtGap: (d: number) => string
@@ -58,6 +59,8 @@ export function RankingTable({
   formHint?: (places: number | null) => string | null
   // Ends the bar scale early: a row whose gap exceeds it gets a full bar marked //.
   scaleMax?: number
+  // Tight rows, for the season report.
+  dense?: boolean
 }) {
   const reduce = useReducedMotion()
   const values = rows.map((r) => r.gap)
@@ -139,7 +142,7 @@ export function RankingTable({
           const isLeaderRow = fraction === 0
           const track = (
             <span
-              className="relative h-[1.375rem] flex-1 border-l-[1.5px] border-ink/25"
+              className={`relative flex-1 border-l-[1.5px] border-ink/25 ${dense ? 'h-3.5' : 'h-[1.375rem]'}`}
               style={isLeaderRow ? { borderLeftWidth: '2px', borderLeftColor: resolveTeamColor(r.colorTeam) } : undefined}
             >
               {fraction != null && (
@@ -164,7 +167,7 @@ export function RankingTable({
           )
 
           return (
-            <li key={r.key} className={`flex items-center gap-2 py-3 sm:gap-3 ${i > 0 ? 'border-t border-border' : ''}`}>
+            <li key={r.key} className={`flex items-center gap-2 sm:gap-3 ${dense ? 'py-0.5' : 'py-3'} ${i > 0 ? 'border-t border-border' : ''}`}>
               <span className={`num ${RANK_W} shrink-0 text-sm text-muted`}>{r.rank ?? '–'}</span>
               <span className={`${TEAM_W} shrink-0`}>{name}</span>
               {track}
@@ -173,8 +176,11 @@ export function RankingTable({
                 <span>{figure}</span>
                 {arrowEl && hint ? (
                   <Tooltip label={hint} align="end" wrap>
+                    {/* The glyph is hidden from screen readers ("▲1" read as "black up-pointing triangle", "–" as
+                        "en dash"); they get the tooltip's sentence instead. */}
                     <span tabIndex={0} className="cursor-default">
-                      {arrowEl}
+                      <span aria-hidden>{arrowEl}</span>
+                      <span className="sr-only">{hint}</span>
                     </span>
                   </Tooltip>
                 ) : (

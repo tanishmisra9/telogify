@@ -5,6 +5,8 @@ import { ScrollFadeEdge } from '@/components/ScrollFadeEdge'
 import { clipCeiling } from '@/lib/barAxis'
 import { resolveTeamColor, teamColorWithAlpha } from '@/lib/teamColors'
 import { useScrollFade } from '@/lib/useScrollFade'
+import { SrTable } from '@/components/SrTable'
+import { driverName } from '@/lib/drivers'
 
 export interface BarChartRow {
   id: string
@@ -46,8 +48,11 @@ export function BarChart({
   formatValue = (v) => v.toFixed(3),
   domainMin = 0,
   clippedLabel,
+  label,
 }: {
   rows: BarChartRow[]
+  /** The chart's accessible name: what it shows (three charts once all read "Bar chart"). */
+  label: string
   formatValue?: (v: number, row: BarChartRow) => string
   domainMin?: number
   /** Opts into the outlier clip (rows must be gaps, 0 = best): a far-out bar is cut at the top, marked `//` and
@@ -148,7 +153,7 @@ export function BarChart({
       </svg>
       <div className="relative min-w-0 flex-1">
       <div ref={containerRef} className="overflow-x-auto overscroll-x-contain">
-      <svg ref={svgRef} width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} className="max-w-none" role="img" aria-label="Bar chart">
+      <svg ref={svgRef} width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} className="max-w-none" role="img" aria-label={label}>
         <g transform={`translate(0,${MARGIN.top})`}>
           {yTicks.map((t) => (
             <line key={t} x1={0} x2={innerW} y1={y(t)} y2={y(t)} stroke="var(--color-border)" strokeDasharray="4 4" />
@@ -298,6 +303,11 @@ export function BarChart({
       </div>
       <ScrollFadeEdge visible={canScrollRight} />
       </div>
+      <SrTable
+        caption={label}
+        head={['Driver', 'Value']}
+        rows={rows.map((r) => [driverName(r.label), formatValue(r.displayValue ?? r.value, r)])}
+      />
     </div>
   )
 }

@@ -52,7 +52,7 @@ export function CountdownPanel({
   return (
     <div className={`glass rounded-panel ${compact ? 'p-6' : 'p-8 sm:p-12'}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-        <p className="kicker text-sm! text-accent">{kicker}</p>
+        <p className="kicker text-sm! text-accent-text">{kicker}</p>
         {/* Same kicker voice as the line above (mono, uppercase, tracked), just muted instead
             of accent-red, so the two lines read as one typographic family, not two. */}
         {subtitle && <p className="kicker text-sm! text-muted">{subtitle}</p>}
@@ -74,7 +74,7 @@ export function CountdownPanel({
           {href ? (
             <Link
               to={href}
-              className="-mx-2 -my-1 inline-block rounded-[--radius-panel] px-2 py-1 text-ink transition-colors [-webkit-tap-highlight-color:transparent] hover:bg-accent/10 hover:text-accent [@media(hover:hover)]:active:bg-accent/20"
+              className="-mx-2 -my-1 inline-block rounded-panel px-2 py-1 text-ink transition-colors [-webkit-tap-highlight-color:transparent] hover:bg-accent/10 hover:text-accent-text [@media(hover:hover)]:active:bg-accent/20"
             >
               {title}
             </Link>

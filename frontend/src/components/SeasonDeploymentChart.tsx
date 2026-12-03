@@ -4,6 +4,7 @@ import { ChartTabs } from '@/components/ChartTabs'
 import { ExportButton } from '@/components/ExportButton'
 import { DesktopOnlyNote } from '@/components/DesktopOnlyNote'
 import { PointPopup } from '@/components/PointPopup'
+import { SrTable } from '@/components/SrTable'
 import { TeamSelectLegend } from '@/components/TeamSelectLegend'
 import { resolveTeamColor, teamColorWithAlpha } from '@/lib/teamColors'
 import { BIN_WIDTH_KMH, binBySpeed } from '@/lib/seasonAccel'
@@ -113,7 +114,8 @@ export function SeasonDeploymentChart({
     .filter((t) => t.bins.length >= 2)
   const visibleTrends = isFiltering ? trends.filter((t) => selected.has(colorKeyFor(t.row))) : trends
 
-  const hoveredBin = hovered ? trends.find((t) => t.row === hovered.key)?.bins[hovered.round] : undefined
+  // Keyed by the band's speed, not its index, so Up/Down in the keyboard walk lands on the same band of another line.
+  const hoveredBin = hovered ? trends.find((t) => t.row === hovered.key)?.bins.find((b) => b.speedMid === hovered.round) : undefined
   const tip =
     hovered && hoveredBin
       ? {
@@ -125,6 +127,8 @@ export function SeasonDeploymentChart({
           ],
         }
       : null
+
+  const bands = Array.from(new Set(trends.flatMap((t) => t.bins.map((b) => b.speedMid)))).sort((a, b) => a - b)
 
   const yTicks = Array.from({ length: 5 }, (_, i) => yMin + ((yMax - yMin) * i) / 4)
   const xTicks = Array.from({ length: 6 }, (_, i) => Math.round(xMin + ((xMax - xMin) * i) / 5))
@@ -223,7 +227,7 @@ export function SeasonDeploymentChart({
             {visibleTrends.map(({ row, bins }) => {
               const color = resolveTeamColor(colorKeyFor(row))
               return bins.map((b, bi) => (
-                <g key={`${view}-${row}-${bi}`} {...pointHandlers(row, bi)}>
+                <g key={`${view}-${row}-${bi}`} {...pointHandlers(row, b.speedMid)}>
                   <circle cx={x(b.speedMid)} cy={y(b.medianAccel)} r={10} fill="transparent" />
                   <circle cx={x(b.speedMid)} cy={y(b.medianAccel)} r={3.5} fill={color} />
                 </g>
@@ -232,6 +236,14 @@ export function SeasonDeploymentChart({
           </g>
         </svg>
         <PointPopup hovered={hovered} tip={tip} />
+        <SrTable
+          caption="Deployment curve: median acceleration in m/s² by speed band"
+          head={['Speed (km/h)', ...trends.map((t) => t.row)]}
+          rows={bands.map((band) => [
+            `${band - BIN_WIDTH_KMH / 2} to ${band + BIN_WIDTH_KMH / 2}`,
+            ...trends.map((t) => t.bins.find((b) => b.speedMid === band)?.medianAccel.toFixed(2) ?? 'no data'),
+          ])}
+        />
 
         <div className="mt-6 border-t border-border pt-5">
           <TeamSelectLegend
@@ -251,7 +263,7 @@ export function SeasonDeploymentChart({
           />
         </div>
 
-        <p data-export="omit" className="mt-4 text-sm text-muted">
+        <p data-export="omit" className="mt-4 max-w-[60ch] text-sm text-muted">
           The faint points are full-throttle, no-braking samples from up to five of each driver&apos;s
           fastest race laps per weekend, pooled across the season; cornering samples (lateral acceleration
           of 2 m/s² or more) are excluded, so only straight-line deployment and harvesting show. Click a

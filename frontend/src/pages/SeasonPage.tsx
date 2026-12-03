@@ -1,4 +1,5 @@
 import { Link, Navigate, useParams } from 'react-router-dom'
+import { Tooltip } from '@/components/Tooltip'
 import { BackHomeButton } from '@/components/BackHomeButton'
 import { BackToTopButton } from '@/components/BackToTopButton'
 import { BlurFade } from '@/components/BlurFade'
@@ -110,7 +111,7 @@ function SeasonView({ year }: { year: number }) {
                   to={`/trends/${y}`}
                   aria-current={y === year ? 'page' : undefined}
                   className={`inline-flex min-h-11 items-center px-2 font-sans text-lg tabular-nums transition-colors ${
-                    y === year ? 'text-ink underline decoration-accent decoration-2 underline-offset-[6px]' : 'text-muted hover:text-accent'
+                    y === year ? 'text-ink underline decoration-accent decoration-2 underline-offset-[6px]' : 'text-muted hover:text-accent-text'
                   }`}
                 >
                   {y}
@@ -123,23 +124,22 @@ function SeasonView({ year }: { year: number }) {
         </div>
         <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-8">
           <p className="max-w-3xl text-lg leading-relaxed text-muted">{seasonStatusLine(wrap.data?.progress)}</p>
-          {wrap.data && (
-            <div data-export="omit" className="flex shrink-0 flex-wrap gap-x-6 gap-y-1">
-              <a
-                href={apiUrl(`/season/${year}/export.csv`)}
-                download
-                className="kicker inline-flex min-h-11 items-center text-ink underline-offset-4 transition-colors hover:text-accent hover:underline"
-              >
-                Download data (CSV)
-              </a>
-              <Link
-                to={`/trends/${year}/report`}
-                className="kicker inline-flex min-h-11 items-center text-ink underline-offset-4 transition-colors hover:text-accent hover:underline"
-              >
+          {/* Two distinct choices (as two kicker links side by side they read as one label); what each gives is in its
+              tooltip. Not gated on a request: they only need the year, and waiting made them pop in late. */}
+          <div data-export="omit" className="flex shrink-0 flex-col gap-3 sm:flex-row">
+            <Tooltip label="A page to read or save as PDF">
+              <Link to={`/trends/${year}/report`} className={OPTION}>
+                <OptionIcon d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7" />
                 Season report
               </Link>
-            </div>
-          )}
+            </Tooltip>
+            <Tooltip label="Every figure per round, as CSV">
+              <a href={apiUrl(`/season/${year}/export.csv`)} download className={OPTION}>
+                <OptionIcon d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 20h14" />
+                Download data
+              </a>
+            </Tooltip>
+          </div>
         </div>
       </BlurFade>
 
@@ -283,25 +283,27 @@ function SeasonView({ year }: { year: number }) {
                               item={item}
                               collapsible
                               defaultOpen={!isMobile}
-                              // Two-tone: the manufacturer name carries the full team color, same
-                              // as the rank number (can't be a uniform accent-red once panels are
-                              // team-tinted); the customer-team list stays neutral rather than
+                              // The team colour is the tint and the rule beside the name; the customer-team list stays neutral rather than
                               // picking one of several team colors. block sm:inline on the customer
                               // span: forces its own line on mobile (crammed onto one line with a
                               // longer manufacturer name otherwise), stays inline at sm+ as before.
                               // Comma-separated, no bullets -- the color/weight contrast between
                               // the bold manufacturer name and this muted list is separator enough.
                               kicker={
-                                <span className="font-semibold" style={{ color: teamColor }}>{item.pu} power</span>
+                                // Ink text with the team colour as a rule beside it: team colours as TEXT failed
+                                // contrast (Mercedes teal 1.55:1 on cream).
+                                <span className="inline-flex items-center gap-2 font-semibold text-ink">
+                                  <span aria-hidden className="h-3.5 w-1" style={{ backgroundColor: teamColor }} />
+                                  {item.pu} power
+                                </span>
                               }
                               contextLabel={`${year} season deployment`}
                               // Stronger than the 0.09 row-wash precedent (Ranking table, legends):
                               // those are dense stacks of many small rows where a strong tint would
                               // overwhelm; these are five spacious hero panels where the team color
-                              // is the whole point, so it can carry more of the surface. The big
-                              // rank number in full-strength team color is the second, bolder signal.
+                              // is the whole point, so it can carry more of the surface. The rank number
+                              // stays the standard red: in team colour it failed contrast (Mercedes 1.5:1).
                               tintColor={teamColorWithAlpha(item.works_team, 0.09)}
-                              accentColor={teamColor}
                             />
                           </BlurFade>
                           )
@@ -370,6 +372,17 @@ function SeasonRedirect() {
       {weekends.error && <p className="mt-8 text-muted">API offline.</p>}
       {weekends.data && years.length === 0 && <p className="mt-8 text-muted">No seasons ingested yet.</p>}
     </main>
+  )
+}
+
+const OPTION =
+  'lift flex min-h-11 w-full items-center gap-2.5 rounded-panel border-[1.5px] border-ink bg-surface px-4 text-sm font-medium text-ink transition-colors hover:text-accent-text'
+
+function OptionIcon({ d }: { d: string }) {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-ink" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="square">
+      <path d={d} />
+    </svg>
   )
 }
 

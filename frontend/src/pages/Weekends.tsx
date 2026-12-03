@@ -8,7 +8,7 @@ import { ScrollReveal } from '@/components/ScrollReveal'
 import { Skeleton } from '@/components/Skeleton'
 import { Tooltip } from '@/components/Tooltip'
 import { useApi, type SeasonWeekendRow, type WeekendSummary } from '@/lib/api'
-import { defaultOpenYear, pendingLabel, shortRaceDate } from '@/lib/seasonStatus'
+import { defaultOpenYear, pendingLabel, pendingLine } from '@/lib/seasonStatus'
 
 // Only the first screenful cascades on load; rows reached by scrolling fade in one at a time as
 // they enter the viewport, so the scroll itself is the stagger and no per-row delay is needed.
@@ -146,7 +146,7 @@ export function Weekends() {
                           <svg
                             aria-hidden
                             viewBox="0 0 24 24"
-                            className={`h-6 w-6 shrink-0 text-accent transition-transform duration-200 ease-out ${open ? 'rotate-90' : ''}`}
+                            className={`h-6 w-6 shrink-0 text-accent-text transition-transform duration-200 ease-out ${open ? 'rotate-90' : ''}`}
                             fill="none"
                             stroke="currentColor"
                             strokeWidth="2.25"
@@ -180,7 +180,7 @@ export function Weekends() {
                               >
                                 {/* A round that hasn't run reads as a calendar entry: muted, with its date and an
                                     "Upcoming" (or, once its date has passed, "Not analysed yet") label in text, not colour alone. It still links to its countdown page. */}
-                                <span className={`num w-14 text-2xl font-bold ${w.ingested ? 'text-accent' : 'text-muted'}`}>
+                                <span className={`num w-14 text-2xl font-bold ${w.ingested ? 'text-accent-text' : 'text-muted'}`}>
                                   {String(w.round).padStart(2, '0')}
                                 </span>
                                 <span className="flex-1">
@@ -193,17 +193,11 @@ export function Weekends() {
                                   </span>
                                   {/* Phones: under the name, so the label doesn't squeeze it onto three lines. */}
                                   {!w.ingested && (
-                                    <span className="kicker mt-1.5 block text-muted sm:hidden">
-                                      {pendingLabel(w.date_utc)}
-                                      {w.date_utc && <span className="normal-case"> · {shortRaceDate(w.date_utc)}</span>}
-                                    </span>
+                                    <span className="mt-1 block text-sm text-muted sm:hidden">{pendingLine(w.date_utc)}</span>
                                   )}
                                 </span>
                                 {!w.ingested && (
-                                  <span className="kicker hidden shrink-0 text-right text-muted sm:block">
-                                    {pendingLabel(w.date_utc)}
-                                    {w.date_utc && <span className="mt-1 block normal-case">{shortRaceDate(w.date_utc)}</span>}
-                                  </span>
+                                  <span className="hidden shrink-0 text-base text-muted sm:block">{pendingLine(w.date_utc)}</span>
                                 )}
                               </Link>
                             </li>

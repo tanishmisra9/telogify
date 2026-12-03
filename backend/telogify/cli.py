@@ -627,6 +627,29 @@ def refresh_top_speeds_cmd(
     console.print(f"[green]{len(rows)} laps {verb}.[/green]")
 
 
+@app.command("refresh-quali-traces")
+def refresh_quali_traces_cmd(
+    year: int,
+    round: int,
+    dry_run: bool = typer.Option(False, "--dry-run", help="Print each session's top laps; write nothing."),
+) -> None:
+    """Rebuild a round's "fight to pole" traces from each driver's final-segment lap (no LLM, no other tables).
+
+    For a round ingested before traces used the final segment (2026 R20 Sao Paulo showed Q2 laps against
+    a wet Q3 pole)."""
+    from telogify.pipeline import run_refresh_quali_traces
+
+    out = run_refresh_quali_traces(year, round, dry_run=dry_run)
+    if not out:
+        console.print(f"[yellow]No usable qualifying traces for {year} round {round} (empty read, or no segment split); nothing written.[/yellow]")
+        return
+    for code, traces in out.items():
+        top = sorted(traces.items(), key=lambda kv: kv[1]["lap_time_s"])[:3]
+        laps = ", ".join(f"{d} {v['lap_time_s']:.3f}{' (pole)' if v['is_pole'] else ''}" for d, v in top)
+        verb = "would be written" if dry_run else "written"
+        console.print(f"[green]{code}: {len(traces)} drivers {verb}.[/green] Quickest: {laps}")
+
+
 @app.command("refresh-results")
 def refresh_results_cmd(
     year: int,

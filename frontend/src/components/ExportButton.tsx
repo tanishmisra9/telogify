@@ -160,14 +160,16 @@ function ExportMenu({ anchor, name, onClose, onDownload }: {
           tabs={[{ value: 'card', label: 'Card' }, { value: '16x9', label: '16:9' }]}
         />
       </div>
-      <button
-        ref={downloadRef}
-        type="button"
-        onClick={() => onDownload(prefs)}
-        className="mt-1 inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-ink px-5 font-display text-base font-medium tracking-tight transition-colors hover:border-accent hover:text-accent active:bg-accent/10"
-      >
-        Download
-      </button>
+      <Tooltip className="relative flex flex-col" label="Saves the image to your device with these settings">
+        <button
+          ref={downloadRef}
+          type="button"
+          onClick={() => onDownload(prefs)}
+          className="mt-1 inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-ink px-5 font-display text-base font-medium tracking-tight transition-colors hover:border-accent hover:text-accent-text active:bg-accent/10"
+        >
+          Download
+        </button>
+      </Tooltip>
     </div>,
     document.body,
   )
@@ -247,7 +249,7 @@ export function ExportButton({ name, view, note, drawTitle }: ExportProps) {
           aria-expanded={menuOpen}
           aria-label={state === 'idle' ? `Download ${name} as an image` : LABEL[state]}
           // Same 40px circular target as the insight copy button (-m-3 + p-3 keeps the glyph where it sits).
-          className={`-m-3 flex cursor-pointer items-center justify-center rounded-full p-3 transition-colors hover:bg-accent/10 hover:text-accent active:bg-accent/20 disabled:cursor-wait ${state === 'error' ? 'text-accent' : 'text-muted'}`}
+          className={`-m-3 flex cursor-pointer items-center justify-center rounded-full p-3 transition-colors hover:bg-accent/10 hover:text-accent-text active:bg-accent/20 disabled:cursor-wait ${state === 'error' ? 'text-accent-text' : 'text-muted'}`}
         >
           <Icon state={state} />
         </button>

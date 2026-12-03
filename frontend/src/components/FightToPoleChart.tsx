@@ -3,6 +3,7 @@ import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import { ChartTabs } from '@/components/ChartTabs'
 import { CardHeader } from '@/components/ExportButton'
 import { CornerDataNote } from '@/components/CornerDataNote'
+import { SrTable } from '@/components/SrTable'
 import { TeamRule } from '@/components/TeamMark'
 import { driverName } from '@/lib/drivers'
 import {
@@ -193,6 +194,14 @@ function Chevron({ open }: { open: boolean }) {
       <path d="m6 9 6 6 6-6" />
     </svg>
   )
+}
+
+// Where the screen-reader table samples the traces: the grid point nearest each turn, or eight even steps without turns.
+function tableAt(data: QualiTraceData): [string, number][] {
+  const nearest = (m: number) => data.grid_m.reduce((best, g, i) => (Math.abs(g - m) < Math.abs(data.grid_m[best] - m) ? i : best), 0)
+  if (data.corners.length > 0) return data.corners.map((c) => [`${c.number}${c.letter ?? ''}`, nearest(c.distance_m)])
+  const end = data.grid_m[data.grid_m.length - 1]
+  return Array.from({ length: 8 }, (_, k) => [`${Math.round((end * k) / 7)} m`, nearest((end * k) / 7)])
 }
 
 export function FightToPoleChart({ data, sprint = false }: { data: QualiTraceData; sprint?: boolean }) {
@@ -548,9 +557,17 @@ export function FightToPoleChart({ data, sprint = false }: { data: QualiTraceDat
 
       {data.corners.length === 0 && <CornerDataNote />}
 
-      <p data-export="omit" className="mt-4 text-sm text-muted">
-        Telemetry from each driver's fastest {sprint ? 'sprint qualifying' : 'qualifying'} lap,
-        aligned by position on track; dotted lines mark turn numbers. Delta is the running time
+      {shown.length > 0 && (
+        <SrTable
+          caption={`${title}: speed in ${unitLabel} ${data.corners.length > 0 ? 'at each turn' : 'along the lap'}`}
+          head={[data.corners.length > 0 ? 'Turn' : 'Distance', ...shown.map((d) => driverName(d.driver))]}
+          rows={tableAt(data).map(([name, i]) => [name, ...shown.map((d) => toDisplay(d.speed_kmh[i]).toFixed(0))])}
+        />
+      )}
+
+      <p data-export="omit" className="mt-4 max-w-[60ch] text-sm text-muted">
+        Telemetry from each driver's fastest lap in the last {sprint ? 'sprint qualifying' : 'qualifying'} segment
+        they set a valid lap in (for the top ten, normally the final shootout), aligned by position on track; dotted lines mark turn numbers. Delta is the running time
         gap to {refLap}:
         below the line means ahead at that point, above means behind, and where it ends is the
         final gap. Throttle is how much of full power the driver is asking for: 100% is flat

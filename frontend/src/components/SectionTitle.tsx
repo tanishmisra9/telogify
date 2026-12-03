@@ -43,13 +43,15 @@ export function CollapsibleSection({
             onClick={() => setOpen((o) => !o)}
             aria-expanded={open}
             aria-controls={id}
-            className="group flex w-full cursor-pointer items-center justify-between gap-4 text-left"
+            // The heading's line box is 38px on a phone; the ::before extends the hit area to 44px without
+            // moving anything (the placeholders are sized against this footprint).
+            className="group relative flex w-full cursor-pointer items-center justify-between gap-4 text-left before:absolute before:inset-x-0 before:-inset-y-[3px] before:content-['']"
           >
             <span>{title}</span>
             <svg
               aria-hidden
               viewBox="0 0 24 24"
-              className={`h-7 w-7 shrink-0 text-accent transition-transform duration-200 ease-out motion-reduce:transition-none sm:h-10 sm:w-10 ${open ? 'rotate-90' : ''}`}
+              className={`h-7 w-7 shrink-0 text-accent-text transition-transform duration-200 ease-out motion-reduce:transition-none sm:h-10 sm:w-10 ${open ? 'rotate-90' : ''}`}
               fill="none"
               stroke="currentColor"
               strokeWidth="2.25"
