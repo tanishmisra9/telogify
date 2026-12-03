@@ -230,21 +230,22 @@ def latest_insight(db: Session = Depends(get_session)):
 
 _schedule_cache: dict[int, tuple[float, tuple[Event, ...]]] = {}
 _EMPTY_SCHEDULE_TTL_S = 600
+_SCHEDULE_TTL_S = 6 * 3600  # a cancelled or added round shows up within hours, not at the next restart
 
 
 def _schedule_events(year: int) -> tuple[Event, ...]:
     """Cached wrapper around fetch_season_schedule, for the landing countdown, the weekend
     detail/sessions "not ingested yet" fallback, and the season weekends list. A non-empty result
-    is cached for good, an empty one for `_EMPTY_SCHEDULE_TTL_S` only: a transient fetch failure
+    is cached for `_SCHEDULE_TTL_S` (a failed refresh keeps it), an empty one for `_EMPTY_SCHEDULE_TTL_S` only: a transient fetch failure
     (network blip, FastF1 hiccup) must self-heal within minutes rather than hiding a season's
     future rounds for the rest of the process's life (an `lru_cache` would keep serving the empty
     `()`). Not caching it at all cost 1-2 s on every off-season home-page load, while next year's
     calendar is unpublished."""
     now = time.monotonic()
     cached = _schedule_cache.get(year)
-    if cached and (cached[1] or now - cached[0] < _EMPTY_SCHEDULE_TTL_S):
+    if cached and now - cached[0] < (_SCHEDULE_TTL_S if cached[1] else _EMPTY_SCHEDULE_TTL_S):
         return cached[1]
-    events = fetch_season_schedule(year)
+    events = fetch_season_schedule(year) or (cached[1] if cached else ())  # a failed refresh keeps the last good schedule
     _schedule_cache[year] = (now, events)
     return events
 

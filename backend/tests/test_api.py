@@ -1412,3 +1412,24 @@ def test_season_export_csv(client):
     assert 'filename="telogify-2025-season.csv"' in resp.headers["content-disposition"]
     rows = list(_csv.DictReader(_io.StringIO(resp.text)))
     assert list(rows[0]) == COLUMNS if rows else resp.text.strip() == ",".join(COLUMNS)
+
+
+def test_schedule_events_refreshes_a_good_schedule_and_keeps_it_through_a_failed_refresh(monkeypatch):
+    from datetime import datetime
+
+    from telogify.analysis.schedule import Event
+    from telogify.api import routes
+
+    routes._schedule_events.cache_clear()
+    clock = {"t": 0.0}
+    monkeypatch.setattr(routes.time, "monotonic", lambda: clock["t"])
+    v1 = (Event(round=1, name="A", date=datetime(2030, 3, 1)), Event(round=2, name="B", date=datetime(2030, 4, 1)))
+    v2 = v1[:1]  # round 2 cancelled after the first fetch
+    replies = iter([v1, (), v2])
+    monkeypatch.setattr(routes, "fetch_season_schedule", lambda year: next(replies))
+    assert routes._schedule_events(2030) == v1
+    clock["t"] += routes._SCHEDULE_TTL_S
+    assert routes._schedule_events(2030) == v1  # the refresh failed: the last good schedule stays
+    clock["t"] += routes._SCHEDULE_TTL_S
+    assert routes._schedule_events(2030) == v2  # the cancellation is picked up, no restart needed
+    routes._schedule_events.cache_clear()

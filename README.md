@@ -138,7 +138,7 @@ runs `alembic upgrade head` then `uvicorn` on deploy. Set `LLM_PROVIDER` and the
 auto-detected, output `dist`). `frontend/vercel.json` rewrites all routes to `index.html`
 for client-side routing. Set `VITE_API_URL` to the Railway backend URL.
 
-No CI yet.
+CI (`.github/workflows/ci.yml`) runs the backend tests, the frontend tests and build, and the version check.
 
 ## Versioning
 
@@ -153,7 +153,7 @@ No CI yet.
   over `main`; add to that entry instead of bumping on every push.
 - `cd frontend && npm version <x.y.z> --no-git-tag-version` (updates the lockfile too), then the
   `pyproject.toml` line and the changelog.
-- Check: `node scripts/check-version.mjs [base]` from the repo root (base defaults to `origin/main`). CI's
+- Check: `node scripts/check-version.mjs [base]` from the repo root (Node 22.18+, which runs the `.ts` changelog directly) (base defaults to `origin/main`). CI's
   `version` job runs it on every push and PR.
 
 ## Contributing
