@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useTitle } from '@/lib/useTitle'
 import { LoadFailed } from '@/components/LoadFailed'
 import { Link, useParams } from 'react-router-dom'
 import { Tooltip } from '@/components/Tooltip'
@@ -43,6 +44,7 @@ function Section({ title, whole, children }: { title: string; whole?: boolean; c
 // every race's podium. Every number comes from the same endpoints as Trends and the weekend pages.
 export function SeasonReportPage() {
   const year = Number(useParams().year)
+  useTitle(`${year} season report`)
   useReportSurface()
   const wrap = useApi<SeasonWrap>(`/season/${year}/wrap`)
   const season = useApi<SeasonSnapshot>(`/season/${year}`)

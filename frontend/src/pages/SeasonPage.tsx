@@ -1,4 +1,7 @@
 import { Link, Navigate, useParams } from 'react-router-dom'
+import { JumpLinks } from '@/components/JumpLinks'
+import { SubscribeCta } from '@/components/SubscribeCta'
+import { useTitle } from '@/lib/useTitle'
 import { LoadFailed } from '@/components/LoadFailed'
 import { Tooltip } from '@/components/Tooltip'
 import { BackHomeButton } from '@/components/BackHomeButton'
@@ -47,7 +50,10 @@ function deploymentPanels(deployment: SeasonDeployment): SeasonDeploymentInsight
   }))
 }
 
+const JUMP_LABEL: Record<string, string> = { ranking: 'Pace', 'race-starts': 'Race starts', deployment: 'Deployment' }
+
 function SeasonView({ year }: { year: number }) {
+  useTitle(`${year} trends`)
   const isMobile = useIsMobile()
   const season = useApi<SeasonSnapshot>(`/season/${year}`)
   const deployment = useApi<SeasonDeployment>(`/season/${year}/deployment`)
@@ -142,6 +148,8 @@ function SeasonView({ year }: { year: number }) {
           </div>
         </div>
       </BlurFade>
+
+      <JumpLinks sections={navSections.map((s) => ({ id: s.id, label: JUMP_LABEL[s.id] ?? s.label }))} />
 
       <section id="ranking" className="mt-16 scroll-mt-24">
         <CollapsibleSection title="Pace ranking" delay={0.08}>
@@ -332,6 +340,8 @@ function SeasonView({ year }: { year: number }) {
           )}
         </>
       )}
+
+      <SubscribeCta className="mt-16" />
 
       <BackToTopButton />
     </main>

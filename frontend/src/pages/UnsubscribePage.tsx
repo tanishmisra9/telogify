@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTitle } from '@/lib/useTitle'
 import { useSearchParams } from 'react-router-dom'
 import { LoadingSwap } from '@/components/LoadingSwap'
 import {
@@ -19,6 +20,7 @@ type Result =
   | 'error'
 
 export function UnsubscribePage() {
+  useTitle('Unsubscribe')
   const [params] = useSearchParams()
   const token = params.get('t') ?? ''
   const [result, setResult] = useState<Result>('working')
@@ -60,10 +62,10 @@ export function UnsubscribePage() {
         heading="You have left the grid."
         actions={
           <>
-            <StatusButton onClick={rejoin} disabled={rejoining}>
+            <StatusButton onClick={rejoin} disabled={rejoining} hint="Turn the emails back on">
               {rejoining ? 'Rejoining...' : 'Rejoin the grid'}
             </StatusButton>
-            <StatusLink to="/">Go home</StatusLink>
+            <StatusLink to="/" hint="Back to the home page">Go home</StatusLink>
           </>
         }
       >
@@ -78,10 +80,10 @@ export function UnsubscribePage() {
         heading="Welcome back."
         actions={
           <>
-            <StatusLink to={latestWeekendPath} variant="primary">
+            <StatusLink to={latestWeekendPath} variant="primary" hint="Read the newest race insights">
               See the latest weekend
             </StatusLink>
-            <StatusLink to="/">Go home</StatusLink>
+            <StatusLink to="/" hint="Back to the home page">Go home</StatusLink>
           </>
         }
       >
@@ -90,7 +92,15 @@ export function UnsubscribePage() {
     )
   } else if (result === 'error') {
     content = (
-      <StatusContent marker="Error" heading="Something went wrong." actions={<StatusLink to="/">Go home</StatusLink>}>
+      <StatusContent marker="Error" heading="Something went wrong." actions={
+          <>
+            <StatusButton onClick={() => window.location.reload()} hint="Reload and try this link again">
+              Try again
+            </StatusButton>
+            <StatusLink to="/" hint="Back to the home page">Go home</StatusLink>
+          </>
+        }
+      >
         We could not update your subscription just now. Try the link again in a moment.
       </StatusContent>
     )
@@ -104,7 +114,7 @@ export function UnsubscribePage() {
       <StatusContent
         marker="Invalid link"
         heading="That link does not check out."
-        actions={<StatusLink to="/">Go home</StatusLink>}
+        actions={<StatusLink to="/" hint="Back to the home page">Go home</StatusLink>}
       >
         This unsubscribe link is not valid. Use the Unsubscribe link at the bottom of any recent
         Telogify email and it will work.
@@ -113,7 +123,7 @@ export function UnsubscribePage() {
       <StatusContent
         marker="Missing code"
         heading="This link is missing its code."
-        actions={<StatusLink to="/">Go home</StatusLink>}
+        actions={<StatusLink to="/" hint="Back to the home page">Go home</StatusLink>}
       >
         Use the Unsubscribe link at the bottom of any recent Telogify email and it will work.
       </StatusContent>

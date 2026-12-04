@@ -8,9 +8,9 @@ import { spring } from '@/lib/motion'
 
 const LINKS = [
   { to: '/weekends', label: 'Weekends', hint: 'Browse analysed race weekends' },
-  { to: '/trends', label: 'Trends', hint: 'Season-long constructor competitiveness' },
-  { to: '/how-it-works', label: 'How it works', hint: 'How a weekend becomes five verdicts' },
-  { to: '/subscribe', label: 'Subscribe', hint: 'Get the weekly email digest' },
+  { to: '/trends', label: 'Trends', hint: 'How teams compare across the season' },
+  { to: '/how-it-works', label: 'How it works', hint: 'How each insight is built and checked' },
+  { to: '/subscribe', label: 'Subscribe', hint: 'Get insights by email after each race weekend' },
 ]
 
 function MenuIcon() {
@@ -132,7 +132,7 @@ export function Nav() {
                     className={`kicker whitespace-nowrap border-b-2 px-3 py-2 transition-colors ${
                       active
                         ? 'border-accent font-semibold text-ink'
-                        : 'border-transparent text-muted hover:border-ink hover:text-ink'
+                        : `border-transparent hover:border-ink hover:text-ink ${l.to === '/subscribe' ? 'text-ink' : 'text-muted'}`
                     }`}
                   >
                     {l.label}

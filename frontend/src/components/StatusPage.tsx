@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Tooltip } from '@/components/Tooltip'
 import { Link } from 'react-router-dom'
 import { BlurFade } from '@/components/BlurFade'
 import { Skeleton } from '@/components/Skeleton'
@@ -92,37 +93,46 @@ const BUTTON_BASE =
 export function StatusLink({
   to,
   variant = 'secondary',
+  hint,
   children,
 }: {
+  // What pressing it does, for the tooltip.
+  hint: string
   to: string
   variant?: 'primary' | 'secondary'
   children: ReactNode
 }) {
   const tone = variant === 'primary' ? 'bg-accent text-accent-ink' : 'bg-surface text-ink'
   return (
-    <Link to={to} className={`${BUTTON_BASE} ${tone}`}>
-      {children}
-    </Link>
+    <Tooltip label={hint}>
+      <Link to={to} className={`${BUTTON_BASE} ${tone}`}>
+        {children}
+      </Link>
+    </Tooltip>
   )
 }
 
 export function StatusButton({
   onClick,
   disabled,
+  hint,
   children,
 }: {
+  hint: string
   onClick: () => void
   disabled?: boolean
   children: ReactNode
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className={`${BUTTON_BASE} bg-accent text-accent-ink disabled:opacity-60`}
-    >
-      {children}
-    </button>
+    <Tooltip label={hint}>
+      <button
+        type="button"
+        onClick={onClick}
+        disabled={disabled}
+        className={`${BUTTON_BASE} bg-accent text-accent-ink disabled:opacity-60`}
+      >
+        {children}
+      </button>
+    </Tooltip>
   )
 }

@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTitle } from '@/lib/useTitle'
 import { useSearchParams } from 'react-router-dom'
 import { LoadingSwap } from '@/components/LoadingSwap'
-import { CheckingPlaceholder, StatusContent, StatusLink, StatusShell } from '@/components/StatusPage'
+import { CheckingPlaceholder, StatusButton, StatusContent, StatusLink, StatusShell } from '@/components/StatusPage'
 import { apiPost, useLatestWeekendPath } from '@/lib/api'
 
 type Result = 'checking' | 'confirmed' | 'expired' | 'invalid' | 'error'
 
 export function VerifyPage() {
+  useTitle('Confirm your email')
   const [params] = useSearchParams()
   const token = params.get('t') ?? ''
   const [result, setResult] = useState<Result>('checking')
@@ -40,10 +42,10 @@ export function VerifyPage() {
         heading="You are on the grid."
         actions={
           <>
-            <StatusLink to={latestWeekendPath} variant="primary">
+            <StatusLink to={latestWeekendPath} variant="primary" hint="Read the newest race insights">
               See the latest weekend
             </StatusLink>
-            <StatusLink to="/">Go home</StatusLink>
+            <StatusLink to="/" hint="Back to the home page">Go home</StatusLink>
           </>
         }
       >
@@ -57,7 +59,7 @@ export function VerifyPage() {
         marker="Link expired"
         heading="That link timed out."
         actions={
-          <StatusLink to="/subscribe" variant="primary">
+          <StatusLink to="/subscribe" variant="primary" hint="Return to the signup form">
             Try again
           </StatusLink>
         }
@@ -72,9 +74,14 @@ export function VerifyPage() {
         marker="Error"
         heading="Something went wrong."
         actions={
-          <StatusLink to="/subscribe" variant="primary">
-            Back to signup
-          </StatusLink>
+          <>
+            <StatusButton onClick={() => window.location.reload()} hint="Reload and try this link again">
+              Try again
+            </StatusButton>
+            <StatusLink to="/subscribe" hint="Enter your email again">
+              Back to signup
+            </StatusLink>
+          </>
         }
       >
         We could not confirm your address just now. Try the link again in a moment.
@@ -88,7 +95,7 @@ export function VerifyPage() {
         marker="Invalid link"
         heading="That link does not check out."
         actions={
-          <StatusLink to="/subscribe" variant="primary">
+          <StatusLink to="/subscribe" variant="primary" hint="Enter your email again">
             Back to signup
           </StatusLink>
         }

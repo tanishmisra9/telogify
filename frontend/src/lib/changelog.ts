@@ -5,6 +5,18 @@ export type Release = { version: string; date: string; changes: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.11.0',
+    date: '2026-12-03',
+    changes: [
+      "The home page leads with the latest race: its button, then its top insight above the next-race countdown.",
+      "Weekend pages have jump links on phones and smaller screens, links to the previous and next round, Practice folded once the race is in, and the finishing order first under Race.",
+      "The Weekends list starts with the latest insights and shows each round's date.",
+      "Before a race weekend, one countdown for the next session instead of one per section.",
+      "A short signup prompt after the insights, on Trends and on How it works, and a clearer signup page with an example.",
+      "Each page has its own title, and shared links show a description and preview image.",
+    ],
+  },
+  {
     version: '1.10.2',
     date: '2026-12-03',
     changes: [

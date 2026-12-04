@@ -1,4 +1,8 @@
 import { useEffect, useState } from 'react'
+import { JumpLinks } from '@/components/JumpLinks'
+import { SubscribeCta } from '@/components/SubscribeCta'
+import { WeekendPager } from '@/components/WeekendPager'
+import { useTitle } from '@/lib/useTitle'
 import { AnimatePresence, m } from 'framer-motion'
 import { Link, useParams } from 'react-router-dom'
 import { BackToTopButton } from '@/components/BackToTopButton'
@@ -34,6 +38,7 @@ import { practiceViewLabel } from '@/lib/practice'
 import { availableViews } from '@/lib/raceResults'
 import {
   useApi,
+  useLatestWeekendPath,
   type DegradationData,
   type InsightItem,
   type PaceData,
@@ -279,7 +284,10 @@ function SessionGate({
   noData,
   children,
   delay,
+  nextUp,
 }: {
+  // The session the page counts down to.
+  nextUp: string | undefined
   sessionsLoaded: boolean
   loading: React.ReactNode
   target: SessionInfo | null
@@ -302,6 +310,7 @@ function SessionGate({
       // to be "unavailable"), that's the same situation as noData below -- the session ran, the
       // data just isn't in yet -- so reuse that copy instead of a dead countdown.
       if (target?.date_utc && new Date(target.date_utc).getTime() > Date.now()) {
+        if (target.session_type !== nextUp) return <Upcoming>{formatSessionDate(target.date_utc)}</Upcoming>
         return (
           <CountdownPanel
             kicker="Coming up"
@@ -383,6 +392,7 @@ function LapsIcon() {
 export function WeekendPage() {
   const { year, round } = useParams()
   const base = `/weekends/${year}/${round}`
+  const latestPath = useLatestWeekendPath()
 
   const weekend = useApi<WeekendSummary>(base)
   const insights = useApi<InsightItem[]>(`${base}/insights`)
@@ -424,6 +434,8 @@ export function WeekendPage() {
   const raceTopSpeeds = useApi<RaceTopSpeedData>(`${base}/race-top-speeds`)
   const results = useApi<ResultRow[]>(`${base}/results`)
 
+  useTitle(weekend.data ? `${weekend.data.event_name} ${year}` : undefined)
+
   // One readiness signal for the header + insights block, so they blur in together the moment
   // both are ready instead of each popping in independently as its own fetch happens to resolve.
   const topReady = weekend.data !== null && !insights.loading
@@ -447,6 +459,10 @@ export function WeekendPage() {
     }
     return null
   }
+
+  const nextUp = (sessions.data ?? []).find(
+    (s) => s.status !== 'loaded' && s.date_utc != null && new Date(s.date_utc).getTime() > Date.now(),
+  )?.session_type
 
   const practiceNoData =
     !sectors.error &&
@@ -498,10 +514,10 @@ export function WeekendPage() {
     sessionsLoaded && qualiSegments.data?.segments.length ? { id: 'quali-results', label: 'Quali Results' } : null,
     sessionsLoaded && qualiTrace.data?.drivers.length ? { id: 'fight-to-pole', label: 'Fight to Pole' } : null,
     sessionsLoaded ? { id: 'race', label: 'Race' } : null,
+    sessionsLoaded && results.data?.length ? { id: 'finishing-order', label: 'Finishing Order' } : null,
     sessionsLoaded && raceTopSpeeds.data?.drivers.length ? { id: 'top-speeds', label: 'Top Speeds' } : null,
     sessionsLoaded && raceStart.data?.rows.length ? { id: 'race-start', label: 'Race Start' } : null,
     sessionsLoaded && degradation.data?.points.length ? { id: 'tyre-degradation', label: 'Tyre Degradation' } : null,
-    sessionsLoaded && results.data?.length ? { id: 'finishing-order', label: 'Finishing Order' } : null,
     sessionsLoaded && results.data && availableViews(results.data).length > 0 ? { id: 'race-results', label: 'Race Results' } : null,
   ].filter((s): s is NavSection => s !== null)
 
@@ -580,6 +596,12 @@ export function WeekendPage() {
         </div>
       </LoadingSwap>
 
+      <JumpLinks
+        sections={navSections
+          .filter((s) => ['insights', 'practice', 'sprint-qualifying', 'sprint', 'qualifying', 'race'].includes(s.id))
+          .map((s) => ({ id: s.id, label: s.label }))}
+      />
+
       {/* Always mounted (invisible until the hero resolves, disabled until the sections exist) so it reserves its
           height and the page below never shifts when it arrives. */}
       <div className={`mt-6 flex justify-end gap-5 text-sm font-medium ${topReady ? '' : 'invisible'}`}>
@@ -628,7 +650,14 @@ export function WeekendPage() {
               <LoadFailed what="the insights" />
             ) : !insights.data || insights.data.length === 0 ? (
               sessionsLoaded && !raceHappened ? (
-                <Upcoming>No insights yet.</Upcoming>
+                <Upcoming>
+                  Insights arrive after the race.{' '}
+                  {latestPath !== `/weekends/${year}/${round}` && latestPath !== '/weekends' && (
+                    <Link to={latestPath} className="text-accent-text underline">
+                      Read the latest insights
+                    </Link>
+                  )}
+                </Upcoming>
               ) : (
                 <p className="text-muted">Insights for this race aren&apos;t published yet.</p>
               )
@@ -650,6 +679,7 @@ export function WeekendPage() {
                 <BlurFade delay={0.08 + 0.06 * (insights.data.length + 1) + 0.06}>
                   <MethodologyDisclosure />
                 </BlurFade>
+                <SubscribeCta className="mt-6" />
               </div>
             )}
           </CollapsibleSection>
@@ -657,7 +687,7 @@ export function WeekendPage() {
       </section>
 
       <section id="practice" className="mt-20 scroll-mt-24">
-        <CollapsibleSection title="Practice" delay={0.16}>
+        <CollapsibleSection title="Practice" delay={0.16} defaultOpen={!raceHappened}>
           <div data-export-scope>
           {practiceSessionsIngested.length > 1 ? (
             // One fixed-height slot: the plain label becomes the switch once /sectors answers, without a shift.
@@ -695,6 +725,7 @@ export function WeekendPage() {
             delay={0.16}
             loading={<PracticeSkeleton />}
             target={nextSessionTarget(['FP1'])}
+            nextUp={nextUp}
             label="Practice"
             happened={practiceHappened}
             noData={practiceNoData}
@@ -751,6 +782,7 @@ export function WeekendPage() {
                 </div>
               }
               target={nextSessionTarget(['SQ'])}
+              nextUp={nextUp}
               label="Sprint Qualifying"
               happened={sprintQualiHappened}
               noData={sprintQualiNoData}
@@ -802,6 +834,7 @@ export function WeekendPage() {
               delay={0.24}
               loading={<SkeletonCard label="Pace spread" className="min-h-[600px]" />}
               target={nextSessionTarget(['SPRINT'])}
+              nextUp={nextUp}
               label="Sprint"
               happened={sprintHappened}
               noData={sprintNoData}
@@ -833,6 +866,7 @@ export function WeekendPage() {
               </div>
             }
             target={nextSessionTarget(['Q'])}
+            nextUp={nextUp}
             label="Qualifying"
             happened={qualiHappened}
             noData={qualiNoData}
@@ -880,17 +914,31 @@ export function WeekendPage() {
             delay={0.4}
             loading={
               <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
+                <SkeletonCard label="Finishing order" className="min-h-[400px]" />
                 <SkeletonCard label="Pace spread" className="min-h-[600px]" />
                 <SkeletonCard label="Tyre degradation" className="min-h-[540px]" />
-                <SkeletonCard label="Finishing order" className="min-h-[400px]" />
               </div>
             }
             target={nextSessionTarget(['R'])}
+            nextUp={nextUp}
             label="Race"
             happened={raceHappened}
             noData={raceNoData}
           >
             <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
+              <div id="finishing-order" className="min-w-0 scroll-mt-24">
+                {results.data ? (
+                  <ScrollReveal>
+                    <div data-export-card className="glass w-full rounded-panel p-6 sm:p-8">
+                      <Results rows={results.data} />
+                    </div>
+                  </ScrollReveal>
+                ) : results.error ? (
+                  <LoadFailed what="the finishing order" />
+                ) : (
+                  <SkeletonCard label="Finishing order" className="min-h-[400px] w-full" />
+                )}
+              </div>
               {pace.data ? (
                 <ScrollReveal>
                   <PaceSpreadChart pace={pace.data} />
@@ -931,19 +979,6 @@ export function WeekendPage() {
                   <SkeletonCard label="Tyre degradation" className="min-h-[540px]" />
                 )}
               </div>
-              <div id="finishing-order" className="min-w-0 scroll-mt-24">
-                {results.data ? (
-                  <ScrollReveal delay={0.1}>
-                    <div data-export-card className="glass w-full rounded-panel p-6 sm:p-8">
-                      <Results rows={results.data} />
-                    </div>
-                  </ScrollReveal>
-                ) : results.error ? (
-                  <LoadFailed what="the finishing order" />
-                ) : (
-                  <SkeletonCard label="Finishing order" className="min-h-[400px] w-full" />
-                )}
-              </div>
               {/* No skeleton on purpose: a round with no status or stints (an API that predates them, or a position-only
                   degraded round) has no views, and a reserved placeholder would collapse and shift the page. */}
               {results.data && availableViews(results.data).length > 0 && (
@@ -957,6 +992,8 @@ export function WeekendPage() {
           </SessionGate>
         </CollapsibleSection>
       </section>
+
+      <WeekendPager year={Number(year)} round={Number(round)} />
 
       <BackToTopButton />
     </main>

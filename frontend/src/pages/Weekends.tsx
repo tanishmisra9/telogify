@@ -7,9 +7,10 @@ import { LoadingSwap } from '@/components/LoadingSwap'
 import { ScrollReveal } from '@/components/ScrollReveal'
 import { Skeleton } from '@/components/Skeleton'
 import { Tooltip } from '@/components/Tooltip'
-import { useApi, type SeasonWeekendRow, type WeekendSummary } from '@/lib/api'
+import { useApi, type LatestInsight, type SeasonWeekendRow, type WeekendSummary } from '@/lib/api'
 import { LoadFailed } from '@/components/LoadFailed'
-import { defaultOpenYear, pendingLabel, pendingLine } from '@/lib/seasonStatus'
+import { defaultOpenYear, pendingLine, shortRaceDate } from '@/lib/seasonStatus'
+import { useTitle } from '@/lib/useTitle'
 
 // Only the first screenful cascades on load; rows reached by scrolling fade in one at a time as
 // they enter the viewport, so the scroll itself is the stagger and no per-row delay is needed.
@@ -34,7 +35,9 @@ export function Weekends() {
   const { data: seasonData, loading: seasonLoading } = useApi<SeasonWeekendRow[]>(
     `/season/${currentYear}/weekends`,
   )
+  const { data: latest } = useApi<LatestInsight>('/insights/latest')
   const loading = pastLoading || seasonLoading
+  useTitle('Race weekends')
 
   // Past years come straight from /weekends (always ingested). The current year is replaced
   // wholesale by the season fixture, which already includes its own ingested rows -- falling
@@ -60,6 +63,7 @@ export function Weekends() {
   const [toggled, setToggled] = useState<Record<number, boolean>>({})
   const reduce = useReducedMotion()
   const openByDefault = defaultOpenYear(weekends)
+  const latestDate = weekends.find((w) => w.year === latest?.year && w.round === latest?.round)?.date_utc
   const isOpen = (year: number) => toggled[year] ?? year === openByDefault
 
   return (
@@ -113,6 +117,18 @@ export function Weekends() {
           <p className="mt-8 text-muted">No race weekends analysed yet.</p>
         ) : (
           <div>
+            {/* The newest analysed weekend sits at the end of a calendar-ordered list: offer it first. */}
+            {latest && (
+              <Link
+                to={`/weekends/${latest.year}/${latest.round}`}
+                className="glass lift mt-8 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 rounded-panel p-6"
+              >
+                <span className="font-display text-2xl leading-tight tracking-tight sm:text-3xl">
+                  Latest insights: {latest.event_name}
+                </span>
+                {latestDate && <span className="text-muted">{shortRaceDate(latestDate)}</span>}
+              </Link>
+            )}
             {years.map((year, yi) => {
               const rows = weekends.filter((w) => w.year === year)
               const open = isOpen(year)
@@ -173,12 +189,14 @@ export function Weekends() {
                         exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
                         transition={reduce ? { duration: 0 } : PANEL_TRANSITION}
                       >
-                        {rows.map((w, i) => (
-                          <Reveal key={`${w.year}-${w.round}`} {...(Reveal === ScrollReveal ? { delay: yi === 0 && i < STAGGERED_ROWS ? 0.04 * i : 0 } : {})}>
-                            <li className="border-b border-border">
+                        {rows.map((w, i) => {
+                          // A round that hasn't run says so with its date; one that has shows the date alone.
+                          const line = w.ingested ? (w.date_utc ? shortRaceDate(w.date_utc) : null) : pendingLine(w.date_utc)
+                          return (
+                          <li key={`${w.year}-${w.round}`} className="border-b border-border">
+                          <Reveal {...(Reveal === ScrollReveal ? { delay: yi === 0 && i < STAGGERED_ROWS ? 0.04 * i : 0 } : {})}>
                               <Link
                                 to={`/weekends/${w.year}/${w.round}`}
-                                aria-label={`${w.event_name}, round ${w.round}, ${w.year}${w.ingested ? '' : `, ${pendingLabel(w.date_utc).toLowerCase()}`}`}
                                 className="group flex items-center gap-5 py-6 transition-colors hover:bg-surface"
                               >
                                 {/* A round that hasn't run reads as a calendar entry: muted, with its date and an
@@ -195,17 +213,14 @@ export function Weekends() {
                                     {w.event_name}
                                   </span>
                                   {/* Phones: under the name, so the label doesn't squeeze it onto three lines. */}
-                                  {!w.ingested && (
-                                    <span className="mt-1 block text-sm text-muted sm:hidden">{pendingLine(w.date_utc)}</span>
-                                  )}
+                                  {line && <span className="mt-1 block text-sm text-muted sm:hidden">{line}</span>}
                                 </span>
-                                {!w.ingested && (
-                                  <span className="hidden shrink-0 text-base text-muted sm:block">{pendingLine(w.date_utc)}</span>
-                                )}
+                                {line && <span className="hidden shrink-0 text-base text-muted sm:block">{line}</span>}
                               </Link>
-                            </li>
                           </Reveal>
-                        ))}
+                          </li>
+                          )
+                        })}
                       </m.ul>
                     )}
                   </AnimatePresence>

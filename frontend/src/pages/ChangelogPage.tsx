@@ -1,4 +1,5 @@
 import { BackHomeButton } from '@/components/BackHomeButton'
+import { useTitle } from '@/lib/useTitle'
 import { BlurFade } from '@/components/BlurFade'
 import { ScrollReveal } from '@/components/ScrollReveal'
 import { CHANGELOG } from '@/lib/changelog'
@@ -8,6 +9,7 @@ const formatDate = (date: string) =>
 
 // Same heading row and list rhythm as the Weekends page: version in the accent mono where a round number sits.
 export function ChangelogPage() {
+  useTitle('Changelog')
   return (
     <main className="mx-auto max-w-[1312px] px-6 py-16 sm:py-24">
       <BlurFade>

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { SubscribeCta } from '@/components/SubscribeCta'
+import { useTitle } from '@/lib/useTitle'
 import { Tooltip } from '@/components/Tooltip'
 import { BackHomeButton } from '@/components/BackHomeButton'
 import { BackToTopButton } from '@/components/BackToTopButton'
@@ -201,6 +203,7 @@ const cell = 'min-w-0 lg:grid lg:grid-cols-[minmax(0,4fr)_minmax(0,6fr)] lg:gap-
 const numeral = 'font-display text-4xl leading-none text-accent-text sm:text-6xl'
 
 export function HowItWorksPage() {
+  useTitle('How it works')
   const examples = useApi<TracedExample[]>('/insights/traced?limit=48')
   const pool = examples.data ?? []
   // The visitor's bag survives reloads (localStorage), so a returning visitor sees every example once before any
@@ -303,6 +306,7 @@ export function HowItWorksPage() {
           Each weekend gets three race insights and two qualifying insights on the site. The email
           carries the three race insights and one from qualifying.
         </p>
+        <SubscribeCta className="mt-8" />
       </ScrollReveal>
 
       <section className="mt-24 sm:mt-32">

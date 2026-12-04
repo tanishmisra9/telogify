@@ -22,17 +22,21 @@ export function SectionTitle({ children, delay = 0 }: { children: React.ReactNod
 // SectionTitle whose whole heading row is a toggle for the content under it. The body is hidden with
 // `hidden` (display:none), not unmounted, so charts keep their selection state across a collapse.
 // Same footprint as SectionTitle (button is inline in the h2), so loading placeholders still match.
-// Open by default; state is per-visit, not persisted.
+// Open by default unless `defaultOpen` says otherwise; state is per-visit, not persisted.
 export function CollapsibleSection({
   title,
   delay = 0,
+  defaultOpen = true,
   children,
 }: {
   title: React.ReactNode
   delay?: number
+  // May change after mount (known only once data arrives); the reader's own toggle always wins.
+  defaultOpen?: boolean
   children: React.ReactNode
 }) {
-  const [open, setOpen] = useState(true)
+  const [chosen, setChosen] = useState<boolean | null>(null)
+  const open = chosen ?? defaultOpen
   const id = useId()
   return (
     <>
@@ -40,7 +44,7 @@ export function CollapsibleSection({
         <h2 className="font-display text-[2.5rem] leading-[0.95] tracking-tight sm:text-[4.05rem]">
           <button
             type="button"
-            onClick={() => setOpen((o) => !o)}
+            onClick={() => setChosen(!open)}
             aria-expanded={open}
             aria-controls={id}
             // The heading's line box is 38px on a phone; the ::before extends the hit area to 44px without

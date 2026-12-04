@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { m } from 'framer-motion'
-import { spring, scrollBehavior } from '@/lib/motion'
+import { jumpToSection } from '@/lib/jumpToSection'
+import { spring } from '@/lib/motion'
 
 export interface NavSection {
   id: string
@@ -47,23 +48,6 @@ export function SectionNav({ sections }: { sections: NavSection[] }) {
     sections.findIndex((s) => s.id === active),
   )
 
-  function jump(id: string) {
-    const el = document.getElementById(id)
-    // A chart inside a collapsed CollapsibleSection is display:none, so scrollIntoView would no-op:
-    // open its section (click the toggle that controls it), then scroll once React has un-hidden it.
-    // A jump to a collapsed section's own <section> opens it too, so a click never lands on a bare heading.
-    const body = el?.closest<HTMLElement>('[hidden]')
-    const toggle = body
-      ? document.querySelector<HTMLElement>(`[aria-controls="${body.id}"]`)
-      : el?.querySelector<HTMLElement>('h2 button[aria-expanded="false"]')
-    if (toggle) {
-      toggle.click()
-      requestAnimationFrame(() => el?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' }))
-      return
-    }
-    el?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
-  }
-
   if (sections.length < 2) return null
 
   return (
@@ -76,7 +60,7 @@ export function SectionNav({ sections }: { sections: NavSection[] }) {
     >
       <button
         type="button"
-        onClick={() => sections[activeIndex - 1] && jump(sections[activeIndex - 1].id)}
+        onClick={() => sections[activeIndex - 1] && jumpToSection(sections[activeIndex - 1].id)}
         disabled={activeIndex <= 0}
         aria-label="Previous section"
         className="-m-3 rounded-full p-3 text-muted transition-[color,background-color,opacity] enabled:hover:bg-accent/10 enabled:hover:text-accent-text enabled:active:bg-accent/20 disabled:pointer-events-none disabled:opacity-0"
@@ -90,7 +74,7 @@ export function SectionNav({ sections }: { sections: NavSection[] }) {
           <button
             key={s.id}
             type="button"
-            onClick={() => jump(s.id)}
+            onClick={() => jumpToSection(s.id)}
             aria-label={`Jump to ${s.label}`}
             aria-current={s.id === active}
             className="group relative flex items-center py-1"
@@ -106,7 +90,7 @@ export function SectionNav({ sections }: { sections: NavSection[] }) {
       </div>
       <button
         type="button"
-        onClick={() => sections[activeIndex + 1] && jump(sections[activeIndex + 1].id)}
+        onClick={() => sections[activeIndex + 1] && jumpToSection(sections[activeIndex + 1].id)}
         disabled={activeIndex >= sections.length - 1}
         aria-label="Next section"
         className="-m-3 rounded-full p-3 text-muted transition-[color,background-color,opacity] enabled:hover:bg-accent/10 enabled:hover:text-accent-text enabled:active:bg-accent/20 disabled:pointer-events-none disabled:opacity-0"
