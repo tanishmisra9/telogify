@@ -143,11 +143,12 @@ def test_build_season_start_end_to_end_with_a_fallback_round_and_a_no_data_round
             2: [("Ferrari", 2.4, None), ("McLaren", 2.6, None)],  # 0-100 only
         },
     )
-    wk = RaceWeekend(year=2026, round=3, circuit_name="X", country="Y", event_name="GP 3")  # no race rows
+    _seed(db_session, 2026, {3: []})  # raced, no start rows
+    wk = RaceWeekend(year=2026, round=4, circuit_name="X", country="Y", event_name="GP 4")  # not run yet
     db_session.add(wk)
     db_session.commit()
     out = build_season_start(2026, db_session)
-    assert [r["round"] for r in out["rounds"]] == [1, 2, 3]  # every weekend, like Gap by round
+    assert [r["round"] for r in out["rounds"]] == [1, 2, 3]  # every raced weekend, never an unraced one
     teams = {r["key"]: r for r in out["views"]["teams"]["rows"]}
     assert [p["round"] for p in teams["McLaren"]["points"]] == [1, 2]  # nothing invented for round 3
     assert teams["Ferrari"]["points"][0]["gap_pct"] == pytest.approx(0.0)

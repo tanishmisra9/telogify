@@ -267,3 +267,24 @@ def test_allowed_transitions_table():
     assert not can_transition("confirmed", S.PENDING)  # signup form must stay silent
     assert can_transition("unsubscribed", S.PENDING)
     assert not can_transition("bogus", S.PENDING)
+
+
+def test_a_failed_welcome_email_still_reports_the_confirmation(client, sent, monkeypatch):
+    client.post("/subscribe", json={"email": "welcome-fails@x.com"})
+    token = sent["verify"][0][1]
+
+    def boom(to, unsub):
+        raise RuntimeError("mail provider down")
+
+    monkeypatch.setattr("telogify.api.routes.send_welcome_email", boom)
+    response = client.post("/subscribe/verify", json={"token": token})
+    assert response.status_code == 200
+    assert response.json() == {"status": "confirmed"}
+
+
+def test_the_signup_limit_counts_each_visitor_behind_the_proxy_separately(client, sent):
+    """Behind Railway every request has the proxy's socket address; X-Real-IP is the visitor."""
+    for i in range(5):
+        assert client.post("/subscribe", json={"email": f"a{i}@x.com"}, headers={"x-real-ip": "203.0.113.1"}).status_code == 200
+    assert client.post("/subscribe", json={"email": "a5@x.com"}, headers={"x-real-ip": "203.0.113.1"}).status_code == 429
+    assert client.post("/subscribe", json={"email": "b@x.com"}, headers={"x-real-ip": "203.0.113.2"}).status_code == 200

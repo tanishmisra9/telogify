@@ -622,19 +622,16 @@ export function useApi<T>(path: string | null, { deferred = false }: { deferred?
   return { data, error, loading }
 }
 
-// `/weekends` is ordered (year, round) ascending, so the newest ingested weekend is the LAST
-// row, not the first. Pure so the ordering assumption is pinned by a test rather than living
-// only in a component; if the endpoint ever flips to descending, that test fails loudly instead
-// of the link quietly pointing at the season opener.
-export function latestWeekendPath(weekends: WeekendSummary[] | null | undefined): string {
-  const latest = weekends?.[weekends.length - 1]
+// The newest ANALYSED weekend (`/insights/latest`), not the newest weekend row: a round can have data
+// loaded, or none at all, long before it has anything to read.
+export function latestWeekendPath(latest: { year: number; round: number } | null | undefined): string {
   return latest ? `/weekends/${latest.year}/${latest.round}` : '/weekends'
 }
 
 // Falls back to the index while the lookup is in flight, so the button is never dead: a reader
 // who clicks early lands on the list rather than nowhere.
 export function useLatestWeekendPath(): string {
-  return latestWeekendPath(useApi<WeekendSummary[]>('/weekends').data)
+  return latestWeekendPath(useApi<{ year: number; round: number }>('/insights/latest').data)
 }
 
 export interface QualiSegmentRow {

@@ -4,7 +4,7 @@ import { LoadingSwap } from '@/components/LoadingSwap'
 import { CheckingPlaceholder, StatusContent, StatusLink, StatusShell } from '@/components/StatusPage'
 import { apiPost, useLatestWeekendPath } from '@/lib/api'
 
-type Result = 'checking' | 'confirmed' | 'already_confirmed' | 'expired' | 'invalid' | 'error'
+type Result = 'checking' | 'confirmed' | 'expired' | 'invalid' | 'error'
 
 export function VerifyPage() {
   const [params] = useSearchParams()
@@ -33,12 +33,11 @@ export function VerifyPage() {
 
   let content: React.ReactNode = null
 
-  if (result === 'confirmed' || result === 'already_confirmed') {
-    const isNew = result === 'confirmed'
+  if (result === 'confirmed') {
     content = (
       <StatusContent
-        marker={isNew ? 'Confirmed' : 'Already on the grid'}
-        heading={isNew ? 'You are on the grid.' : 'You are already in.'}
+        marker="Confirmed"
+        heading="You are on the grid."
         actions={
           <>
             <StatusLink to={latestWeekendPath} variant="primary">
@@ -48,9 +47,8 @@ export function VerifyPage() {
           </>
         }
       >
-        {isNew
-          ? 'Three insights land in your inbox after every race weekend, built from the session telemetry rather than the broadcast.'
-          : 'This address was already confirmed, so there is nothing more to do.'}
+        Three insights land in your inbox after every race weekend, built from the session telemetry rather than the
+        broadcast.
       </StatusContent>
     )
   } else if (result === 'expired') {
@@ -95,8 +93,8 @@ export function VerifyPage() {
           </StatusLink>
         }
       >
-        This confirmation link is not valid, or it has already been used. Signing up again sends a
-        fresh one.
+        This link has already been used or isn&apos;t valid. If you confirmed with it before, you&apos;re subscribed and
+        there is nothing else to do. If not, sign up again.
       </StatusContent>
     )
   }

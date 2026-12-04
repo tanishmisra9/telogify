@@ -141,15 +141,16 @@ def build_season_start(year: int, db: DBSession) -> dict:
     """`{rounds, views}`: `views.teams` always (when any data), `views.pu` only when the supply map
     describes this season AND covers every team in it. Empty `views` when there is no data."""
     weekends = db.exec(select(RaceWeekend).where(RaceWeekend.year == year).order_by(RaceWeekend.round)).all()
-    rounds_meta = [{"round": w.round, "event_name": w.event_name} for w in weekends]
     if not weekends:
         return {"rounds": [], "views": {}}
 
+    rounds_meta: list[dict] = []
     by_round: list[tuple[int, list[Car], list[list[Car]]]] = []
     for w in weekends:
         race = db.exec(select(Session).where(Session.weekend_id == w.id, Session.session_type == "R")).first()
         if race is None:
             continue
+        rounds_meta.append({"round": w.round, "event_name": w.event_name})
         starts = db.exec(select(RaceStart).where(RaceStart.session_id == race.id)).all()
         cars = [
             {"constructor": s.constructor, "t_0_100_s": s.t_0_100_s, "t_0_200_s": s.t_0_200_s} for s in starts
@@ -164,7 +165,7 @@ def build_season_start(year: int, db: DBSession) -> dict:
     if not by_round:
         return {"rounds": rounds_meta, "views": {}}
 
-    current_round = weekends[-1].round
+    current_round = rounds_meta[-1]["round"]
     teams = {c["constructor"] for _, cars, _r in by_round for c in cars if c.get("constructor")}
     views = {"teams": {"rows": build_view(by_round, lambda c: c, {t: (t, t) for t in teams}, current_round)}}
 

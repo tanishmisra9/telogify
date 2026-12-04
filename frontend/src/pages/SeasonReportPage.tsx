@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { LoadFailed } from '@/components/LoadFailed'
 import { Link, useParams } from 'react-router-dom'
 import { Tooltip } from '@/components/Tooltip'
 import { BlurFade } from '@/components/BlurFade'
@@ -79,10 +80,20 @@ export function SeasonReportPage() {
   }))
   const deployMax = Math.max(0, ...(deployment.data?.ranking ?? []).map((r) => r.gap ?? 0))
 
+  // Printing while a request is still out would save a report with whole sections missing.
+  const requests = [wrap, season, start, deployment, podiums]
+  const reportLoading = requests.some((r) => r.loading)
+  const reportIncomplete = !reportLoading && requests.some((r) => r.error)
+
   if (wrap.error) {
     return (
       <main className="mx-auto max-w-[1312px] px-6 py-16 sm:py-24">
-        <p className="text-muted">No season data for {year}.</p>
+        <div className="flex flex-col items-start gap-4">
+          <LoadFailed what={`the ${year} season report`} />
+          <Link to="/trends" className="text-accent-text underline">
+            Go to the latest season
+          </Link>
+        </div>
       </main>
     )
   }
@@ -95,11 +106,12 @@ export function SeasonReportPage() {
           <Link to={`/trends/${year}`} className="kicker inline-flex min-h-11 items-center text-muted transition-colors hover:text-accent-text">
             ← {year} trends
           </Link>
-          <Tooltip label="Opens the print window, where you can save it as a PDF">
+          <Tooltip label={reportLoading ? 'Waiting for every section to load' : 'Opens the print window, where you can save it as a PDF'}>
             <button
               type="button"
-              onClick={() => window.print()}
-              className="lift inline-flex min-h-11 cursor-pointer items-center rounded-panel border-[1.5px] border-ink bg-accent px-5 font-display text-2xl text-accent-ink shadow-[4px_4px_0_var(--color-shadow)]"
+              onClick={() => !reportLoading && window.print()}
+              aria-disabled={reportLoading}
+              className="lift inline-flex min-h-11 cursor-pointer aria-disabled:cursor-wait aria-disabled:opacity-60 items-center rounded-panel border-[1.5px] border-ink bg-accent px-5 font-display text-2xl text-accent-ink shadow-[4px_4px_0_var(--color-shadow)]"
             >
               Save as PDF
             </button>
@@ -111,6 +123,12 @@ export function SeasonReportPage() {
         </div>
         <p className="mt-3 max-w-3xl text-muted">{seasonStatusLine(wrap.data?.progress)}</p>
       </BlurFade>
+
+      {reportIncomplete && (
+        <p role="alert" data-print="hide" className="mt-4 text-sm text-accent-text">
+          Some sections didn&apos;t load. Reload the page before saving.
+        </p>
+      )}
 
       {wrap.loading ? (
         <SkeletonCard className="mt-14 min-h-[420px]" />

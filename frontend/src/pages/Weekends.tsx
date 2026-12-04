@@ -8,6 +8,7 @@ import { ScrollReveal } from '@/components/ScrollReveal'
 import { Skeleton } from '@/components/Skeleton'
 import { Tooltip } from '@/components/Tooltip'
 import { useApi, type SeasonWeekendRow, type WeekendSummary } from '@/lib/api'
+import { LoadFailed } from '@/components/LoadFailed'
 import { defaultOpenYear, pendingLabel, pendingLine } from '@/lib/seasonStatus'
 
 // Only the first screenful cascades on load; rows reached by scrolling fade in one at a time as
@@ -105,9 +106,11 @@ export function Weekends() {
         }
       >
         {error ? (
-          <p className="mt-8 text-muted">API offline.</p>
+          <div className="mt-8">
+            <LoadFailed what="the weekends" />
+          </div>
         ) : !loading && weekends.length === 0 ? (
-          <p className="mt-8 text-muted">No weekends processed yet.</p>
+          <p className="mt-8 text-muted">No race weekends analysed yet.</p>
         ) : (
           <div>
             {years.map((year, yi) => {

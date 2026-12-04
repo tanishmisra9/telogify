@@ -288,7 +288,10 @@ def build_season_snapshot(year: int, db: DBSession) -> dict | None:
         sessions = db.exec(select(Session).where(Session.weekend_id == w.id)).all()
         dc_map = _driver_constructor_map(db, [s.id for s in sessions])
         m = _weekend_metrics(db, dc_map, sessions)
-        rounds_meta.append({"round": w.round, "event_name": w.event_name})
+        # A round that has produced no pace or qualifying figure is not a round yet: listing it made
+        # the by-round charts hold every team's line flat into a race that had not happened.
+        if m["pace_gap"] or m["quali_gap_pct"]:
+            rounds_meta.append({"round": w.round, "event_name": w.event_name})
 
         for c, v in m["pace_gap"].items():
             pace_vals[c].append((w.round, v))
@@ -312,13 +315,13 @@ def build_season_snapshot(year: int, db: DBSession) -> dict | None:
             cumulative_trend[c].append({"round": w.round, "value": sc["score"]})
 
     constructors = set().union(pace_vals, quali_vals, top_speed_vals, deg_vals, sector_totals)
-    total_rounds = len(weekends)
+    total_rounds = len(rounds_meta)
 
     # Tyre wear is compared on ONE reference compound (the one the field ran the most laps on),
     # so a team's number reflects its car, not which tyre it happened to run. Median over that
     # compound's fits is robust to a stray short-stint slope.
     ref_compound = _reference_compound(deg_vals)
-    current_round = weekends[-1].round
+    current_round = rounds_meta[-1]["round"] if rounds_meta else weekends[-1].round
 
     pace_means = {c: weighted_aggregate(pace_vals[c], current_round)["mean"] for c in constructors}
     quali_means = {c: weighted_aggregate(quali_vals[c], current_round)["mean"] for c in constructors}

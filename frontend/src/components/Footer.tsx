@@ -95,7 +95,7 @@ export function Footer() {
               </Tooltip>{' '}
               clean-air filtering, fuel correction model, ERS depletion signal.
             </p>
-            <p className="text-sm text-muted">Every figure computed from official timing data. Nothing estimated.</p>
+            <p className="text-sm text-muted">Every figure is computed from official timing and car data. Inferred values are labelled.</p>
           </div>
           <div className="flex shrink-0 flex-col gap-1.5 sm:items-end sm:text-right">
             <p className="text-sm text-muted">Timing data via FastF1{year != null ? ` · ${year} season` : ''}</p>

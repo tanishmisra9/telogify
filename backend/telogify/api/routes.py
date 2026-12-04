@@ -4,6 +4,7 @@ car character, tyre degradation, finishing order, session progress), plus subscr
 import csv
 import io
 import json
+import logging
 import re
 import time
 from datetime import datetime, timezone
@@ -103,6 +104,14 @@ from telogify.models import (
 )
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
+
+
+def _client_ip(request: Request) -> str | None:
+    """The visitor's address. In production the socket peer is Railway's proxy (every request arrived
+    from 100.64.x), which put strangers in the same rate-limit bucket. Railway's edge sets X-Real-IP,
+    replacing any copy the caller sent."""
+    return request.headers.get("x-real-ip") or (request.client.host if request.client else None)
 
 # Chronological order for a weekend page. Sprint weekends insert SQ/SPRINT before Q;
 # sessions absent from a weekend are simply skipped, never shown as blanks or errors.
@@ -160,8 +169,15 @@ def _session_by_type(sessions: list[SessionRow], session_type: str) -> SessionRo
     return next((s for s in sessions if s.session_type == session_type), None)
 
 
+def _loaded_weekend_ids(db: Session) -> set[int]:
+    """Weekends with at least one loaded session. Ingest creates the RaceWeekend row before any
+    session loads, so the row alone does not mean a weekend has happened."""
+    return set(db.exec(select(SessionRow.weekend_id).distinct()).all())
+
+
 @router.get("/weekends")
 def list_weekends(db: Session = Depends(get_session)):
+    loaded = _loaded_weekend_ids(db)
     rows = db.exec(
         select(RaceWeekend).order_by(RaceWeekend.year.asc(), RaceWeekend.round.asc())
     ).all()
@@ -175,6 +191,7 @@ def list_weekends(db: Session = Depends(get_session)):
             "country": w.country,
         }
         for w in rows
+        if w.id in loaded
     ]
 
 
@@ -289,6 +306,7 @@ def season_weekends(year: int, db: Session = Depends(get_session)):
         for w in db.exec(select(RaceWeekend).where(RaceWeekend.year == year)).all()
     }
     events = {e.round: e for e in _schedule_events(year)}
+    loaded = _loaded_weekend_ids(db)
     out = []
     for r in sorted(set(ingested) | set(events)):
         w = ingested.get(r)
@@ -302,7 +320,7 @@ def season_weekends(year: int, db: Session = Depends(get_session)):
                 "circuit_name": w.circuit_name if w else (ev.location if ev else ""),
                 "country": w.country if w else (ev.country if ev else ""),
                 "date_utc": ev.date.isoformat() + "Z" if ev else None,
-                "ingested": w is not None,
+                "ingested": w is not None and w.id in loaded,
             }
         )
     return out
@@ -1283,7 +1301,7 @@ def subscribe(body: SubscribeIn, request: Request, db: Session = Depends(get_ses
     restricting are the ones an attacker probes with guessed tokens, and those are restricted.
     """
     same_answer = {"status": "check_your_inbox"}
-    ip_hash = hash_ip(request.client.host if request.client else None)
+    ip_hash = hash_ip(_client_ip(request))
     user_agent = request.headers.get("user-agent")
     email = normalize_email(body.email)
 
@@ -1310,7 +1328,7 @@ def subscribe(body: SubscribeIn, request: Request, db: Session = Depends(get_ses
         audit("blocked_rate_limit")
         raise HTTPException(429, "Too many signup attempts. Try again later.")
 
-    if not verify_recaptcha(body.recaptcha_token, request.client.host if request.client else None):
+    if not verify_recaptcha(body.recaptcha_token, _client_ip(request)):
         audit("blocked_captcha")
         raise HTTPException(400, "Could not verify that you are human. Please try again.")
 
@@ -1360,7 +1378,7 @@ def subscribe_verify(body: TokenIn, request: Request, db: Session = Depends(get_
     set_subscriber_context(
         db,
         actor_key=f"vtok:{token_hash}",
-        ip_hash=hash_ip(request.client.host if request.client else None),
+        ip_hash=hash_ip(_client_ip(request)),
         user_agent=request.headers.get("user-agent"),
     )
     subscriber = db.exec(
@@ -1383,10 +1401,16 @@ def subscribe_verify(body: TokenIn, request: Request, db: Session = Depends(get_
     subscriber.verify_token_hash = None  # single use
     subscriber.verify_expires_at = None
     email = subscriber.email
+    subscriber_id = subscriber.id  # read before commit, which expires the row
     db.add(subscriber)
     db.commit()
 
-    send_welcome_email(email, unsubscribe_token(subscriber.id))
+    # The address is confirmed and committed by now, and the token is spent: failing the request here
+    # would tell a subscriber it did not work, and the link could not be used again to retry.
+    try:
+        send_welcome_email(email, unsubscribe_token(subscriber_id))
+    except Exception:
+        logger.exception("welcome email failed after confirmation")
     return {"status": "confirmed"}
 
 
@@ -1397,7 +1421,7 @@ def _load_by_unsubscribe_token(db: Session, token: str, request: Request) -> Sub
     set_subscriber_context(
         db,
         actor_key=f"sub:{subscriber_id}",
-        ip_hash=hash_ip(request.client.host if request.client else None),
+        ip_hash=hash_ip(_client_ip(request)),
         user_agent=request.headers.get("user-agent"),
     )
     return db.get(Subscriber, subscriber_id)

@@ -103,6 +103,29 @@ def test_list_weekends(client):
     assert r.json()[0]["event_name"] == "Austrian Grand Prix"
 
 
+def test_a_weekend_with_no_loaded_session_is_not_listed_as_analysed(client, test_engine, monkeypatch):
+    """Ingest creates the RaceWeekend row before any session loads, so an unraced round has a row."""
+    from datetime import datetime
+
+    from telogify.analysis.schedule import Event
+    from telogify.api import routes
+
+    with Session(test_engine) as db:
+        db.add(RaceWeekend(year=2025, round=12, circuit_name="X", country="Y", event_name="Unraced GP"))
+        db.commit()
+    assert [w["round"] for w in client.get("/weekends").json()] == [11]
+
+    events = (Event(round=12, name="Unraced GP", date=datetime(2025, 8, 1), country="Y", location="X"),)
+    monkeypatch.setattr(routes, "_schedule_events", lambda year: events)
+    by_round = {r["round"]: r for r in client.get("/season/2025/weekends").json()}
+    assert by_round[11]["ingested"] is True
+    assert by_round[12]["ingested"] is False
+
+    # The season rollups must not draw a round that has produced nothing.
+    assert [r["round"] for r in client.get("/season/2025").json()["rounds"]] == [11]
+    assert [r["round"] for r in client.get("/season/2025/race-start").json()["rounds"]] == [11]
+
+
 def test_weekend_detail_404(client, monkeypatch):
     # Round not ingested AND not on the (monkeypatched, so no live FastF1 call) calendar either.
     from telogify.api import routes

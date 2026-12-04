@@ -3,7 +3,7 @@ import { useAppSettled, useApi, type SeasonStats as SeasonStatsData, type Weeken
 
 const STATS = [
   { key: 'total_laps', label: 'Laps analysed', format: (v: number) => v.toLocaleString() },
-  { key: 'total_km', label: 'Km ingested', format: (v: number) => Math.round(v).toLocaleString() },
+  { key: 'total_km', label: 'Km of running', format: (v: number) => Math.round(v).toLocaleString() },
 ] as const
 
 // Landing-page proof-of-scale, below the live insight (not inside the countdown): two headline

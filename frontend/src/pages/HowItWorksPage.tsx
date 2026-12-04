@@ -300,8 +300,8 @@ export function HowItWorksPage() {
 
       <ScrollReveal className="mt-10 max-w-3xl">
         <p className="font-display text-3xl leading-tight tracking-tight sm:text-4xl">
-          Each weekend ends in three race verdicts and two qualifying verdicts, on the page and in
-          the email digest.
+          Each weekend gets three race insights and two qualifying insights on the site. The email
+          carries the three race insights and one from qualifying.
         </p>
       </ScrollReveal>
 

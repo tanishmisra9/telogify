@@ -170,10 +170,10 @@ export function QualiCharacterTable({
                 hint={`Best single-lap ${sprint ? 'sprint qualifying' : 'qualifying'} time`}
               />
               <HeadCell label="Top speed (km/h)" hint="Highest speed reached on the lap" />
-              <HeadCell label="Min speed (km/h)" hint="Slowest point on the lap, usually the tightest corner: higher points to more mechanical grip" />
+              <HeadCell label="Min speed (km/h)" hint="Slowest speed on the lap, usually in the tightest corner" />
               <HeadCell
                 label={`Fastest corner (km/h)${data.fastest_corner_number != null ? ` (T${data.fastest_corner_number})` : ''}`}
-                hint="Speed through the circuit's fastest corner, the same corner for every team: higher points to more downforce"
+                hint="Speed through the circuit's fastest corner, the same corner for every team"
               />
               <HeadCell label="Full throttle (%)" hint="Share of the lap spent at full throttle" />
             </tr>

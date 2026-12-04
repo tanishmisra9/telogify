@@ -11,6 +11,7 @@ import { DesktopOnlyNote } from '@/components/DesktopOnlyNote'
 import { CardHeader } from '@/components/ExportButton'
 import { FightToPoleChart } from '@/components/FightToPoleChart'
 import { Insight } from '@/components/Insight'
+import { LoadFailed } from '@/components/LoadFailed'
 import { LoadingSwap } from '@/components/LoadingSwap'
 import { PaceSpreadChart } from '@/components/PaceSpreadChart'
 import { PracticeTeamRanking } from '@/components/PracticeTeamRanking'
@@ -293,7 +294,7 @@ function SessionGate({
   const resolved = (() => {
     if (!happened) {
       if (target?.status === 'unavailable') {
-        return <Upcoming>There was an issue with this session.</Upcoming>
+        return <Upcoming>No data is available for this session.</Upcoming>
       }
       // CountdownPanel has no "expired" state of its own (it clamps at 00:00:00:00 and just
       // sits there), so only render it while the target is genuinely still in the future. Once
@@ -448,15 +449,20 @@ export function WeekendPage() {
   }
 
   const practiceNoData =
+    !sectors.error &&
+    !topspeeds.error &&
     !sectors.loading &&
     !topspeeds.loading &&
     (!sectors.data || sectors.data.drivers.length === 0) &&
     (!topspeeds.data || topspeeds.data.drivers.length === 0)
-  const sprintNoData = !sprintPace.loading && (!sprintPace.data || sprintPace.data.drivers.length === 0)
+  const sprintNoData = !sprintPace.error && !sprintPace.loading && (!sprintPace.data || sprintPace.data.drivers.length === 0)
   // "No data" = nothing this layout renders has data: car character, the results ladder, and (wide screens only, phones
   // never fetch it) the trace. Known gap: a phone can't see a trace-only round, so it reads "No data yet" there instead of
   // the desktop-only note (needs a round with no character rows AND no segment times).
   const noQualiData = (character: typeof qualiCharacter, trace: typeof qualiTrace, segments: typeof qualiSegments) =>
+    !character.error &&
+    !segments.error &&
+    !trace.error &&
     !character.loading &&
     !segments.loading &&
     (isMobile || !trace.loading) &&
@@ -466,6 +472,9 @@ export function WeekendPage() {
   const qualiNoData = noQualiData(qualiCharacter, qualiTrace, qualiSegments)
   const sprintQualiNoData = noQualiData(sprintQualiCharacter, sprintQualiTrace, sprintQualiSegments)
   const raceNoData =
+    !pace.error &&
+    !degradation.error &&
+    !results.error &&
     !pace.loading &&
     !degradation.loading &&
     !results.loading &&
@@ -503,7 +512,7 @@ export function WeekendPage() {
     return (
       <main className="mx-auto max-w-[1312px] px-6 py-16">
         <p className="text-muted">
-          {notFound ? "This weekend hasn't been analysed yet." : "Couldn't reach the API. Try again shortly."}
+          {notFound ? "This weekend hasn't been analysed yet." : "Couldn't load this weekend. Try again shortly."}
         </p>
         <Link to="/weekends" className="mt-4 inline-block text-accent-text underline">
           Back to weekends
@@ -615,11 +624,13 @@ export function WeekendPage() {
           }
         >
           <CollapsibleSection title="Your three insights" delay={0.08}>
-            {!insights.data || insights.data.length === 0 ? (
+            {insights.error ? (
+              <LoadFailed what="the insights" />
+            ) : !insights.data || insights.data.length === 0 ? (
               sessionsLoaded && !raceHappened ? (
                 <Upcoming>No insights yet.</Upcoming>
               ) : (
-                <p className="text-muted">No insights yet. Run the pipeline for this weekend.</p>
+                <p className="text-muted">Insights for this race aren&apos;t published yet.</p>
               )
             ) : (
               // Full section width, matching the heading above (same call as the Season page's
@@ -696,6 +707,8 @@ export function WeekendPage() {
                 <ScrollReveal>
                   <PracticeSectors data={sectors.data} />
                 </ScrollReveal>
+              ) : sectors.error ? (
+                <LoadFailed what="the best sectors" />
               ) : (
                 <SkeletonCard label="Best sectors" className="min-h-[1192px] sm:min-h-[1148px]" />
               )}
@@ -703,6 +716,8 @@ export function WeekendPage() {
                 <ScrollReveal delay={0.06}>
                   <PracticeTopSpeeds data={topspeeds.data} />
                 </ScrollReveal>
+              ) : topspeeds.error ? (
+                <LoadFailed what="the practice top speeds" />
               ) : (
                 <SkeletonCard label="Top speeds" className="min-h-[467px] sm:min-h-[423px]" />
               )}
@@ -749,6 +764,8 @@ export function WeekendPage() {
                       sprint
                     />
                   </ScrollReveal>
+                ) : sprintQualiCharacter.error ? (
+                  <LoadFailed what="car character" />
                 ) : (
                   <SkeletonCard label="Car character" className="min-h-[520px]" />
                 )}
@@ -764,6 +781,8 @@ export function WeekendPage() {
                     <ScrollReveal delay={0.06}>
                       <FightToPoleChart key={`${year}-${round}`} data={sprintQualiTrace.data} sprint />
                     </ScrollReveal>
+                  ) : sprintQualiTrace.error ? (
+                    <LoadFailed what="the lap telemetry" />
                   ) : (
                     <SkeletonCard label="The fight to sprint pole" className="min-h-[757px] lg:min-h-[957px]" />
                   )}
@@ -791,6 +810,8 @@ export function WeekendPage() {
                 <ScrollReveal>
                   <PaceSpreadChart pace={sprintPace.data} exportName="Sprint pace spread" />
                 </ScrollReveal>
+              ) : sprintPace.error ? (
+                <LoadFailed what="the pace spread" />
               ) : (
                 <SkeletonCard label="Pace spread" className="min-h-[600px]" />
               )}
@@ -821,6 +842,8 @@ export function WeekendPage() {
                 <ScrollReveal>
                   <QualiCharacterTable data={qualiCharacter.data} insights={qualiInsights.data ?? []} />
                 </ScrollReveal>
+              ) : qualiCharacter.error ? (
+                <LoadFailed what="car character" />
               ) : (
                 <SkeletonCard label="Car character" className="min-h-[520px]" />
               )}
@@ -838,6 +861,8 @@ export function WeekendPage() {
                   <ScrollReveal delay={0.06}>
                     <FightToPoleChart key={`${year}-${round}`} data={qualiTrace.data} />
                   </ScrollReveal>
+                ) : qualiTrace.error ? (
+                  <LoadFailed what="the lap telemetry" />
                 ) : (
                   <SkeletonCard label="The fight to pole" className="min-h-[757px] lg:min-h-[957px]" />
                 )}
@@ -870,6 +895,8 @@ export function WeekendPage() {
                 <ScrollReveal>
                   <PaceSpreadChart pace={pace.data} />
                 </ScrollReveal>
+              ) : pace.error ? (
+                <LoadFailed what="the pace spread" />
               ) : (
                 <SkeletonCard label="Pace spread" className="min-h-[600px]" />
               )}
@@ -898,6 +925,8 @@ export function WeekendPage() {
                   <ScrollReveal delay={0.06}>
                     <DegradationChart data={degradation.data} />
                   </ScrollReveal>
+                ) : degradation.error ? (
+                  <LoadFailed what="tyre degradation" />
                 ) : (
                   <SkeletonCard label="Tyre degradation" className="min-h-[540px]" />
                 )}
@@ -909,6 +938,8 @@ export function WeekendPage() {
                       <Results rows={results.data} />
                     </div>
                   </ScrollReveal>
+                ) : results.error ? (
+                  <LoadFailed what="the finishing order" />
                 ) : (
                   <SkeletonCard label="Finishing order" className="min-h-[400px] w-full" />
                 )}

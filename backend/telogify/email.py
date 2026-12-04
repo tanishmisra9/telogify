@@ -266,8 +266,8 @@ def render_email_plaintext(
     if pace_spread is not None:
         lines.append("SUNDAY'S FRONT RUNNERS")
         lines.append(
-            f"{pace_spread['fastest']} set the pace this weekend. Here's how much time the "
-            "next three lost, every single lap."
+            f"{pace_spread['fastest']} set the pace this weekend. Here's how far back the "
+            "next three were on median race pace, per lap."
         )
         for name, gap in pace_spread["rows"]:
             lines.append(f"  {name}: {gap}")
@@ -883,7 +883,7 @@ def _nb_pace_spread_html(pace_spread: dict | None, base_url: str) -> str:
         )
     inner = (
         f'<p style="font-size:15px;margin:0 0 10px;">{fastest} set the pace this weekend. '
-        f"Here&rsquo;s how much time the next three lost, every single lap.</p>"
+        f"Here&rsquo;s how far back the next three were on median race pace, per lap.</p>"
         # width="100%" alone isn't enough: table-layout defaults to auto, which still grows the
         # table past 100% if a row's content (the unbreakable bar+value run) needs more room --
         # and the bar's max-width (see .pace-bar) would then resolve against that inflated width
@@ -1557,6 +1557,8 @@ def render_verification_email(token: str) -> str:
     One click and you're on the grid.
   </p>
 
+{_nb_cta(link, "CONFIRM MY EMAIL")}
+
   <p style="{para}margin:14px 0 0;">
     Button not working? Paste this into your browser:<br>
     <a href="{html.escape(link)}" style="color:#0a0a0a;word-break:break-all;">{html.escape(link)}</a>
@@ -1570,8 +1572,6 @@ def render_verification_email(token: str) -> str:
   <p style="{para}margin:14px 0 0;">
     You are receiving this because this email address was entered at {site}.
   </p>
-
-{_nb_cta(link, "SIGN THE CONTRACT")}
 """
     # Footer is the copyright alone. The provenance line and the expiry notice both moved up into
     # the body: they are the two things a reader deciding whether to trust this needs, and
@@ -1614,7 +1614,7 @@ def render_welcome_email(unsub_token: str) -> str:
   <p style="font-family:{_NB_SANS_FONT};font-size:16px;line-height:1.55;color:#0a0a0a;margin:14px 0 44px;">
     After every race weekend you get three insights built from the session telemetry, not from
     the broadcast: what the cars actually did through the corners, on the straights, and over a
-    stint. Plus two reads on qualifying pace and the constructor pace spread.
+    stint. Plus one qualifying insight and the team race-pace gaps.
   </p>
 """
     footer = (
@@ -1636,8 +1636,8 @@ def render_welcome_plaintext(unsub_token: str) -> str:
         "",
         "After every race weekend you get three insights built from the session telemetry,",
         "not from the broadcast: what the cars actually did through the corners, on the",
-        "straights, and over a stint. Plus two reads on qualifying pace and the constructor",
-        "pace spread.",
+        "straights, and over a stint. Plus one qualifying insight and the team race-pace",
+        "gaps.",
         "",
         f"Unsubscribe: {unsubscribe_url(unsub_token)}",
     ])

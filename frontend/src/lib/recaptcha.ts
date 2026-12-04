@@ -33,9 +33,25 @@ export function loadRecaptcha(): void {
   document.head.appendChild(script)
 }
 
-/** A fresh token, or '' when reCAPTCHA is not configured or not ready yet. */
+const LOAD_TIMEOUT_MS = 5000
+
+// A fast submit (autofill) can beat the async script. A blocked script never loads, so give up.
+function scriptReady(): Promise<void> {
+  const script = document.getElementById(SCRIPT_ID)
+  if (window.grecaptcha || !script) return Promise.resolve()
+  return new Promise((resolve) => {
+    const done = () => resolve()
+    script.addEventListener('load', done, { once: true })
+    script.addEventListener('error', done, { once: true })
+    setTimeout(done, LOAD_TIMEOUT_MS)
+  })
+}
+
+/** A fresh token, or '' when reCAPTCHA is not configured or could not load. */
 export async function recaptchaToken(): Promise<string> {
-  if (!SITE_KEY || !window.grecaptcha) return ''
+  if (!SITE_KEY) return ''
+  await scriptReady()
+  if (!window.grecaptcha) return ''
   try {
     await new Promise<void>((resolve) => window.grecaptcha!.ready(resolve))
     return await window.grecaptcha!.execute(SITE_KEY, { action: RECAPTCHA_ACTION })

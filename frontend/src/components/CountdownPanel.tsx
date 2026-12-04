@@ -94,8 +94,6 @@ export function CountdownPanel({
           wrapped rows land aligned. 2 columns (2x2) below `sm`, all 4 in one row at `sm` and up. */}
       <div
         className={`grid grid-cols-[repeat(2,auto)] sm:grid-cols-[repeat(4,auto)] ${title ? (compact ? 'mt-6' : 'mt-10') : 'mt-8'} ${compact ? 'gap-x-6' : 'gap-x-10'} gap-y-4`}
-        aria-live="polite"
-        aria-atomic="true"
       >
         {parts(target).map(([label, value]) => (
           <div key={label} className="flex items-baseline gap-2">

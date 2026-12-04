@@ -1,4 +1,5 @@
 import { Link, Navigate, useParams } from 'react-router-dom'
+import { LoadFailed } from '@/components/LoadFailed'
 import { Tooltip } from '@/components/Tooltip'
 import { BackHomeButton } from '@/components/BackHomeButton'
 import { BackToTopButton } from '@/components/BackToTopButton'
@@ -127,7 +128,7 @@ function SeasonView({ year }: { year: number }) {
           <p className="max-w-3xl text-lg leading-relaxed text-muted">{seasonStatusLine(wrap.data?.progress)}</p>
           {/* Two distinct choices (as two kicker links side by side they read as one label); what each gives is in its
               tooltip. Not gated on a request: they only need the year, and waiting made them pop in late. */}
-          <div data-export="omit" className="grid shrink-0 grid-cols-2 gap-4 sm:flex">
+          <div data-export="omit" className={`grid shrink-0 grid-cols-2 gap-4 sm:flex ${season.error ? 'hidden' : ''}`}>
             <Tooltip label="A page to read or save as PDF" className="relative flex">
               <Link to={`/trends/${year}/report`} className={OPTION}>
                 Season report
@@ -158,7 +159,12 @@ function SeasonView({ year }: { year: number }) {
             placeholder={<SkeletonCard className="min-h-[880px] sm:min-h-[681px]" />}
           >
             {season.error ? (
-              <p className="text-sm text-muted">No season data for {year}.</p>
+              <div className="flex flex-col items-start gap-4">
+                <LoadFailed what={`the ${year} season`} />
+                <Link to="/trends" className="text-accent-text underline">
+                  Go to the latest season
+                </Link>
+              </div>
             ) : rows.length > 0 ? (
               <div data-export-card className="glass relative rounded-panel p-6">
                 <RankingCornerExport name="Pace ranking" />
@@ -368,8 +374,12 @@ function SeasonRedirect() {
         </p>
       </BlurFade>
 
-      {weekends.error && <p className="mt-8 text-muted">API offline.</p>}
-      {weekends.data && years.length === 0 && <p className="mt-8 text-muted">No seasons ingested yet.</p>}
+      {weekends.error && (
+        <div className="mt-8">
+          <LoadFailed what="the season list" />
+        </div>
+      )}
+      {weekends.data && years.length === 0 && <p className="mt-8 text-muted">No season data yet.</p>}
     </main>
   )
 }

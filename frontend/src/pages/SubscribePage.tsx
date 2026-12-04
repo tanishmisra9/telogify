@@ -4,20 +4,21 @@ import { BlurFade } from '@/components/BlurFade'
 import { apiPost } from '@/lib/api'
 import { loadRecaptcha, recaptchaEnabled, recaptchaToken } from '@/lib/recaptcha'
 
-type Status = 'idle' | 'submitting' | 'done' | 'invalid' | 'throttled' | 'error'
+type Status = 'idle' | 'submitting' | 'done' | 'invalid' | 'throttled' | 'captcha' | 'error'
 
 const ERROR_COPY: Partial<Record<Status, string>> = {
   invalid: 'That address does not look right. Check it and try again.',
-  throttled: 'Too many attempts from here. Give it an hour and try again.',
+  throttled: 'Too many requests for now. Check your inbox and spam for a link already sent, or try again in an hour.',
+  captcha: "Our spam check couldn't run. Turn off content blockers for this page, reload and try again.",
   error: 'Something went wrong at our end. Try again in a moment.',
 }
 
 export function SubscribePage() {
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState<Status>('idle')
-  // Honeypot. Named like a field a form-filling bot expects to find, kept out of the tab order
-  // and out of the accessibility tree so no real user ever meets it.
-  const [company, setCompany] = useState('')
+  // Honeypot, kept out of the tab order and the accessibility tree so no real user meets it. Its name
+  // must mean nothing to autofill: a field called "company" gets filled for real people.
+  const [trap, setTrap] = useState('')
   const doneRef = useRef<HTMLParagraphElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -36,7 +37,7 @@ export function SubscribePage() {
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     if (status === 'submitting') return
-    if (company) {
+    if (trap) {
       // Silently accept: telling a bot it was caught just teaches it what to avoid.
       setStatus('done')
       return
@@ -56,7 +57,7 @@ export function SubscribePage() {
       setStatus('done')
     } catch (err) {
       const code = err instanceof Error ? err.message : ''
-      setStatus(code === '422' ? 'invalid' : code === '429' ? 'throttled' : 'error')
+      setStatus(code === '422' ? 'invalid' : code === '429' ? 'throttled' : code === '400' ? 'captcha' : 'error')
     }
   }
 
@@ -136,15 +137,15 @@ export function SubscribePage() {
 
                 {/* Off-screen rather than display:none so a naive bot still fills it. */}
                 <div aria-hidden="true" className="absolute left-[-9999px] h-px w-px overflow-hidden">
-                  <label htmlFor="company">Company</label>
+                  <label htmlFor="hp_field">Leave this empty</label>
                   <input
-                    id="company"
-                    name="company"
+                    id="hp_field"
+                    name="hp_field"
                     type="text"
                     tabIndex={-1}
                     autoComplete="off"
-                    value={company}
-                    onChange={(e) => setCompany(e.target.value)}
+                    value={trap}
+                    onChange={(e) => setTrap(e.target.value)}
                   />
                 </div>
 

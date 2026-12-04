@@ -5,6 +5,17 @@ export type Release = { version: string; date: string; changes: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.10.2',
+    date: '2026-12-03',
+    changes: [
+      "A round that has not run no longer shows as analysed, and the latest weekend link opens the newest one with insights.",
+      "Signup says what went wrong when the spam check cannot run, and its hourly limit now counts each visitor separately.",
+      "A used confirmation link no longer tells subscribers it failed, and a delayed welcome email no longer breaks confirmation.",
+      "A card that fails to load says so and offers a retry.",
+      "Corrected wording in the emails and on the site about what the figures and the digest contain.",
+    ],
+  },
+  {
     version: '1.10.1',
     date: '2026-12-03',
     changes: ['The home and Trends buttons now share one shape, two to a row on phones.'],
