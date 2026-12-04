@@ -24,45 +24,52 @@ function InsightCard({ item }: { item: QualiInsightItem }) {
   const [open, setOpen] = useState(false)
   const isMobile = useIsMobile()
   const Head = isMobile ? 'button' : 'div'
+  const head = (
+    <Head
+      {...(isMobile ? { type: 'button' as const, onClick: () => setOpen((o) => !o), 'aria-expanded': open } : {})}
+      className="flex w-full items-start justify-between gap-3 text-left"
+    >
+      <div className="flex items-start gap-2.5">
+        {item.team && <TeamRule team={item.team} className="mt-1.5 w-[4px]" />}
+        <p className="font-display text-xl font-semibold leading-snug tracking-tight text-ink">
+          {bindMetricSpaces(item.header)}
+        </p>
+      </div>
+      <span
+        // Same 40px tap-target convention as Insight.tsx's chevron: the hover-color area is
+        // scoped to the icon, not the whole (also-clickable) header row.
+        className="-m-3 flex shrink-0 items-center justify-center rounded-full p-3 text-muted transition-colors hover:bg-accent/10 hover:text-accent-text active:bg-accent/20 md:hidden"
+      >
+        <m.svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden
+          animate={{ rotate: open ? 180 : 0 }}
+          transition={expandTransition}
+        >
+          <path d="m6 9 6 6 6-6" />
+        </m.svg>
+      </span>
+    </Head>
+  )
   return (
     <div
       className="rounded-panel border border-border p-5"
       style={item.team ? { backgroundColor: teamColorWithAlpha(item.team, 0.09) } : undefined}
     >
-      <Head
-        {...(isMobile ? { type: 'button' as const, onClick: () => setOpen((o) => !o), 'aria-expanded': open } : {})}
-        className="flex w-full items-start justify-between gap-3 text-left"
-      >
-        <div className="flex items-start gap-2.5">
-          {item.team && <TeamRule team={item.team} className="mt-1.5 w-[4px]" />}
-          <p className="font-display text-xl font-semibold leading-snug tracking-tight text-ink">
-            {bindMetricSpaces(item.header)}
-          </p>
-        </div>
-        <Tooltip label={open ? 'Hide the explanation' : 'Read why'}>
-          <span
-            // Same 40px tap-target convention as Insight.tsx's chevron: the hover-color area is
-            // scoped to the icon, not the whole (also-clickable) header row.
-            className="-m-3 flex shrink-0 items-center justify-center rounded-full p-3 text-muted transition-colors hover:bg-accent/10 hover:text-accent-text active:bg-accent/20 md:hidden"
-          >
-            <m.svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden
-              animate={{ rotate: open ? 180 : 0 }}
-              transition={expandTransition}
-            >
-              <path d="m6 9 6 6 6-6" />
-            </m.svg>
-          </span>
+      {isMobile ? (
+        <Tooltip label={open ? 'Hide the explanation' : 'Read why'} className="relative flex" passthrough>
+          {head}
         </Tooltip>
-      </Head>
+      ) : (
+        head
+      )}
       {/* Desktop: always shown, nothing to animate. Mobile: animated height/opacity collapse,
           matching every other disclosure on the site instead of CSS `hidden`'s instant snap. */}
       <div className="hidden md:block">

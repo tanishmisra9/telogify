@@ -32,6 +32,7 @@ import { Skeleton, SkeletonCard } from '@/components/Skeleton'
 import { Tooltip } from '@/components/Tooltip'
 import { ExportSource } from '@/lib/exportSource'
 import { useIsMobile } from '@/lib/useIsMobile'
+import { nextCountdownSession } from '@/lib/nextCountdown'
 import { clipCeiling } from '@/lib/barAxis'
 import { expandTransition } from '@/lib/motion'
 import { practiceViewLabel } from '@/lib/practice'
@@ -459,9 +460,7 @@ function WeekendView() {
     return null
   }
 
-  const nextUp = (sessions.data ?? []).find(
-    (s) => s.status !== 'loaded' && s.date_utc != null && new Date(s.date_utc).getTime() > Date.now(),
-  )?.session_type
+  const nextUp = nextCountdownSession(sessions.data ?? [], practiceHappened, Date.now())
 
   const practiceNoData =
     !sectors.error &&
@@ -596,6 +595,7 @@ function WeekendView() {
       </LoadingSwap>
 
       <JumpLinks
+        pending={topReady && sessionsLoaded ? undefined : ['Insights', 'Practice', 'Qualifying', 'Race']}
         sections={navSections
           .filter((s) => ['insights', 'practice', 'sprint-qualifying', 'sprint', 'qualifying', 'race'].includes(s.id))
           .map((s) => ({ id: s.id, label: s.label }))}
@@ -618,7 +618,7 @@ function WeekendView() {
         ))}
       </div>
 
-      <section id="insights" className="mt-10 scroll-mt-24">
+      <section id="insights" className="mt-10 scroll-mt-4">
         <LoadingSwap
           loading={!topReady}
           delay={0.08}
@@ -685,7 +685,7 @@ function WeekendView() {
         </LoadingSwap>
       </section>
 
-      <section id="practice" className="mt-20 scroll-mt-24">
+      <section id="practice" className="mt-20 scroll-mt-4">
         <CollapsibleSection title="Practice" delay={0.16} defaultOpen={!raceHappened}>
           <div data-export-scope>
           {practiceSessionsIngested.length > 1 ? (
@@ -755,7 +755,7 @@ function WeekendView() {
                 <SkeletonCard label="Team ranking" className="min-h-[1608px] sm:min-h-[1345px]" />
               )}
               {practiceRanking.data && practiceRanking.data.rows.length > 0 && (
-                <div id="practice-team-ranking" className="scroll-mt-24">
+                <div id="practice-team-ranking" className="scroll-mt-4">
                   <ScrollReveal delay={0.12}>
                     <PracticeTeamRanking data={practiceRanking.data} />
                   </ScrollReveal>
@@ -768,7 +768,7 @@ function WeekendView() {
       </section>
 
       {isSprintWeekend && (
-        <section id="sprint-qualifying" className="mt-20 scroll-mt-24">
+        <section id="sprint-qualifying" className="mt-20 scroll-mt-4">
           <CollapsibleSection title="Sprint Qualifying" delay={0.2}>
             <SessionGate
               sessionsLoaded={sessionsLoaded}
@@ -801,13 +801,13 @@ function WeekendView() {
                   <SkeletonCard label="Car character" className="min-h-[520px]" />
                 )}
                 {(sprintQualiSegments.data?.segments.length ?? 0) > 0 && sprintQualiSegments.data && (
-                  <div id="sprint-quali-results" className="min-w-0 scroll-mt-24">
+                  <div id="sprint-quali-results" className="min-w-0 scroll-mt-4">
                     <ScrollReveal>
                       <QualiSegmentsChart data={sprintQualiSegments.data} sprint />
                     </ScrollReveal>
                   </div>
                 )}
-                <div id="fight-to-sprint-pole" className="hidden scroll-mt-24 md:block">
+                <div id="fight-to-sprint-pole" className="hidden scroll-mt-4 md:block">
                   {sprintQualiTrace.data ? (
                     <ScrollReveal delay={0.06}>
                       <FightToPoleChart key={`${year}-${round}`} data={sprintQualiTrace.data} sprint />
@@ -826,7 +826,7 @@ function WeekendView() {
       )}
 
       {isSprintWeekend && (
-        <section id="sprint" className="mt-20 scroll-mt-24">
+        <section id="sprint" className="mt-20 scroll-mt-4">
           <CollapsibleSection title="Sprint" delay={0.24}>
             <SessionGate
               sessionsLoaded={sessionsLoaded}
@@ -852,7 +852,7 @@ function WeekendView() {
         </section>
       )}
 
-      <section id="qualifying" className="mt-20 scroll-mt-24">
+      <section id="qualifying" className="mt-20 scroll-mt-4">
         <CollapsibleSection title="Qualifying" delay={0.32}>
           <SessionGate
             sessionsLoaded={sessionsLoaded}
@@ -883,13 +883,13 @@ function WeekendView() {
               {/* No skeleton on purpose: an API that predates the route, or a round ingested before segment times
                   were stored, has no segments, and a reserved placeholder would collapse and shift what is below. */}
               {(qualiSegments.data?.segments.length ?? 0) > 0 && qualiSegments.data && (
-                <div id="quali-results" className="min-w-0 scroll-mt-24">
+                <div id="quali-results" className="min-w-0 scroll-mt-4">
                   <ScrollReveal>
                     <QualiSegmentsChart data={qualiSegments.data} />
                   </ScrollReveal>
                 </div>
               )}
-              <div id="fight-to-pole" className="hidden scroll-mt-24 md:block">
+              <div id="fight-to-pole" className="hidden scroll-mt-4 md:block">
                 {qualiTrace.data ? (
                   <ScrollReveal delay={0.06}>
                     <FightToPoleChart key={`${year}-${round}`} data={qualiTrace.data} />
@@ -906,7 +906,7 @@ function WeekendView() {
         </CollapsibleSection>
       </section>
 
-      <section id="race" className="mt-20 scroll-mt-24">
+      <section id="race" className="mt-20 scroll-mt-4">
         <CollapsibleSection title="Race" delay={0.4}>
           <SessionGate
             sessionsLoaded={sessionsLoaded}
@@ -925,7 +925,7 @@ function WeekendView() {
             noData={raceNoData}
           >
             <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
-              <div id="finishing-order" className="min-w-0 scroll-mt-24">
+              <div id="finishing-order" className="min-w-0 scroll-mt-4">
                 {results.data ? (
                   <ScrollReveal>
                     <div data-export-card className="glass w-full rounded-panel p-5 sm:p-6">
@@ -950,7 +950,7 @@ function WeekendView() {
               {/* No skeleton on purpose (same reasoning as race start below): a round ingested before top speeds existed, or
                   an API that predates the endpoint, has no rows, and a reserved placeholder would collapse and shift the page. */}
               {(raceTopSpeeds.data?.drivers.length ?? 0) > 0 && raceTopSpeeds.data && (
-                <div id="top-speeds" className="min-w-0 scroll-mt-24">
+                <div id="top-speeds" className="min-w-0 scroll-mt-4">
                   <ScrollReveal>
                     <RaceTopSpeedChart data={raceTopSpeeds.data} />
                   </ScrollReveal>
@@ -961,13 +961,13 @@ function WeekendView() {
                   API that predates the endpoint), and a reserved ~1.4k px placeholder would collapse
                   and shift everything below it. The card simply appears when it has rows. */}
               {(raceStart.data?.rows.length ?? 0) > 0 && raceStart.data && (
-                <div id="race-start" className="min-w-0 scroll-mt-24">
+                <div id="race-start" className="min-w-0 scroll-mt-4">
                   <ScrollReveal>
                     <RaceStartChart data={raceStart.data} />
                   </ScrollReveal>
                 </div>
               )}
-              <div id="tyre-degradation" className="min-w-0 scroll-mt-24">
+              <div id="tyre-degradation" className="min-w-0 scroll-mt-4">
                 {degradation.data ? (
                   <ScrollReveal delay={0.06}>
                     <DegradationChart data={degradation.data} />
@@ -981,7 +981,7 @@ function WeekendView() {
               {/* No skeleton on purpose: a round with no status or stints (an API that predates them, or a position-only
                   degraded round) has no views, and a reserved placeholder would collapse and shift the page. */}
               {results.data && availableViews(results.data).length > 0 && (
-                <div id="race-results" className="min-w-0 scroll-mt-24">
+                <div id="race-results" className="min-w-0 scroll-mt-4">
                   <ScrollReveal delay={0.12}>
                     <RaceResultsChart rows={results.data} />
                   </ScrollReveal>

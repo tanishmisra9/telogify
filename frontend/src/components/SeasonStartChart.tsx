@@ -186,7 +186,7 @@ export function SeasonStartChart({ data, activeView }: { data: SeasonStartData; 
       />
 
       <div className="mt-6 border-t border-border pt-5">
-        <TeamSelectLegend rows={legendRows} selected={selected} onToggle={toggle} isFiltering={isFiltering} stackValue={isMobile} />
+        <TeamSelectLegend rows={legendRows} selected={selected} onToggle={toggle} isFiltering={isFiltering} stackValue={isMobile} noun={activeView === 'pu' ? 'power unit' : 'team'} />
       </div>
       <HowToRead className="mt-3">
         Hollow points are rounds where only 0 to 100 km/h could be read (the first braking zone comes before

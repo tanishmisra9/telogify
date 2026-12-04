@@ -177,7 +177,7 @@ export function RankingTable({
                 {/* On a phone an unchanged place is a lone dash under the figure: left to screen readers there. */}
                 <span className={r.formPlaces === 0 ? 'max-sm:sr-only' : undefined}>
                 {arrowEl && hint ? (
-                  <Tooltip label={hint} align="end" wrap>
+                  <Tooltip label={hint} align="end" wrap passthrough>
                     {/* The glyph is hidden from screen readers ("▲1" read as "black up-pointing triangle", "–" as
                         "en dash"); they get the tooltip's sentence instead. */}
                     <button type="button" className="cursor-default">

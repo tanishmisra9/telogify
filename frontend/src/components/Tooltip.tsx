@@ -28,6 +28,7 @@ export function Tooltip({
   wrap = false,
   className = 'relative inline-flex',
   passthrough = false,
+  as: Wrapper = 'span',
 }: {
   label: string
   children: ReactElement
@@ -39,6 +40,8 @@ export function Tooltip({
   className?: string
   // For stacked rows: the bubble lies over the next row, so it must not catch the pointer on its way there.
   passthrough?: boolean
+  // 'g' when the trigger lives inside an svg (the bubble is portaled to <body>, so it stays HTML).
+  as?: 'span' | 'g'
 }) {
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
@@ -46,7 +49,7 @@ export function Tooltip({
   const reduce = useReducedMotion()
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const autoHideTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const wrapperRef = useRef<HTMLSpanElement>(null)
+  const wrapperRef = useRef<Element>(null)
   const bubbleRef = useRef<HTMLSpanElement>(null)
 
   const openRef = useRef(false)
@@ -118,8 +121,8 @@ export function Tooltip({
     : children
 
   return (
-    <span
-      ref={wrapperRef}
+    <Wrapper
+      ref={wrapperRef as React.Ref<never>}
       className={className}
       onMouseEnter={() => show(performance.now() - lastHiddenAt < SKIP_DELAY_MS ? 0 : SHOW_DELAY_MS)}
       onMouseLeave={leave}
@@ -152,6 +155,6 @@ export function Tooltip({
         </AnimatePresence>,
         document.body,
       )}
-    </span>
+    </Wrapper>
   )
 }

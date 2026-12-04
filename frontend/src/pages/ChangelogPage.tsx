@@ -24,7 +24,7 @@ export function ChangelogPage() {
       </BlurFade>
       <ol className="mt-8">
         {CHANGELOG.map(({ version, date, changes }, i) => (
-          <li key={version} id={`v${version}`} className="scroll-mt-24 border-b border-border">
+          <li key={version} id={`v${version}`} className="scroll-mt-4 border-b border-border">
             <ScrollReveal delay={i < 6 ? 0.04 * i : 0} className="grid gap-2 py-6 md:grid-cols-[12rem_1fr] md:gap-8">
               <div>
                 <h2 className="num text-2xl font-bold text-accent-text">{version}</h2>

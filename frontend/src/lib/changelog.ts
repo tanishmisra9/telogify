@@ -5,6 +5,16 @@ export type Release = { version: string; date: string; changes: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.13.1',
+    date: '2026-12-03',
+    changes: [
+      "A race weekend keeps its countdown to the next session after first practice.",
+      "Section jumps land just under the header, and the side rail's arrows keep stepping.",
+      "Tooltips no longer block the control under them, and each qualifying segment toggle is named.",
+      "Power unit charts say power unit, a season with only practice says it has nothing to rank, and the page no longer shifts when the jump links load.",
+    ],
+  },
+  {
     version: '1.13.0',
     date: '2026-12-03',
     changes: [

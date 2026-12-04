@@ -103,7 +103,9 @@ export function TeamSelectLegend({
   onToggle,
   isFiltering,
   stackValue = false,
+  noun = 'team',
 }: {
+  noun?: 'team' | 'power unit'
   rows: TeamSelectRow[]
   selected: Set<string>
   onToggle: (team: string) => void
@@ -117,7 +119,7 @@ export function TeamSelectLegend({
   return (
     <div>
       <div data-export="omit" className="mb-2 flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <p className="text-sm text-muted">Select a team to show only its line.</p>
+        <p className="text-sm text-muted">Select a {noun} to show only its line.</p>
         {isFiltering && (
           <Tooltip label="Clear the selection and draw every line again" align="end">
             <button
@@ -125,7 +127,7 @@ export function TeamSelectLegend({
               onClick={() => selected.forEach(onToggle)}
               className="min-h-11 cursor-pointer text-sm text-accent-text underline"
             >
-              Show all teams
+              Show all {noun}s
             </button>
           </Tooltip>
         )}

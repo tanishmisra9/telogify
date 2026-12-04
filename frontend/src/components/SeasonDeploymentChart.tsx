@@ -251,6 +251,7 @@ export function SeasonDeploymentChart({
 
         <div className="mt-6 border-t border-border pt-5">
           <TeamSelectLegend
+            noun={view === 'pu' ? 'power unit' : 'team'}
             rows={rows.map((row) => {
               // Power units carry their ranking's form arrow (teams have no per-team ranking here).
               const rk = view === 'pu' ? ranking.find((r) => r.pu === row) : undefined

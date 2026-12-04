@@ -1,3 +1,4 @@
+import { Tooltip } from '@/components/Tooltip'
 // The header of one ladder band: (optionally) a rule across the top, the band title and a count. With `onToggle` the whole
 // strip is a fold toggle (a full-width target, keyboard operable, with a chevron): the qualifying segments use that. Without
 // it the header is plain text: the race columns are not foldable, and they share ONE rule drawn by the chart (`rule={false}`).
@@ -17,8 +18,10 @@ export function LadderStrip({
     <>
       {rule && <line x1={x0} x2={x1} y1={top} y2={top} stroke="var(--color-ink)" strokeWidth={1.5} />}
       {onToggle ? (
+        // aria-label: each toggle's name says which segment it folds
+        <Tooltip as="g" className="" passthrough label={open ? 'Fold this segment away' : 'Show this segment'}>
         <g
-          role="button" tabIndex={0} aria-expanded={open}
+          role="button" tabIndex={0} aria-expanded={open} aria-label={count ? `${name}, ${count}` : name}
           className="cursor-pointer outline-hidden hover:[&>rect]:fill-[var(--color-border)] focus-visible:[&>rect]:stroke-[var(--color-accent)]"
           onClick={onToggle}
           onKeyDown={(e) => {
@@ -28,8 +31,6 @@ export function LadderStrip({
             }
           }}
         >
-          {/* the shared Tooltip is HTML and cannot live inside an svg */}
-          <title>{open ? 'Fold this segment away' : 'Show this segment'}</title>
           <rect x={x0 - 6} y={top + 1} width={x1 - x0 + 12} height={44} fill="transparent" stroke="transparent" strokeWidth={2} />
           {title}
           <path
@@ -39,6 +40,7 @@ export function LadderStrip({
             fill="none" stroke="var(--color-ink)" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round"
           />
         </g>
+        </Tooltip>
       ) : (
         title
       )}

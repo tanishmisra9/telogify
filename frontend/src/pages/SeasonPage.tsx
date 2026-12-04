@@ -151,9 +151,12 @@ function SeasonView({ year }: { year: number }) {
         </div>
       </BlurFade>
 
-      <JumpLinks sections={navSections.map((s) => ({ id: s.id, label: JUMP_LABEL[s.id] ?? s.label }))} />
+      <JumpLinks
+        pending={season.loading || raceStart.loading || deployment.loading ? Object.values(JUMP_LABEL) : undefined}
+        sections={navSections.map((s) => ({ id: s.id, label: JUMP_LABEL[s.id] ?? s.label }))}
+      />
 
-      <section id="ranking" className="mt-16 scroll-mt-24">
+      <section id="ranking" className="mt-16 scroll-mt-4">
         <CollapsibleSection title="Pace ranking" delay={0.08}>
           {/* Lede first: what is ranked and what the arrow means is read BEFORE the table. LoadingSwap
               reserves the real footprint while loading (heights measured from the rendered panels). Its
@@ -189,12 +192,14 @@ function SeasonView({ year }: { year: number }) {
                     ' A "partial data" or "low data" tag marks a team seen in too few rounds to read at full confidence.'}
                 </p>
               </div>
-            ) : null}
+            ) : (
+              <p className="text-muted">No race or qualifying data for {year} yet.</p>
+            )}
           </LoadingSwap>
 
           {/* Always rendered (not gated on rows.length) so the swap stays in place instead of popping in. */}
           {(season.loading || rows.length > 0) && (
-            <div id="gap-by-round" className="scroll-mt-24">
+            <div id="gap-by-round" className="scroll-mt-4">
               <SubTitle lede={`Round by round: how far each team was from the fastest. A line near the top ran at the front; a line dropping away lost ground. ${LEGEND_ARROW_KEY}`}>
                 Gap by round
               </SubTitle>
@@ -214,7 +219,7 @@ function SeasonView({ year }: { year: number }) {
       {(season.loading || rows.length > 0) && (
         <>
           {(raceStart.loading || hasRaceStart) && (
-            <section id="race-starts" className="mt-20 scroll-mt-24">
+            <section id="race-starts" className="mt-20 scroll-mt-4">
               <CollapsibleSection title="Race start ranking" delay={0.24}>
                 <LoadingSwap
                   loading={raceStart.loading}
@@ -229,7 +234,7 @@ function SeasonView({ year }: { year: number }) {
           )}
 
           {(deployment.loading || hasDeployment) && (
-            <section id="deployment" className="mt-20 scroll-mt-24">
+            <section id="deployment" className="mt-20 scroll-mt-4">
               <CollapsibleSection title="Deployment ranking" delay={0.32}>
                 <LoadingSwap
                   loading={deployment.loading}

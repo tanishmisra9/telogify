@@ -146,6 +146,7 @@ function ExportMenu({ anchor, name, onClose, onDownload }: {
         <span className={LABEL_CLS}>Format</span>
         <ChartTabs
           ariaLabel="Format: PNG or JPEG"
+          passthrough
           active={prefs.format}
           onChange={(format) => update({ format })}
           tabs={[{ value: 'png', label: 'PNG', hint: 'Sharpest image, larger file' }, { value: 'jpeg', label: 'JPEG', hint: 'Smaller file, easier to share' }]}
@@ -155,12 +156,13 @@ function ExportMenu({ anchor, name, onClose, onDownload }: {
         <span className={LABEL_CLS}>Aspect</span>
         <ChartTabs
           ariaLabel="Aspect: card shape or 16:9 frame"
+          passthrough
           active={prefs.aspect}
           onChange={(aspect) => update({ aspect })}
           tabs={[{ value: 'card', label: 'Card', hint: 'Keep the card’s own shape' }, { value: '16x9', label: '16:9', hint: 'Fit the card into a widescreen frame' }]}
         />
       </div>
-      <Tooltip className="relative flex flex-col" label="Saves the image to your device with these settings">
+      <Tooltip passthrough className="relative flex flex-col" label="Saves the image to your device with these settings">
         <button
           ref={downloadRef}
           type="button"

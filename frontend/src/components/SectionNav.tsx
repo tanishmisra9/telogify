@@ -59,7 +59,7 @@ export function SectionNav({ sections }: { sections: NavSection[] }) {
       aria-label="Section navigation"
       className="fixed left-8 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-center gap-4 min-[1400px]:flex"
     >
-      <Tooltip label="Scroll up one section" align="start">
+      <Tooltip passthrough label="Scroll up one section" align="start">
         <button
           type="button"
           onClick={() => sections[activeIndex - 1] && jumpToSection(sections[activeIndex - 1].id)}
@@ -74,7 +74,7 @@ export function SectionNav({ sections }: { sections: NavSection[] }) {
       </Tooltip>
       <div className="flex flex-col gap-3.5">
         {sections.map((s) => (
-          <Tooltip key={s.id} label={`Jump to ${s.label}`} align="start">
+          <Tooltip passthrough key={s.id} label={`Jump to ${s.label}`} align="start">
             <button
               type="button"
               onClick={() => jumpToSection(s.id)}
@@ -89,7 +89,7 @@ export function SectionNav({ sections }: { sections: NavSection[] }) {
           </Tooltip>
         ))}
       </div>
-      <Tooltip label="Scroll down one section" align="start">
+      <Tooltip passthrough label="Scroll down one section" align="start">
         <button
           type="button"
           onClick={() => sections[activeIndex + 1] && jumpToSection(sections[activeIndex + 1].id)}

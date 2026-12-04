@@ -18,11 +18,14 @@ export function ChartTabs<T extends string>({
   active,
   onChange,
   ariaLabel,
+  passthrough = false,
 }: {
   tabs: ChartTab<T>[]
   active: T
   onChange: (value: T) => void
   ariaLabel: string
+  // Tooltips that lie over another control (a menu's stacked rows) must not catch the pointer.
+  passthrough?: boolean
 }) {
   return (
     <div className="flex items-center gap-5" role="group" aria-label={ariaLabel}>
@@ -42,7 +45,7 @@ export function ChartTabs<T extends string>({
           </button>
         )
         return (
-          <Tooltip key={tab.value} label={tab.hint}>
+          <Tooltip key={tab.value} label={tab.hint} passthrough={passthrough}>
             {button}
           </Tooltip>
         )
