@@ -6,7 +6,7 @@ import { Tooltip } from '@/components/Tooltip'
 import { useAppSettled, useApi, type LatestInsight, type SeasonConstructorRow, type SeasonSnapshot, type SeasonWrap } from '@/lib/api'
 import { emptyBag, nextFromBag, type Bag } from '@/lib/shuffleBag'
 import { seasonFigures } from '@/lib/seasonStatus'
-import { BUTTON_BOX } from '@/lib/button'
+import { BUTTON_OUTLINE } from '@/lib/button'
 import { resolveTeamColor } from '@/lib/teamColors'
 
 // The home page once the newest season is over (GET /season/{y}/wrap `progress.complete`): these replace the
@@ -78,7 +78,7 @@ export function SeasonCompletePanel({ wrap }: { wrap: SeasonWrap }) {
           <div className="mt-8 flex flex-col items-start gap-4 border-t border-border pt-8 sm:flex-row sm:items-center sm:justify-between">
             <p className="font-display text-2xl tracking-tight">Get the first {wrap.year + 1} race in your inbox.</p>
             <Tooltip label="Go to the email signup" align="end">
-              <Link to="/subscribe" className={`${BUTTON_BOX} min-h-11 shrink-0 bg-surface px-5 text-xl`}>
+              <Link to="/subscribe" className={`${BUTTON_OUTLINE} min-h-11 shrink-0 px-5 text-xl`}>
                 Subscribe
               </Link>
             </Tooltip>
@@ -91,8 +91,7 @@ export function SeasonCompletePanel({ wrap }: { wrap: SeasonWrap }) {
 
 const SHUFFLE_EVERY_MS = 4000
 
-const SHUFFLE_BUTTON =
-  'lift inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-panel border-[1.5px] border-ink bg-surface px-5 font-display text-lg text-ink shadow-[3px_3px_0_var(--color-shadow)]'
+const SHUFFLE_BUTTON = `${BUTTON_OUTLINE} min-h-11 min-w-11 px-5 text-lg`
 
 // Off-season stand-in for "Latest insight": a random race insight from any weekend of the finished season, blurring
 // into the next every SHUFFLE_EVERY_MS (no repeat until every insight has shown, `lib/shuffleBag`). Pauses while

@@ -1,3 +1,4 @@
+import { BUTTON_FILLED } from '@/lib/button'
 import { useEffect } from 'react'
 import { useTitle } from '@/lib/useTitle'
 import { LoadFailed } from '@/components/LoadFailed'
@@ -115,7 +116,7 @@ export function SeasonReportPage() {
               type="button"
               onClick={() => !reportLoading && window.print()}
               aria-disabled={reportLoading}
-              className="lift inline-flex min-h-11 cursor-pointer aria-disabled:cursor-wait aria-disabled:opacity-60 items-center rounded-panel border-[1.5px] border-ink bg-accent px-5 font-display text-2xl text-accent-ink shadow-[4px_4px_0_var(--color-shadow)]"
+              className={`${BUTTON_FILLED} min-h-11 px-5 text-xl aria-disabled:cursor-wait aria-disabled:opacity-60`}
             >
               Save as PDF
             </button>

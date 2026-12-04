@@ -64,7 +64,6 @@ const KICKER = 'kicker mb-4 text-sm! text-accent-text'
 const HEADING = 'font-display text-[1.5625rem] font-semibold leading-[1.05] tracking-tight sm:text-[1.875rem] lg:text-[2.5rem]'
 const BODY = 'mt-4 max-w-[68ch] text-[17px] leading-relaxed text-ink'
 const SPLIT_GRID = 'items-start lg:grid-cols-[5fr_7fr] lg:gap-x-12'
-const SLOT_SPLIT = 'items-center lg:items-start'
 
 export function Insight({
   item,
@@ -171,11 +170,9 @@ export function Insight({
   // so body still lines up under the heading with no per-font-metrics arithmetic.
   // On a phone the numeral sits on its own row above the heading: beside it, it squeezed the body into a ~180px
   // column (one insight ran to ~22 lines). From sm it moves back beside the heading.
-  const gridCols = showSlot
-    ? `grid-cols-1 sm:grid-cols-[auto_1fr] sm:gap-x-5 ${split ? 'lg:grid-cols-[auto_5fr_7fr] lg:gap-x-10' : ''}`
-    : 'grid-cols-1'
+  const gridCols = showSlot ? 'grid-cols-1 sm:grid-cols-[auto_1fr] sm:gap-x-5' : 'grid-cols-1'
   // Wide split layout: the explanation sits beside the heading, in the last column.
-  const bodyBeside = !split ? '' : showSlot ? 'lg:col-start-3 lg:row-start-1' : 'lg:col-start-2 lg:row-start-1'
+  const bodyBeside = split ? 'lg:col-start-2 lg:row-start-1' : ''
   const contentCol = showSlot ? 'col-start-1 sm:col-start-2' : 'col-start-1'
   // Copy is a real interactive element inside the clickable card, so its click must not also bubble into
   // the card's toggle. There is deliberately no chevron: the card's whole upper region is already
@@ -193,7 +190,7 @@ export function Insight({
   const content = (
     <>
       {kicker && <p className={KICKER}>{kicker}</p>}
-      <div className={`grid ${!split ? 'items-center' : showSlot ? SLOT_SPLIT : SPLIT_GRID} ${gridCols}`}>
+      <div className={`grid ${split ? SPLIT_GRID : 'items-center'} ${gridCols}`}>
         {showSlot && (
           <span
             className="col-start-1 row-start-1 mb-3 font-display text-[2.7rem] font-semibold leading-none sm:mb-0 sm:text-[4.05rem]"

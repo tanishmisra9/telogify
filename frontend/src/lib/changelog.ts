@@ -5,6 +5,15 @@ export type Release = { version: string; date: string; changes: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.13.2',
+    date: '2026-12-04',
+    changes: [
+      "Buttons are now flat, square-cornered outlines that rise slightly on hover, in place of raised boxes, including the image download button.",
+      "Race weekend insights are back to the headline above the text.",
+      "The home page no longer asks you to subscribe a second time at the bottom.",
+    ],
+  },
+  {
     version: '1.13.1',
     date: '2026-12-03',
     changes: [

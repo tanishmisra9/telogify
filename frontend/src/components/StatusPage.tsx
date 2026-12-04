@@ -3,6 +3,7 @@ import { Tooltip } from '@/components/Tooltip'
 import { Link } from 'react-router-dom'
 import { BlurFade } from '@/components/BlurFade'
 import { Skeleton } from '@/components/Skeleton'
+import { ACTION_SIZE, BUTTON_FILLED, BUTTON_OUTLINE } from '@/lib/button'
 
 /** The persistent chassis for a short terminal page: min-h-[60vh] plus centred flex column so a
  * three-line page reads as deliberate rather than stranded at the top of the viewport. Mounted
@@ -88,9 +89,6 @@ export function CheckingPlaceholder({ heading }: { heading: string }) {
   )
 }
 
-const BUTTON_BASE =
-  'lift inline-flex items-center rounded-panel max-sm:w-full max-sm:justify-center border-[1.5px] border-ink px-6 py-2.5 font-display text-2xl shadow-[4px_4px_0_var(--color-shadow)] outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-bg'
-
 export function StatusLink({
   to,
   variant = 'secondary',
@@ -103,10 +101,10 @@ export function StatusLink({
   variant?: 'primary' | 'secondary'
   children: ReactNode
 }) {
-  const tone = variant === 'primary' ? 'bg-accent text-accent-ink' : 'bg-surface text-ink'
+  const tone = variant === 'primary' ? BUTTON_FILLED : BUTTON_OUTLINE
   return (
     <Tooltip label={hint}>
-      <Link to={to} className={`${BUTTON_BASE} ${tone}`}>
+      <Link to={to} className={`${tone} ${ACTION_SIZE}`}>
         {children}
       </Link>
     </Tooltip>
@@ -130,7 +128,7 @@ export function StatusButton({
         type="button"
         onClick={onClick}
         disabled={disabled}
-        className={`${BUTTON_BASE} bg-accent text-accent-ink disabled:opacity-60`}
+        className={`${BUTTON_FILLED} ${ACTION_SIZE}`}
       >
         {children}
       </button>

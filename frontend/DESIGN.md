@@ -22,7 +22,8 @@ both), never `--color-ink`, which is near-white at night and therefore *lightens
 
 **The signature: the hard printed-card offset.** `box-shadow: 4px 4px 0 var(--color-shadow)` —
 a flat, un-blurred offset, not the newer flat-border variant. Near-sharp corners
-(`--radius-panel: 2px`). Keep this on purpose; it is the one brutalist voice, not two.
+(`--radius-panel: 2px`). Keep this on purpose; it is the one brutalist voice, not two. It belongs to **cards and
+panels**: buttons are flat and square-cornered (`lib/button.ts`).
 
 **Type.** Display headers in **Instrument Sans** (`--font-display`, weight 500+); body/UI in
 **Space Grotesk** (`--font-sans`); telemetry figures in **mono** (`--font-mono`:
@@ -76,9 +77,9 @@ There were no form primitives in the codebase until the subscribe flow; these ar
 |---|---|
 | Text input | `w-full rounded-panel border-[1.5px] border-ink bg-surface px-4 py-3 text-ink outline-none transition-shadow placeholder:text-muted` |
 | Input focus | `focus-visible:shadow-[3px_3px_0_var(--color-accent)]` — the signature offset in accent, rather than importing a generic ring |
-| Button focus | `focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-bg` (matches `Nav.tsx`) |
-| Primary action | `lift rounded-panel border-[1.5px] border-ink bg-accent px-6 py-2.5 font-display text-2xl text-accent-ink shadow-[4px_4px_0_var(--color-shadow)]` |
-| Secondary action | as above with `bg-surface text-ink` |
+| Button focus | the global ink `:focus-visible` outline (`index.css`), |
+| Primary action | `BUTTON_FILLED` (`lib/button.ts`): red, square-cornered; hover rises 2px |
+| Secondary action | `BUTTON_OUTLINE`: 2px ink outline; hover rises 2px |
 | Disabled | `disabled:opacity-60` |
 | Inline error | `<p role="alert" className="text-sm text-accent">` |
 | Async status | wrap the swapping region in `aria-live="polite" aria-atomic="true"`, and move focus to the new heading when a form is replaced by its confirmation |

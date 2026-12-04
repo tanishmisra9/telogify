@@ -1,3 +1,4 @@
+import { BUTTON_OUTLINE } from '@/lib/button'
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { ChartTabs } from '@/components/ChartTabs'
@@ -167,7 +168,7 @@ function ExportMenu({ anchor, name, onClose, onDownload }: {
           ref={downloadRef}
           type="button"
           onClick={() => onDownload(prefs)}
-          className="mt-1 inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-ink px-5 font-display text-base font-medium tracking-tight transition-colors hover:border-accent hover:text-accent-text active:bg-accent/10"
+          className={`${BUTTON_OUTLINE} mt-1 min-h-11 px-5 text-base`}
         >
           Download
         </button>

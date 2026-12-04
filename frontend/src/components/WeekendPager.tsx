@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Tooltip } from '@/components/Tooltip'
 import { useApi, type SeasonWeekendRow } from '@/lib/api'
-import { BUTTON_BOX } from '@/lib/button'
+import { BUTTON_OUTLINE } from '@/lib/button'
 import { shortRaceDate } from '@/lib/seasonStatus'
 
 // Previous and next round of the same season, so comparing weekends doesn't go through the list.
@@ -20,7 +20,7 @@ export function WeekendPager({ year, round }: { year: number; round: number }) {
         ({ word, row, side }) =>
           row && (
             <Tooltip key={word} label={`Open round ${row.round}`} className={`relative flex ${side}`}>
-              <Link to={`/weekends/${year}/${row.round}`} className={`${BUTTON_BOX} min-h-14 w-full bg-surface px-5 py-2 text-lg sm:w-auto`}>
+              <Link to={`/weekends/${year}/${row.round}`} className={`${BUTTON_OUTLINE} min-h-14 w-full px-5 py-2 text-lg sm:w-auto`}>
                 {word}: {row.event_name}
                 {!row.ingested && row.date_utc ? `, ${shortRaceDate(row.date_utc)}` : ''}
               </Link>

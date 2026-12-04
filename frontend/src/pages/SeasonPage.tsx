@@ -18,7 +18,7 @@ import { SeasonStartSection } from '@/components/SeasonStartChart'
 import { SkeletonCard } from '@/components/Skeleton'
 import { RankingTable, type RankingRow } from '@/components/RankingTable'
 import { SectionLede, SubTitle } from '@/components/SectionLede'
-import { BUTTON_CHOICE } from '@/lib/button'
+import { BUTTON_OUTLINE, CHOICE_SIZE } from '@/lib/button'
 import { ARROW_KEY, LEGEND_ARROW_KEY } from '@/lib/seasonStart'
 import { deploymentInsights } from '@/lib/deploymentInsights'
 import { ExportSource } from '@/lib/exportSource'
@@ -406,7 +406,7 @@ function SeasonRedirect() {
   )
 }
 
-const OPTION = `${BUTTON_CHOICE} bg-surface text-ink`
+const OPTION = `${BUTTON_OUTLINE} ${CHOICE_SIZE}`
 
 export function SeasonPage() {
   const { year } = useParams()

@@ -5,7 +5,7 @@ import { BlurFade } from '@/components/BlurFade'
 import { Insight } from '@/components/Insight'
 import { Tooltip } from '@/components/Tooltip'
 import { apiPost, useApi, type LatestInsight, useNextSeasonYear } from '@/lib/api'
-import { BUTTON_BOX } from '@/lib/button'
+import { ACTION_SIZE, BUTTON_FILLED, BUTTON_OUTLINE } from '@/lib/button'
 import { loadRecaptcha, recaptchaEnabled, recaptchaToken } from '@/lib/recaptcha'
 
 type Status = 'idle' | 'submitting' | 'done' | 'invalid' | 'throttled' | 'captcha' | 'error'
@@ -135,7 +135,7 @@ export function SubscribePage() {
                   don&apos;t see it.
                 </p>
                 <Tooltip label="Go back to the form and enter another email" align="start">
-                  <button type="button" onClick={() => setStatus('idle')} className={`${BUTTON_BOX} mt-5 min-h-11 cursor-pointer bg-surface px-4 text-lg`}>
+                  <button type="button" onClick={() => setStatus('idle')} className={`${BUTTON_OUTLINE} mt-5 min-h-11 px-4 text-lg`}>
                     Use a different address
                   </button>
                 </Tooltip>
@@ -157,7 +157,7 @@ export function SubscribePage() {
                   aria-describedby={errorMessage ? 'subscribe-error' : undefined}
                   aria-invalid={status === 'invalid' || undefined}
                   placeholder="you@example.com"
-                  className="mt-2 w-full rounded-panel border-[1.5px] border-ink bg-surface px-4 py-3 text-ink outline-hidden transition-shadow placeholder:text-muted focus-visible:shadow-[3px_3px_0_var(--color-accent)]"
+                  className="mt-2 w-full rounded-panel border-[1.5px] border-ink px-4 py-3 text-ink outline-hidden transition-shadow placeholder:text-muted focus-visible:shadow-[3px_3px_0_var(--color-accent)]"
                 />
                 {errorMessage && (
                   <p id="subscribe-error" role="alert" className="mt-2 text-sm text-accent-text">
@@ -183,7 +183,7 @@ export function SubscribePage() {
                 <button
                   type="submit"
                   disabled={status === 'submitting'}
-                  className="lift mt-5 w-full rounded-panel border-[1.5px] border-ink bg-accent px-6 py-3 font-display text-2xl text-accent-ink shadow-[4px_4px_0_var(--color-shadow)] outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-bg disabled:opacity-60 sm:w-auto"
+                  className={`${BUTTON_FILLED} ${ACTION_SIZE} mt-5`}
                 >
                   {status === 'submitting' ? 'Sending...' : 'Email me the insights'}
                 </button>

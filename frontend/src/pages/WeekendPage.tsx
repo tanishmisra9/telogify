@@ -671,7 +671,7 @@ function WeekendView() {
                     // never starts before the heading above it has -- otherwise the fixed 0.06*i
                     // stagger would put card 0 at delay 0, ahead of its own section heading.
                     <BlurFade key={item.slot} delay={0.08 + 0.06 * (i + 1)}>
-                      <Insight item={item} collapsible split contextLabel={weekend.data?.event_name ?? ''} />
+                      <Insight item={item} collapsible contextLabel={weekend.data?.event_name ?? ''} />
                     </BlurFade>
                   ))}
                 </div>
