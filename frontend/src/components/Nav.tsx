@@ -66,32 +66,23 @@ export function Nav() {
   useEffect(() => {
     if (!menuOpen) return
     const overlay = document.getElementById('mobile-nav-overlay')
+    const close = () => setMenuOpen(false)
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setMenuOpen(false)
-        menuTriggerRef.current?.focus()
-        return
-      }
-      if (e.key !== 'Tab' || !overlay) return
-      const focusable = overlay.querySelectorAll<HTMLElement>('a[href], button')
-      if (focusable.length === 0) return
-      const first = focusable[0]
-      const last = focusable[focusable.length - 1]
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault()
-        last.focus()
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault()
-        first.focus()
-      }
+      if (e.key !== 'Escape') return
+      close()
+      menuTriggerRef.current?.focus()
     }
+    // The overlay is phone-only: widening past it must also release the page behind (inert, scroll lock).
+    const wide = window.matchMedia('(min-width: 768px)')
     const raf = requestAnimationFrame(() => {
       overlay?.querySelector<HTMLElement>('a[href]')?.focus()
     })
     window.addEventListener('keydown', onKey)
+    wide.addEventListener('change', close)
     return () => {
       cancelAnimationFrame(raf)
       window.removeEventListener('keydown', onKey)
+      wide.removeEventListener('change', close)
     }
   }, [menuOpen])
 
@@ -189,9 +180,6 @@ export function Nav() {
           <m.div
             key="mobile-nav-overlay"
             id="mobile-nav-overlay"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Navigation"
             className="fixed inset-x-0 top-16 bottom-0 z-40 flex flex-col bg-bg md:hidden"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -218,8 +206,8 @@ export function Nav() {
                       aria-current={active ? 'page' : undefined}
                       // A same-route tap doesn't change `pathname`, so the effect above never fires.
                       onClick={() => setMenuOpen(false)}
-                      className={`block rounded-sm py-1 text-center font-display text-4xl font-extrabold uppercase tracking-tighter outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-bg ${
-                        active ? 'text-ink underline decoration-accent decoration-2 underline-offset-[0.25em]' : 'text-muted hover:text-ink'
+                      className={`block rounded-sm py-1 text-center font-display text-4xl font-extrabold uppercase tracking-tighter outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-bg ${
+                        active ? 'text-ink underline decoration-accent decoration-2 underline-offset-[0.25em]' : 'text-ink hover:text-accent-text'
                       }`}
                     >
                       {l.label}

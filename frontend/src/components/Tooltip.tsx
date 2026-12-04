@@ -7,6 +7,8 @@ const SHOW_DELAY_MS = 500
 // After a visible tooltip hides, hovering another within this window shows it at once (moving along a row of
 // controls); after a pause the delay returns. Same behaviour as the portfolio's tooltip.
 const SKIP_DELAY_MS = 400
+// Grace after the pointer leaves, long enough to cross the gap onto the bubble itself.
+const HIDE_DELAY_MS = 120
 // Shared by every Tooltip: when the last visible one hid.
 let lastHiddenAt = -Infinity
 
@@ -52,6 +54,10 @@ export function Tooltip({
     clearTimeout(timer.current)
     timer.current = setTimeout(() => setOpen(true), delay)
   }
+  const leave = () => {
+    clearTimeout(timer.current)
+    timer.current = setTimeout(hide, HIDE_DELAY_MS)
+  }
   const hide = () => {
     clearTimeout(timer.current)
     clearTimeout(autoHideTimer.current)
@@ -93,11 +99,14 @@ export function Tooltip({
       if (e.target === document && Math.abs(window.scrollX - sx) <= 2 && Math.abs(window.scrollY - sy) <= 2) return
       hide()
     }
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && hide()
+    window.addEventListener('keydown', onKey)
     window.addEventListener('scroll', onScroll, { capture: true, passive: true })
     window.addEventListener('resize', hide)
     return () => {
       window.removeEventListener('scroll', onScroll, { capture: true })
       window.removeEventListener('resize', hide)
+      window.removeEventListener('keydown', onKey)
     }
   }, [open])
 
@@ -110,7 +119,7 @@ export function Tooltip({
       ref={wrapperRef}
       className={className}
       onMouseEnter={() => show(performance.now() - lastHiddenAt < SKIP_DELAY_MS ? 0 : SHOW_DELAY_MS)}
-      onMouseLeave={hide}
+      onMouseLeave={leave}
       onFocusCapture={() => show(0)}
       onBlurCapture={hide}
       onClick={tap}
@@ -123,12 +132,15 @@ export function Tooltip({
               ref={bubbleRef}
               role="tooltip"
               id={id}
+              // The portal is a React child, so entering it counts as being on the trigger; a click on it must not
+              // reach the trigger's ancestors.
+              onClick={(e) => e.stopPropagation()}
               initial={reduce ? { opacity: 0 } : { opacity: 0, y: -4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.14 }}
               style={{ left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden' }}
-              className={`pointer-events-none absolute z-50 w-max print:hidden ${wrap ? 'max-w-[min(18rem,calc(100vw-1rem))]' : 'max-w-[calc(100vw-1rem)]'} border-[1.5px] border-ink bg-surface px-2.5 py-1.5 text-[11px] font-medium tracking-wide text-ink shadow-[3px_3px_0_var(--color-shadow)]`}
+              className={`absolute z-50 w-max print:hidden ${wrap ? 'max-w-[min(18rem,calc(100vw-1rem))]' : 'max-w-[calc(100vw-1rem)]'} border-[1.5px] border-ink bg-surface px-2.5 py-1.5 text-[11px] font-medium tracking-wide text-ink shadow-[3px_3px_0_var(--color-shadow)]`}
             >
               {label}
             </m.span>

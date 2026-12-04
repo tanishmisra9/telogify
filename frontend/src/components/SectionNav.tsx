@@ -82,7 +82,7 @@ export function SectionNav({ sections }: { sections: NavSection[] }) {
             <span
               className={`h-[17px] w-[17px] rounded-full border-[1.5px] border-ink transition-colors ${s.id === active ? 'border-accent bg-accent' : 'bg-transparent group-hover:bg-ink/40'}`}
             />
-            <span className="pointer-events-none absolute left-7 whitespace-nowrap rounded bg-ink px-2 py-1 text-sm text-bg opacity-0 transition-opacity group-hover:opacity-100">
+            <span className="pointer-events-none absolute left-7 whitespace-nowrap rounded bg-ink px-2 py-1 text-sm text-bg opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
               {s.label}
             </span>
           </button>

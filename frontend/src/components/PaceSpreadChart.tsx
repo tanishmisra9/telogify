@@ -145,8 +145,8 @@ export function PaceSpreadChart({ pace, exportName = 'Pace spread' }: { pace: Pa
         <p className="text-sm text-muted">No pace data.</p>
       ) : (
         <div className="relative">
-        <div ref={containerRef} className="relative overflow-x-auto overscroll-x-contain">
-        <svg width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} className="max-w-none" role="img" aria-label="Pace spread box plot">
+        <div ref={containerRef} role="region" aria-label="Pace spread chart, scrolls sideways" tabIndex={0} className="relative overflow-x-auto overscroll-x-contain">
+        <svg width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} className="max-w-none" role="group" aria-label="Pace spread box plot">
           <g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
             {yTicks.map((tick) => (
               <g key={tick}>
@@ -170,7 +170,7 @@ export function PaceSpreadChart({ pace, exportName = 'Pace spread' }: { pace: Pa
               const boxH = Math.abs(yQ3 - yQ1) || 1
 
               return (
-                <g key={row.id} {...handlers(row.id)}>
+                <g key={row.id} {...handlers(row.id)} role="img" aria-label={`${row.label}: median lap ${s.median.toFixed(2)} seconds`}>
                   {/* Full-height (plot AND labels), full-band-width invisible catcher so hover doesn't flicker
                       when the cursor moves through the gaps between marks or onto the labels. */}
                   <rect x={cx - band.step / 2} y={0} width={band.step} height={INNER_H + LABEL_H} fill="transparent" />

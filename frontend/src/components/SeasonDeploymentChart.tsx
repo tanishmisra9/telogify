@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
-import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
+import { TeamPath } from '@/components/TeamLine'
+import { AnimatePresence, useReducedMotion } from 'framer-motion'
 import { ChartTabs } from '@/components/ChartTabs'
 import { ExportButton } from '@/components/ExportButton'
 import { DesktopOnlyNote } from '@/components/DesktopOnlyNote'
@@ -163,7 +164,7 @@ export function SeasonDeploymentChart({
       </div>
 
       <div ref={plotRef}>
-        <svg ref={ref} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="w-full max-w-full" role="img" aria-label="Season deployment: longitudinal acceleration vs speed">
+        <svg ref={ref} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="w-full max-w-full" role="group" aria-label="Season deployment: longitudinal acceleration vs speed">
           <g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
             {yTicks.map((t) => (
               <g key={t}>
@@ -206,13 +207,10 @@ export function SeasonDeploymentChart({
                 const stroke = resolveTeamColor(colorKeyFor(row))
                 const pathD = smoothPath(bins.map((b) => ({ x: x(b.speedMid), y: y(b.medianAccel) })))
                 return (
-                  <m.path
+                  <TeamPath
                     key={row}
-                    fill="none"
-                    stroke={stroke}
-                    strokeWidth={2.5}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+                    color={stroke}
+                    width={2.5}
                     initial={reduce ? false : { pathLength: 0, opacity: 0, d: pathD }}
                     animate={{ pathLength: 1, opacity: 1, d: pathD }}
                     exit={{ opacity: 0 }}
@@ -227,7 +225,12 @@ export function SeasonDeploymentChart({
             {visibleTrends.map(({ row, bins }) => {
               const color = resolveTeamColor(colorKeyFor(row))
               return bins.map((b, bi) => (
-                <g key={`${view}-${row}-${bi}`} {...pointHandlers(row, b.speedMid)}>
+                <g
+                  key={`${view}-${row}-${bi}`}
+                  {...pointHandlers(row, b.speedMid)}
+                  role="img"
+                  aria-label={`${row}, ${b.speedMid} km/h: ${b.medianAccel.toFixed(2)} m/s²`}
+                >
                   <circle cx={x(b.speedMid)} cy={y(b.medianAccel)} r={10} fill="transparent" />
                   <circle cx={x(b.speedMid)} cy={y(b.medianAccel)} r={3.5} fill={color} />
                 </g>

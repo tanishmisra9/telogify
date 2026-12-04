@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { TeamPath } from '@/components/TeamLine'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import { ChartTabs } from '@/components/ChartTabs'
 import { ExportButton } from '@/components/ExportButton'
@@ -262,12 +263,10 @@ export function SeasonTrendChart({ rows, rounds }: { rows: SeasonConstructorRow[
             const color = resolveTeamColor(s.team)
             const pathD = smoothPath(roundNums.map((r, i) => ({ x: x(r), y: y(s.values[i]) })))
             return (
-              <m.path
+              <TeamPath
                 key={s.team}
-                fill="none"
-                stroke={color}
-                strokeWidth={2}
-                strokeLinecap="round"
+                color={color}
+                width={2}
                 initial={reduce ? false : { pathLength: 0, opacity: 0, d: pathD }}
                 animate={{ pathLength: 1, opacity: 1, d: pathD }}
                 exit={{ opacity: 0 }}
@@ -288,7 +287,12 @@ export function SeasonTrendChart({ rows, rounds }: { rows: SeasonConstructorRow[
               const cx = x(p.round)
               const cy = y(p.value)
               return (
-                <g key={`${s.team}-${p.round}`} {...pointHandlers(s.team, p.round)}>
+                <g
+                  key={`${s.team}-${p.round}`}
+                  {...pointHandlers(s.team, p.round)}
+                  role="img"
+                  aria-label={Object.values(trendPointCopy(metric, s.team, eventOf.get(p.round), p.round, p.value)).flat().join(', ')}
+                >
                   <circle cx={cx} cy={cy} r={12} fill="transparent" />
                   <m.circle
                     r={3.5}

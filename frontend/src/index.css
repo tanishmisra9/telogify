@@ -5,6 +5,7 @@
      Dark mode is a later pass; these tokens are the single source of truth. */
   --color-bg: #fffdd0;                       /* cream */
   --color-surface: #fffef0;                  /* lifted card paper */
+  --color-casing: oklch(0.45 0.012 60);      /* edge under pale team lines (components/TeamLine) */
   --color-ink: oklch(0.205 0.012 60);       /* warm near-black */
   --color-muted: oklch(0.468 0.012 60);     /* warm grey */
   --color-accent: oklch(0.585 0.238 28);    /* F1 hot red ~ #E10600 */
@@ -43,14 +44,15 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
   --color-bg: oklch(0.192 0.009 55);        /* warm espresso, not cold black */
+  --color-casing: transparent;
   --color-surface: oklch(0.27 0.012 55);    /* lifted card: a real step up from bg, not a
                                                 near-match, so panels visibly separate before
                                                 the shadow even reads */
   --color-ink: oklch(0.938 0.009 82);       /* warm paper-white */
-  --color-muted: oklch(0.668 0.013 72);
-  --color-accent: oklch(0.64 0.232 28);     /* the red, nudged brighter to glow on dark */
+  --color-muted: oklch(0.7 0.013 72);
+  --color-accent: oklch(0.58 0.232 28);     /* deep enough that the cream button label on it stays >= 4.5:1 */
   --color-accent-ink: oklch(0.98 0.01 82);
-  --color-accent-text: oklch(0.7 0.2 28);   /* text red at night: the fill measured 4.03:1 on surface */
+  --color-accent-text: oklch(0.73 0.17 28);  /* text red at night, >= 4.5:1 on every team tint */
   --color-border: oklch(0.938 0.009 82 / 16%);
   /* Was oklch(0.085 ...), nearly the same lightness as --color-bg (0.192): the signature hard
      offset shadow all but disappeared at night, flattening the printed-card look that reads
@@ -69,6 +71,11 @@
 @layer base {
   /* The browser's default focus ring was faint on cream. Ink is >= 12:1 on bg in both themes; utilities that set their
      own ring (outline-none + ring-*) still win, being a later layer. */
+  /* The sticky header (64px) must not cover what focus or a jump link scrolls to. */
+  html {
+    scroll-padding-top: 5rem;
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-ink);
     outline-offset: 2px;

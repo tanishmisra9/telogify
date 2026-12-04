@@ -52,16 +52,16 @@ export function Results({ rows }: { rows: ResultRow[] }) {
         </div>
       )}
     {rows.length > 0 && (
-    <div className="overflow-x-auto">
-      <ol className={`${GRID} min-w-[450px] sm:min-w-[586px]`} aria-label="Finishing order">
-        <li className="contents" aria-hidden>
-          <span className={HEAD} />
-          <span className={HEAD} />
-          <span className={HEAD} />
-          <span className={`${HEAD} text-center`}>Tyres</span>
-          <span className={`${HEAD} text-center`}>Pts</span>
-          <span className={`${HEAD} text-center`}>Time</span>
-        </li>
+    <div role="region" aria-label="Finishing order table, scrolls sideways" tabIndex={0} className="overflow-x-auto">
+      <div role="table" className={`${GRID} min-w-[450px] sm:min-w-[586px]`} aria-label="Finishing order">
+        <div role="row" className="contents">
+          {['Position', 'Driver', 'Team'].map((h) => (
+            <span role="columnheader" key={h} className={HEAD}><span className="sr-only">{h}</span></span>
+          ))}
+          <span role="columnheader" className={`${HEAD} text-center`}>Tyres</span>
+          <span role="columnheader" className={`${HEAD} text-center`}>Pts</span>
+          <span role="columnheader" className={`${HEAD} text-center`}>Time</span>
+        </div>
         {rows.map((r, i) => {
           // Strategy comes back empty when there is no tyre data to show (every stint unknown, or
           // no stints at all, e.g. a DNS); grey the row out so the blank Tyres cell reads as
@@ -69,20 +69,20 @@ export function Results({ rows }: { rows: ResultRow[] }) {
           const b = `${i > 0 ? 'border-t border-border' : ''}${r.strategy === '' ? ' text-muted! [&_*]:text-muted!' : ''}`
           const cell = { backgroundColor: teamColorWithAlpha(r.constructor, 0.09) }
           return (
-            <li key={`${r.position}-${r.driver}`} className="contents">
-              <span className={`num px-2 py-3 text-sm text-muted ${b}`} style={cell}>{r.position ?? '–'}</span>
-              <span className={`px-2 py-3 ${b}`} style={cell}>
+            <div role="row" key={`${r.position}-${r.driver}`} className="contents">
+              <span role="cell" className={`num px-2 py-3 text-sm text-muted ${b}`} style={cell}>{r.position ?? '–'}</span>
+              <span role="cell" className={`px-2 py-3 ${b}`} style={cell}>
                 <span className="hidden font-display font-medium text-ink sm:block">{driverName(r.driver)}</span>
                 <span className="block font-display text-sm font-medium text-ink sm:hidden">{r.driver}</span>
               </span>
-              <span className={`px-2 py-3 text-sm text-ink ${b}`} style={cell}>{r.constructor}</span>
-              <span className={`num px-2 py-3 text-center text-sm tracking-wide text-ink ${b}`} style={cell}>{r.strategy}</span>
-              <span className={`num px-2 py-3 text-center text-sm font-medium text-ink ${b}`} style={cell}>{r.points > 0 ? r.points : ''}</span>
-              <span className={`num px-2 py-3 text-center text-sm text-ink ${b}`} style={cell}>{gapText(r, gapTo)}</span>
-            </li>
+              <span role="cell" className={`px-2 py-3 text-sm text-ink ${b}`} style={cell}>{r.constructor}</span>
+              <span role="cell" className={`num px-2 py-3 text-center text-sm tracking-wide text-ink ${b}`} style={cell}>{r.strategy}</span>
+              <span role="cell" className={`num px-2 py-3 text-center text-sm font-medium text-ink ${b}`} style={cell}>{r.points > 0 ? r.points : ''}</span>
+              <span role="cell" className={`num px-2 py-3 text-center text-sm text-ink ${b}`} style={cell}>{gapText(r, gapTo)}</span>
+            </div>
           )
         })}
-      </ol>
+      </div>
     </div>
     )}
     </div>

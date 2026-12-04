@@ -137,8 +137,8 @@ export function RaceTopSpeedChart({ data }: { data: RaceTopSpeedData }) {
       <Legend />
 
       <div className="relative">
-        <div ref={containerRef} className="relative overflow-x-auto overscroll-x-contain">
-          <svg width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} className="max-w-none" role="img" aria-label="Top speed on every clean race lap, per driver, sorted by median">
+        <div ref={containerRef} role="region" aria-label="Race top speeds chart, scrolls sideways" tabIndex={0} className="relative overflow-x-auto overscroll-x-contain">
+          <svg width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} className="max-w-none" role="group" aria-label="Top speed on every clean race lap, per driver, sorted by median">
             <g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
               <text x={-10} y={-14} textAnchor="end" fill="var(--color-muted)" fontSize={12}>km/h</text>
               {ticks.map((t) => (
@@ -171,7 +171,7 @@ export function RaceTopSpeedChart({ data }: { data: RaceTopSpeedData }) {
                       aria-label={`${driverName(d.driver)}: median ${kmh(d.median_kmh)}, fastest ${kmh(d.max_kmh)}, ${d.n_near} of ${d.n_laps} laps within ${data.near_gap_s} seconds of the car ahead`}
                       onFocus={onFocus(d)}
                       onBlur={() => setAt(null)}
-                      className="outline-none [&:focus-visible>rect:first-child]:stroke-[var(--color-ink)]"
+                      className="outline-hidden [&:focus-visible>rect:first-child]:stroke-[var(--color-ink)]"
                     >
                       {/* Full-height catcher over the column, its code and its table cells. */}
                       <rect x={cx - band.step / 2} y={0} width={band.step} height={MAX_Y + CELL_H} fill="transparent" stroke="transparent" strokeWidth={1.5} rx={4} />

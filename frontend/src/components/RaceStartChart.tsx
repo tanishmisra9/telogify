@@ -245,8 +245,8 @@ export function RaceStartChart({ data }: { data: RaceStartData }) {
                     // Mono (`num`): in Space Grotesk the Intermediate "I" read as a stray "|".
                     className="num hidden shrink-0 text-xs text-muted sm:inline"
                     title="Starting tyre"
-                    aria-label={`Started on ${r.compound}`}
                   >
+                    <span className="sr-only">Started on </span>
                     {r.compound}
                   </span>
                 )}

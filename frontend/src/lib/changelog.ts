@@ -5,6 +5,14 @@ export type Release = { version: string; date: string; changes: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.12.1',
+    date: '2026-12-03',
+    changes: [
+      "Better keyboard and screen reader support: chart bars and scrolling areas can be reached, Fight to pole can be read with the arrow keys, and tables and buttons are named correctly.",
+      "Higher contrast in night mode, outlines on pale team lines in day mode, tooltips that close with Escape, and a mobile menu that behaves when the screen widens.",
+    ],
+  },
+  {
     version: '1.12.0',
     date: '2026-12-03',
     changes: [

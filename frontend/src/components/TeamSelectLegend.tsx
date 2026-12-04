@@ -41,7 +41,7 @@ function Row({
   if (row.disabled) {
     return (
       <li>
-        <div className="grid min-h-11 w-full grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 px-2 py-1 text-sm opacity-40">
+        <div className="grid min-h-11 w-full grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 px-2 py-1 text-sm text-muted [&_[aria-hidden]]:opacity-40">
           <span aria-hidden />
           <TeamMark team={row.team} label={row.label} className="font-medium" />
           {row.value && <span className="num text-xs text-muted">{row.value}</span>}
@@ -56,25 +56,23 @@ function Row({
         type="button"
         onClick={() => onToggle(row.team)}
         aria-pressed={isSelected}
-        // several rows can be on at once, so pressing one only adds or removes that one
-        aria-label={isSelected ? `Remove ${row.label ?? row.team} from the selection` : `Show only ${row.label ?? row.team}${isFiltering ? ' as well' : ''}`}
         className={`grid min-h-11 w-full cursor-pointer ${stackValue ? 'grid-cols-[1.25rem_minmax(0,1fr)]' : 'grid-cols-[1.25rem_minmax(0,1fr)_auto]'} items-center gap-x-3 border-[0.75px] border-ink/20 px-2 py-1 text-left text-sm transition-[opacity,box-shadow] duration-150 hover:shadow-[inset_0_0_0_1.5px_var(--color-ink)] ${
           // No team-colour fill (the "typographic rows over coloured blocks" standard): the colour lives on TeamMark's
           // rule, and a selected row holds the ink outline that hover previews.
           isSelected ? 'shadow-[inset_0_0_0_1.5px_var(--color-ink)]' : 'shadow-[inset_0_0_0_1.5px_transparent]'
-        } ${isDimmed ? 'opacity-40' : ''}`}
+        } ${isDimmed ? 'text-muted [&_[aria-hidden]]:opacity-40' : ''}`}
       >
         <span className="num text-xs text-muted">{rank}</span>
         {stackValue ? (
           // Narrow screens: the value sits under the name so a long name never gets cut to make room.
           <span className="flex min-w-0 flex-col">
             <TeamMark team={row.team} label={row.label} className={isSelected ? 'font-semibold' : 'font-medium'} />
-            {row.value && <span className="num pl-[11px] text-xs text-ink">{row.value}</span>}
+            {row.value && <span className={`num pl-[11px] text-xs ${isDimmed ? 'text-muted' : 'text-ink'}`}>{row.value}</span>}
           </span>
         ) : (
           <>
             <TeamMark team={row.team} label={row.label} className={isSelected ? 'font-semibold' : 'font-medium'} />
-            {row.value && <span className="num text-xs text-ink">{row.value}</span>}
+            {row.value && <span className={`num text-xs ${isDimmed ? 'text-muted' : 'text-ink'}`}>{row.value}</span>}
           </>
         )}
       </button>

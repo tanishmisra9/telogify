@@ -56,6 +56,8 @@ export function useFollowTip(containerRef?: RefObject<HTMLElement | null>) {
       t = setTimeout(() => setIsScrolling(false), 200)
     }
     const onResize = () => setAt(null)
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setAt(null)
+    window.addEventListener('keydown', onKey)
     // Touch has no mouseleave: a tap anywhere that is not a hoverable (they carry data-follow) dismisses the tip.
     const onTouchOutside = (e: Event) => {
       if (!(e.target instanceof Element) || !e.target.closest('[data-follow]')) setAt(null)
@@ -67,6 +69,7 @@ export function useFollowTip(containerRef?: RefObject<HTMLElement | null>) {
     return () => {
       window.removeEventListener('scroll', onWindowScroll)
       window.removeEventListener('resize', onResize)
+      window.removeEventListener('keydown', onKey)
       document.removeEventListener('scroll', onAnyScroll, { capture: true })
       document.removeEventListener('touchstart', onTouchOutside, { capture: true })
       clearTimeout(t)

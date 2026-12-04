@@ -50,6 +50,7 @@ function LiveInsight() {
   return (
     <BlurFade delay={0.06}>
       <section className="mt-12 sm:mt-16">
+        <h2 className="sr-only">Latest insight</h2>
         <Insight
           item={data}
           showSlot={false}

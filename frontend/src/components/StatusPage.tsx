@@ -88,7 +88,7 @@ export function CheckingPlaceholder({ heading }: { heading: string }) {
 }
 
 const BUTTON_BASE =
-  'lift inline-flex items-center rounded-panel border-[1.5px] border-ink px-6 py-2.5 font-display text-2xl shadow-[4px_4px_0_var(--color-shadow)] outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-bg'
+  'lift inline-flex items-center rounded-panel border-[1.5px] border-ink px-6 py-2.5 font-display text-2xl shadow-[4px_4px_0_var(--color-shadow)] outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-bg'
 
 export function StatusLink({
   to,

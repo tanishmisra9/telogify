@@ -125,7 +125,7 @@ export function ZoomChartFrame({
           className="overflow-auto overscroll-x-contain touch-pan-x touch-pan-y focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           style={zoomed ? { height: VIEWPORT_H } : undefined}
         >
-          <svg width={plotW} height={plotH} viewBox={`0 0 ${plotW} ${plotH}`} className="block max-w-none" role="img" aria-label={svgLabel}>
+          <svg width={plotW} height={plotH} viewBox={`0 0 ${plotW} ${plotH}`} className="block max-w-none" role="group" aria-label={svgLabel}>
             <g transform={`translate(${PLOT_PAD_X},${MARGIN.top})`}>
               {yTicks.map((t) => (
                 <line key={t.label} x1={-PLOT_PAD_X} x2={innerW} y1={t.pos} y2={t.pos} stroke="var(--color-muted)" strokeOpacity={0.35} strokeWidth={1.25} strokeDasharray="4 4" />

@@ -178,10 +178,10 @@ export function RankingTable({
                   <Tooltip label={hint} align="end" wrap>
                     {/* The glyph is hidden from screen readers ("▲1" read as "black up-pointing triangle", "–" as
                         "en dash"); they get the tooltip's sentence instead. */}
-                    <span tabIndex={0} className="cursor-default">
+                    <button type="button" className="cursor-default">
                       <span aria-hidden>{arrowEl}</span>
                       <span className="sr-only">{hint}</span>
-                    </span>
+                    </button>
                   </Tooltip>
                 ) : (
                   arrowEl

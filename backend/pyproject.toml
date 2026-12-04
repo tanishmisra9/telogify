@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "telogify"
-version = "1.12.0"
+version = "1.12.1"
 description = "F1 telemetry intelligence: 3 quantified insights per race weekend."
 requires-python = ">=3.12"
 dynamic = ["dependencies"]

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { TeamSegment } from '@/components/TeamLine'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import { ChartTabs } from '@/components/ChartTabs'
 import { DesktopOnlyNote } from '@/components/DesktopOnlyNote'
@@ -32,7 +33,7 @@ function DegradationRankingList({ rows }: { rows: TeamSelectRow[] }) {
           // Ruled rows, no team-colour fill: the colour is TeamMark's rule (same as TeamSelectLegend).
           className={`grid min-h-11 grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 px-2 py-1 text-sm ${
             i > 0 ? 'border-t border-border' : ''
-          } ${r.disabled ? 'opacity-40' : ''}`}
+          } ${r.disabled ? 'text-muted [&_[aria-hidden]]:opacity-40' : ''}`}
         >
           {/* Disabled rows are the array suffix, so ranked rows keep a contiguous 1..K count. */}
           {r.disabled ? <span aria-hidden /> : <span className="num text-xs text-muted">{i + 1}</span>}
@@ -169,7 +170,7 @@ export function DegradationChart({ data }: { data: DegradationData }) {
         <p className="text-sm text-muted">No {compound.toLowerCase()} laps this race.</p>
       ) : (
         <div ref={plotRef} className="hidden md:block">
-          <svg ref={ref} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="w-full max-w-full" role="img" aria-label="Fuel-corrected lap time vs tyre age">
+          <svg ref={ref} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="w-full max-w-full" role="group" aria-label="Fuel-corrected lap time vs tyre age">
             <g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
               {/* Two coexisting techniques, split by what the element is. The gridline ROWS are
                   positionally fixed across compounds (yTicks always span [yMin,yMax] -> the 5 rows
@@ -223,10 +224,10 @@ export function DegradationChart({ data }: { data: DegradationData }) {
                   const stroke = resolveTeamColor(f.constructor)
                   const coords = { x1: x(lo), y1: y(f.slope_s_per_lap * lo + f.intercept_s), x2: x(hi), y2: y(f.slope_s_per_lap * hi + f.intercept_s) }
                   return (
-                    <m.line
+                    <TeamSegment
                       key={f.constructor}
-                      stroke={stroke}
-                      strokeWidth={f.flagged ? 3.5 : 2}
+                      color={stroke}
+                      width={f.flagged ? 3.5 : 2}
                       initial={reduce ? false : { pathLength: 0, opacity: 0, ...coords }}
                       animate={{ pathLength: 1, opacity: 1, ...coords }}
                       exit={{ opacity: 0 }}
@@ -252,6 +253,8 @@ export function DegradationChart({ data }: { data: DegradationData }) {
                     strokeWidth={16}
                     strokeLinecap="round"
                     {...handlers(f.constructor)}
+                    role="img"
+                    aria-label={`${f.constructor}: ${f.slope_s_per_lap.toFixed(3)} seconds a lap of tyre age`}
                   />
                 )
               })}

@@ -1,4 +1,5 @@
-import { useId, useState, type MouseEvent } from 'react'
+import { useId, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { TeamPath } from '@/components/TeamLine'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import { ChartTabs } from '@/components/ChartTabs'
 import { CardHeader } from '@/components/ExportButton'
@@ -106,7 +107,7 @@ function DriverGrid({
         if (!r.plottable) {
           return (
             <li key={r.driver}>
-              <div className={`${ROW} opacity-40`}>
+              <div className={`${ROW} text-muted [&_span[aria-hidden]]:opacity-40`}>
                 {pos}
                 {mark}
                 <span className="num text-xs text-muted">{time ? `${time} no trace` : 'no time'}</span>
@@ -333,6 +334,24 @@ export function FightToPoleChart({ data, sprint = false }: { data: QualiTraceDat
     setHoveredY((e.clientY - rect.top) * scale - MARGIN.top)
   }
 
+  // The lap as a slider for keyboard and screen-reader users: arrows move along it (Shift for bigger steps), Escape
+  // closes the readout, and the position is read out as text.
+  const last = data.grid_m.length - 1
+  const at = hoveredIndex ?? 0
+  const valueText = [
+    `${Math.round(data.grid_m[at])} metres`,
+    ...shown.map((d) => `${surname(d.driver)} ${toDisplay(d.speed_kmh[at]).toFixed(0)} ${unitLabel}, ${d.throttle_pct[at].toFixed(0)}% throttle`),
+  ].join(', ')
+  function handleKey(e: KeyboardEvent) {
+    if (e.key === 'Escape') return setHoveredIndex(null)
+    const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+    if (!dir) return
+    e.preventDefault()
+    const step = Math.max(1, Math.round(last / (e.shiftKey ? 10 : 100)))
+    setHoveredIndex(Math.min(last, Math.max(0, (hoveredIndex ?? 0) + dir * step)))
+    setHoveredY(PANELS_H / 4)
+  }
+
   return (
     <div data-export-card className="glass w-full select-none rounded-panel p-5">
       <CardHeader
@@ -444,7 +463,18 @@ export function FightToPoleChart({ data, sprint = false }: { data: QualiTraceDat
         </p>
       )}
 
-      <div className="relative mt-5">
+      <div
+        className="relative mt-5"
+        role="slider"
+        tabIndex={shown.length > 0 ? 0 : -1}
+        aria-label="Position along the lap"
+        aria-valuemin={0}
+        aria-valuemax={Math.round(data.grid_m[last])}
+        aria-valuenow={Math.round(data.grid_m[at])}
+        aria-valuetext={valueText}
+        onKeyDown={handleKey}
+        onBlur={() => setHoveredIndex(null)}
+      >
       <svg
         ref={svgRef}
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
@@ -487,13 +517,10 @@ export function FightToPoleChart({ data, sprint = false }: { data: QualiTraceDat
               ))}
 
               {panel.series.map((values, i) => (
-                <m.path
+                <TeamPath
                   key={`${panel.key}-${shown[i].driver}`}
-                  fill="none"
-                  stroke={colors[shown[i].driver]}
-                  strokeWidth={2.5}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+                  color={colors[shown[i].driver]}
+                  width={2.5}
                   initial={reduce ? false : { pathLength: 0, opacity: 0 }}
                   animate={{ pathLength: 1, opacity: 1 }}
                   transition={reduce ? { duration: 0 } : drawTransition}

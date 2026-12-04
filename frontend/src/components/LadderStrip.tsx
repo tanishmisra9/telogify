@@ -9,8 +9,8 @@ export function LadderStrip({
   const size = maxWidth ? Math.max(15, Math.min(26, Math.floor(maxWidth / Math.max(1, name.length * 0.54)))) : 26
   const title = name ? (
     <text x={x0} y={top + 26} fill="var(--color-ink)" fontSize={size} fontWeight={500} className="font-display">
-      {name}
-      {count && <tspan dx={8} fill="var(--color-muted)" fontSize={12} fontWeight={400} className="num">{count}</tspan>}
+      {name}{count && ' '}
+      {count && <tspan dx={2} fill="var(--color-muted)" fontSize={12} fontWeight={400} className="num">{count}</tspan>}
     </text>
   ) : null
   return (
@@ -18,8 +18,8 @@ export function LadderStrip({
       {rule && <line x1={x0} x2={x1} y1={top} y2={top} stroke="var(--color-ink)" strokeWidth={1.5} />}
       {onToggle ? (
         <g
-          role="button" tabIndex={0} aria-expanded={open} aria-label={count ? `${name}, ${count}` : name}
-          className="cursor-pointer outline-none hover:[&>rect]:fill-[var(--color-border)] focus-visible:[&>rect]:stroke-[var(--color-accent)]"
+          role="button" tabIndex={0} aria-expanded={open}
+          className="cursor-pointer outline-hidden hover:[&>rect]:fill-[var(--color-border)] focus-visible:[&>rect]:stroke-[var(--color-accent)]"
           onClick={onToggle}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {

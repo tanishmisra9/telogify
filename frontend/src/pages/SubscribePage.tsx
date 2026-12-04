@@ -116,14 +116,14 @@ export function SubscribePage() {
             panel around it would read as a widget dropped onto the page rather than the page
             itself asking. Matches the form this replaced. */}
         <BlurFade delay={0.06}>
-          <div aria-live="polite" aria-atomic="true" className="mt-12">
+          <div className="mt-12">
             {status === 'done' ? (
               <div className="glass rounded-panel p-7 sm:p-8">
                 <p className="kicker text-accent-text">Check your inbox</p>
                 <p
                   ref={doneRef}
                   tabIndex={-1}
-                  className="mt-3 font-display text-3xl leading-tight tracking-tight text-ink outline-none"
+                  className="mt-3 font-display text-3xl leading-tight tracking-tight text-ink outline-hidden"
                 >
                   Confirm from your inbox.
                 </p>
@@ -155,7 +155,7 @@ export function SubscribePage() {
                   aria-describedby={errorMessage ? 'subscribe-error' : undefined}
                   aria-invalid={status === 'invalid' || undefined}
                   placeholder="you@example.com"
-                  className="mt-2 w-full rounded-panel border-[1.5px] border-ink bg-surface px-4 py-3 text-ink outline-none transition-shadow placeholder:text-muted focus-visible:shadow-[3px_3px_0_var(--color-accent)]"
+                  className="mt-2 w-full rounded-panel border-[1.5px] border-ink bg-surface px-4 py-3 text-ink outline-hidden transition-shadow placeholder:text-muted focus-visible:shadow-[3px_3px_0_var(--color-accent)]"
                 />
                 {errorMessage && (
                   <p id="subscribe-error" role="alert" className="mt-2 text-sm text-accent-text">
@@ -181,7 +181,7 @@ export function SubscribePage() {
                 <button
                   type="submit"
                   disabled={status === 'submitting'}
-                  className="lift mt-5 w-full rounded-panel border-[1.5px] border-ink bg-accent px-6 py-3 font-display text-2xl text-accent-ink shadow-[4px_4px_0_var(--color-shadow)] outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-bg disabled:opacity-60 sm:w-auto"
+                  className="lift mt-5 w-full rounded-panel border-[1.5px] border-ink bg-accent px-6 py-3 font-display text-2xl text-accent-ink shadow-[4px_4px_0_var(--color-shadow)] outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-bg disabled:opacity-60 sm:w-auto"
                 >
                   {status === 'submitting' ? 'Sending...' : 'Email me the insights'}
                 </button>

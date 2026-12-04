@@ -100,6 +100,17 @@ export function teammateShade(teamName: string | null): string {
   return `rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`
 }
 
+/** Whether a line in this colour is under 3:1 against the day theme's card (WCAG non-text contrast). */
+export function isPaleTeamColor(hex: string): boolean {
+  if (!hex.startsWith('#') || hex.length < 7) return false
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
+  return (0.99 + 0.05) / (luminance + 0.05) < 3 // 0.99 = --color-surface (#fffef0)
+}
+
 /** Fill with reduced opacity for box surfaces. */
 export function teamColorWithAlpha(teamName: string | null, alpha: number): string {
   const hex = resolveTeamColor(teamName)

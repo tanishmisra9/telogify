@@ -92,7 +92,7 @@ export function PodiumGrid({ year, podiums }: { year: number; podiums: SeasonPod
           const label = r.podium.map((p) => `${p.position}. ${driverName(p.driver)} (${p.constructor ?? UNKNOWN_TEAM})`).join(', ')
           return (
             <li key={r.round} className="break-inside-avoid">
-              <Link to={`/weekends/${year}/${r.round}`} aria-label={`Round ${r.round}, ${r.event_name}: ${label}`} className="group block">
+              <Link to={`/weekends/${year}/${r.round}`} className="group block">
                 <span className="flex items-baseline gap-2 border-b border-border pb-1.5">
                   <span className="num text-xs text-muted">{String(r.round).padStart(2, '0')}</span>
                   <span className="truncate text-sm font-medium text-ink group-hover:underline print:text-[11px]">
@@ -116,6 +116,7 @@ export function PodiumGrid({ year, podiums }: { year: number; podiums: SeasonPod
                   })}
                 </span>
                 <span aria-hidden className="block border-t-[1.5px] border-ink" />
+                <span className="sr-only">Grand Prix podium: {label}</span>
               </Link>
             </li>
           )

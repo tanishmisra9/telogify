@@ -6,6 +6,7 @@ import { ScrollFadeEdge } from '@/components/ScrollFadeEdge'
 import { TeamMark, TeamRule } from '@/components/TeamMark'
 import { Tooltip } from '@/components/Tooltip'
 import { bindMetricSpaces, emphasize } from '@/lib/emphasize'
+import { useIsMobile } from '@/lib/useIsMobile'
 import { heatBg, rankAsc, rankDesc } from '@/lib/heat'
 import { driverName } from '@/lib/drivers'
 import { expandTransition } from '@/lib/motion'
@@ -21,16 +22,16 @@ import type { QualiCharacterData, QualiInsightItem } from '@/lib/api'
 // word read as noise.
 function InsightCard({ item }: { item: QualiInsightItem }) {
   const [open, setOpen] = useState(false)
+  const isMobile = useIsMobile()
+  const Head = isMobile ? 'button' : 'div'
   return (
     <div
       className="rounded-panel border border-border p-5"
       style={item.team ? { backgroundColor: teamColorWithAlpha(item.team, 0.09) } : undefined}
     >
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        className="flex w-full items-start justify-between gap-3 text-left md:pointer-events-none"
+      <Head
+        {...(isMobile ? { type: 'button' as const, onClick: () => setOpen((o) => !o), 'aria-expanded': open } : {})}
+        className="flex w-full items-start justify-between gap-3 text-left"
       >
         <div className="flex items-start gap-2.5">
           {item.team && <TeamRule team={item.team} className="mt-1.5 w-[4px]" />}
@@ -38,7 +39,7 @@ function InsightCard({ item }: { item: QualiInsightItem }) {
             {bindMetricSpaces(item.header)}
           </p>
         </div>
-        <Tooltip label={open ? 'Collapse' : 'Expand'}>
+        <Tooltip label={open ? 'Hide the explanation' : 'Read why'}>
           <span
             // Same 40px tap-target convention as Insight.tsx's chevron: the hover-color area is
             // scoped to the icon, not the whole (also-clickable) header row.
@@ -61,7 +62,7 @@ function InsightCard({ item }: { item: QualiInsightItem }) {
             </m.svg>
           </span>
         </Tooltip>
-      </button>
+      </Head>
       {/* Desktop: always shown, nothing to animate. Mobile: animated height/opacity collapse,
           matching every other disclosure on the site instead of CSS `hidden`'s instant snap. */}
       <div className="hidden md:block">
@@ -107,9 +108,9 @@ function Cell({ children, bg }: { children: React.ReactNode; bg: string }) {
 
 function HeadCell({ label, hint, align = 'left' }: { label: React.ReactNode; hint: string; align?: 'left' | 'right' }) {
   return (
-    <th className={`px-4 py-2.5 font-medium ${align === 'right' ? 'text-right' : 'text-left'}`}>
+    <th scope="col" className={`px-4 py-2.5 font-medium ${align === 'right' ? 'text-right' : 'text-left'}`}>
       <Tooltip label={hint}>
-        <span tabIndex={0} className="cursor-help">{label}</span>
+        <button type="button" className="cursor-help font-medium">{label}</button>
       </Tooltip>
     </th>
   )
@@ -157,14 +158,14 @@ export function QualiCharacterTable({
       </div>
 
       <div className="relative mt-6">
-      <div ref={containerRef} className="overflow-x-auto overscroll-x-contain">
+      <div ref={containerRef} role="region" aria-label="Car character table, scrolls sideways" tabIndex={0} className="overflow-x-auto overscroll-x-contain">
         <table
           className="w-full min-w-[680px] border-collapse text-sm"
           aria-label={`${sprint ? 'Sprint qualifying' : 'Qualifying'} car character by team`}
         >
           <thead>
             <tr className="text-left text-xs text-muted">
-              <th className="px-4 py-2.5 font-medium">Team</th>
+              <th scope="col" className="px-4 py-2.5 font-medium">Team</th>
               <HeadCell
                 label="Lap time (s)"
                 hint={`Best single-lap ${sprint ? 'sprint qualifying' : 'qualifying'} time`}

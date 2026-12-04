@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { TeamPath } from '@/components/TeamLine'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import { ChartTabs } from '@/components/ChartTabs'
 import { ExportButton, RankingCornerExport } from '@/components/ExportButton'
@@ -124,17 +125,13 @@ export function SeasonStartChart({ data, activeView }: { data: SeasonStartData; 
       >
         <AnimatePresence>
           {drawOrder.map((row) => (
-            <m.path
+            <TeamPath
               key={`${activeView}-${row.key}`}
-              fill="none"
-              stroke={resolveTeamColor(row.color_team)}
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
+              color={resolveTeamColor(row.color_team)}
+              width={2}
               d={monotonePath(row.points.map((p) => ({ x: x(p.round), y: y(p.gap_pct) })))}
               initial={reduce ? false : { pathLength: 0, opacity: 0 }}
               animate={{ pathLength: 1, opacity: 1 }}
-              exit={{ opacity: 0 }}
               transition={reduce ? { duration: 0 } : drawTransition}
             />
           ))}
@@ -150,7 +147,12 @@ export function SeasonStartChart({ data, activeView }: { data: SeasonStartData; 
               const cy = y(p.gap_pct)
               const color = resolveTeamColor(row.color_team)
               return (
-                <g key={`${activeView}-${row.key}-${p.round}`} {...pointHandlers(row.key, p.round)}>
+                <g
+                  key={`${activeView}-${row.key}-${p.round}`}
+                  {...pointHandlers(row.key, p.round)}
+                  role="img"
+                  aria-label={Object.values(pointCopy(row.label, eventOf.get(p.round), p)).flat().join(', ')}
+                >
                   <circle cx={cx} cy={cy} r={12} fill="transparent" />
                   <circle
                     cx={cx}

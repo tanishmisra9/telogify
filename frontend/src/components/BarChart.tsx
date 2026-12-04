@@ -152,8 +152,8 @@ export function BarChart({
         </g>
       </svg>
       <div className="relative min-w-0 flex-1">
-      <div ref={containerRef} className="overflow-x-auto overscroll-x-contain">
-      <svg ref={svgRef} width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} className="max-w-none" role="img" aria-label={label}>
+      <div ref={containerRef} role="region" aria-label={`${label}, scrolls sideways`} tabIndex={0} className="overflow-x-auto overscroll-x-contain">
+      <svg ref={svgRef} width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} className="max-w-none" role="group" aria-label={label}>
         <g transform={`translate(0,${MARGIN.top})`}>
           {yTicks.map((t) => (
             <line key={t} x1={0} x2={innerW} y1={y(t)} y2={y(t)} stroke="var(--color-border)" strokeDasharray="4 4" />
@@ -167,7 +167,17 @@ export function BarChart({
             return (
               <g
                 key={r.id}
-                className="cursor-pointer"
+                className="cursor-pointer outline-hidden"
+                tabIndex={0}
+                role="img"
+                aria-label={`${driverName(r.label)}: ${formatValue(r.displayValue ?? r.value, r)}`}
+                // keyboard focus shows the same tag and thick outline as hover
+                onFocus={(e) => {
+                  if (!e.currentTarget.matches(':focus-visible')) return
+                  setHoveredId(r.id)
+                  setHoveredX(center(i))
+                }}
+                onBlur={() => setHoveredId((h) => (h === r.id ? null : h))}
                 onMouseEnter={(e) => {
                   setHoveredId(r.id)
                   setHoveredX(localX(e.clientX))
