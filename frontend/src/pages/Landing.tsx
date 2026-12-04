@@ -6,7 +6,7 @@ import { SeasonCompletePanel, SeasonInsightShuffle } from '@/components/SeasonCo
 import { SeasonStats } from '@/components/SeasonStats'
 import { Tooltip } from '@/components/Tooltip'
 import { useAppSettled, useApi, useLatestWeekendPath, type LatestInsight, type SeasonWrap, type WeekendSummary } from '@/lib/api'
-import { BUTTON_FILLED, BUTTON_OUTLINE, CHOICE_SIZE } from '@/lib/button'
+import { BUTTON_HOME } from '@/lib/button'
 import { useTitle } from '@/lib/useTitle'
 
 // Four buttons of one shape, only the first filled: reading the newest insights is what this page is for. Two by
@@ -14,16 +14,16 @@ import { useTitle } from '@/lib/useTitle'
 function CTAs() {
   const latestPath = useLatestWeekendPath()
   const buttons = [
-    { to: latestPath, text: 'Latest race', hint: 'Read the newest race weekend\'s insights', look: BUTTON_FILLED },
-    { to: '/subscribe', text: 'Subscribe', hint: 'Get insights by email after each race weekend', look: BUTTON_OUTLINE },
-    { to: '/trends', text: 'Trends', hint: 'See how teams compare across the season', look: BUTTON_OUTLINE },
-    { to: '/how-it-works', text: 'How it works', hint: 'See where every figure comes from', look: BUTTON_OUTLINE },
+    { to: latestPath, text: 'Latest race', hint: 'Read the newest race weekend\'s insights', fill: 'bg-accent text-accent-ink' },
+    { to: '/subscribe', text: 'Subscribe', hint: 'Get insights by email after each race weekend', fill: 'bg-surface text-ink' },
+    { to: '/trends', text: 'Trends', hint: 'See how teams compare across the season', fill: 'bg-surface text-ink' },
+    { to: '/how-it-works', text: 'How it works', hint: 'See where every figure comes from', fill: 'bg-surface text-ink' },
   ]
   return (
     <div className="grid grid-cols-2 gap-4 sm:flex sm:flex-wrap">
       {buttons.map((c) => (
         <Tooltip key={c.text} label={c.hint} className="relative flex">
-          <Link to={c.to} className={`${c.look} ${CHOICE_SIZE}`}>
+          <Link to={c.to} className={`${BUTTON_HOME} ${c.fill}`}>
             {c.text}
           </Link>
         </Tooltip>

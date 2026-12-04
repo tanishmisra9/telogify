@@ -23,7 +23,8 @@ both), never `--color-ink`, which is near-white at night and therefore *lightens
 **The signature: the hard printed-card offset.** `box-shadow: 4px 4px 0 var(--color-shadow)` —
 a flat, un-blurred offset, not the newer flat-border variant. Near-sharp corners
 (`--radius-panel: 2px`). Keep this on purpose; it is the one brutalist voice, not two. It belongs to **cards and
-panels**: buttons are flat and square-cornered (`lib/button.ts`).
+panels**: buttons are flat and square-cornered (`lib/button.ts`), except the home page's four
+choices (`BUTTON_HOME`), which keep the raised box.
 
 **Type.** Display headers in **Instrument Sans** (`--font-display`, weight 500+); body/UI in
 **Space Grotesk** (`--font-sans`); telemetry figures in **mono** (`--font-mono`:
