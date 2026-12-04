@@ -64,36 +64,25 @@ export function Footer() {
         <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
           <div className="flex flex-col gap-1.5">
             <p className="text-sm text-muted">
-              Methodology inputs inspired by{' '}
               <Tooltip label="Instagram account">
                 <a
                   href="https://www.instagram.com/fdataanalysis/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  // -mx/-my offset the padding so the highlight appears without shifting the
-                  // prose; same accent hover recipe as the copy/collapse icon buttons. -mx-1 (not
-                  // -mx-1.5): the wider box bled far enough left to overlap the "y" in the
-                  // preceding "by".
-                  className="-mx-1 -my-1 inline-flex items-center gap-1 rounded-panel px-1 py-1 text-ink transition-colors hover:bg-accent/10 hover:text-accent-text active:bg-accent/20"
+                  // The version link's hover (red and underlined), not a tinted box. -mx/-my offset the padding that
+                  // keeps the tap area without shifting the prose (-mx-1: wider overlapped the "y" in "by").
+                  className="-mx-1 -my-1 inline-flex items-center gap-1 px-1 py-1 text-ink underline-offset-4 transition-colors hover:text-accent-text hover:underline"
                 >
                   Mirco Bartolozzi
-                  {/* The icon stands in for "@" entirely (no literal @ character) -- gap-0.5, not
-                      the outer gap-1, since it's replacing a character glued to the handle, not a
-                      word-space. The colon lives inside this same inline-flex span, right after
-                      the handle, rather than as a separate text node after </Tooltip>: Tooltip's
-                      wrapper is itself `inline-flex` (an atomic inline box), and at least one
-                      WebKit build allows a line break at that box's edge even with zero
-                      whitespace after it -- confirmed fine in Chromium, still splitting the
-                      colon onto its own line on an iPhone. Putting the colon inside the box
-                      removes the boundary entirely instead of relying on adjacent-whitespace
-                      behavior differing across engines. */}
+                  {/* The icon stands in for "@". Keep punctuation off the link's end: one WebKit build breaks the line at
+                      the wrapper's edge, stranding it on the next line. */}
                   <span className="inline-flex items-center gap-0.5">
                     <InstagramIcon />
-                    fdataanalysis:
+                    fdataanalysis
                   </span>
                 </a>
               </Tooltip>{' '}
-              clean-air filtering, fuel correction model, ERS depletion signal.
+              inspired the clean-air filtering, fuel correction model and ERS depletion signal.
             </p>
             <p className="text-sm text-muted">Every figure is computed from official timing and car data. Inferred values are labelled.</p>
           </div>

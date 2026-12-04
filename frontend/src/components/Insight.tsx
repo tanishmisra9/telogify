@@ -128,14 +128,9 @@ export function Insight({
       {href && collapsible ? (
         <Link
           to={href}
-          // Same accent hover recipe as the footer's Mirco credit link: a rectangular
-          // background glow, not a text-bound shadow -- the -mx/-my cancel the box's own
-          // padding so it doesn't shift surrounding layout.
-          //
-          // No highlight at all on touch. Tailwind v4 already gates `hover:` behind
-          // (hover: hover), but NOT `active:` -- hence the explicit query there, plus killing
-          // iOS's own tap flash, which would otherwise still paint over the wrapped box.
-          className="-mx-2 -my-1 inline-block rounded-panel px-2 py-1 text-ink transition-colors [-webkit-tap-highlight-color:transparent] hover:bg-accent/10 hover:text-accent-text [@media(hover:hover)]:active:bg-accent/20"
+          // No hover paint of its own: the card's rise is the whole hover (owner, 2026-12-04, who disliked the
+          // red-on-pink box). iOS's tap flash is off for the same reason; keyboard focus keeps the global outline.
+          className="-mx-2 -my-1 inline-block rounded-panel px-2 py-1 text-ink [-webkit-tap-highlight-color:transparent]"
           onClick={(e) => e.stopPropagation()}
         >
           {headingText}
