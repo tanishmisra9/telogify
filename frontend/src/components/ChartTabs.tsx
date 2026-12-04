@@ -3,7 +3,8 @@ import { Tooltip } from '@/components/Tooltip'
 export interface ChartTab<T extends string> {
   value: T
   label: string
-  hint?: string
+  // What pressing the tab does, for its tooltip.
+  hint: string
 }
 
 // Underline tab switcher for a chart's view control (Pace spread's Drivers/Constructors, Tyre
@@ -40,12 +41,10 @@ export function ChartTabs<T extends string>({
             {tab.label}
           </button>
         )
-        return tab.hint ? (
+        return (
           <Tooltip key={tab.value} label={tab.hint}>
             {button}
           </Tooltip>
-        ) : (
-          <span key={tab.value}>{button}</span>
         )
       })}
     </div>

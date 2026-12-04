@@ -32,9 +32,11 @@ export function ZoomControls({
           +
         </button>
       </Tooltip>
-      <button type="button" onClick={onReset} disabled={zoom <= MIN_ZOOM} aria-label="Reset zoom" className={`${BTN} text-xs uppercase tracking-wider`}>
-        Reset
-      </button>
+      <Tooltip label="Fit the whole season back in">
+        <button type="button" onClick={onReset} disabled={zoom <= MIN_ZOOM} aria-label="Reset zoom" className={`${BTN} text-xs uppercase tracking-wider`}>
+          Reset
+        </button>
+      </Tooltip>
     </div>
   )
 }

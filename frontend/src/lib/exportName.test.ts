@@ -23,11 +23,11 @@ describe('exportFilename', () => {
 describe('footerLines', () => {
   it('puts source, name and view on one line and the note under it', () => {
     expect(footerLines('2026 British Grand Prix', 'Pace spread', 'Drivers', 'Sorted by median.')).toEqual([
-      '2026 British Grand Prix · Pace spread · Drivers',
+      '2026 British Grand Prix, Pace spread, Drivers',
       'Sorted by median.',
     ])
   })
   it('leaves out an absent view and note', () => {
-    expect(footerLines('2026 season', 'Pace ranking')).toEqual(['2026 season · Pace ranking'])
+    expect(footerLines('2026 season', 'Pace ranking')).toEqual(['2026 season, Pace ranking'])
   })
 })

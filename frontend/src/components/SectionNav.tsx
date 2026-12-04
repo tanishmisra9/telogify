@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Tooltip } from '@/components/Tooltip'
 import { m } from 'framer-motion'
 import { jumpToSection } from '@/lib/jumpToSection'
 import { spring } from '@/lib/motion'
@@ -58,47 +59,49 @@ export function SectionNav({ sections }: { sections: NavSection[] }) {
       aria-label="Section navigation"
       className="fixed left-8 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-center gap-4 min-[1400px]:flex"
     >
-      <button
-        type="button"
-        onClick={() => sections[activeIndex - 1] && jumpToSection(sections[activeIndex - 1].id)}
-        disabled={activeIndex <= 0}
-        aria-label="Previous section"
-        className="-m-3 rounded-full p-3 text-muted transition-[color,background-color,opacity] enabled:hover:bg-accent/10 enabled:hover:text-accent-text enabled:active:bg-accent/20 disabled:pointer-events-none disabled:opacity-0"
-      >
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="m18 15-6-6-6 6" />
-        </svg>
-      </button>
+      <Tooltip label="Scroll up one section" align="start">
+        <button
+          type="button"
+          onClick={() => sections[activeIndex - 1] && jumpToSection(sections[activeIndex - 1].id)}
+          disabled={activeIndex <= 0}
+          aria-label="Previous section"
+          className="-m-3 rounded-full p-3 text-muted transition-[color,background-color,opacity] enabled:hover:bg-accent/10 enabled:hover:text-accent-text enabled:active:bg-accent/20 disabled:pointer-events-none disabled:opacity-0"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="m18 15-6-6-6 6" />
+          </svg>
+        </button>
+      </Tooltip>
       <div className="flex flex-col gap-3.5">
         {sections.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            onClick={() => jumpToSection(s.id)}
-            aria-label={`Jump to ${s.label}`}
-            aria-current={s.id === active}
-            className="group relative flex items-center py-1"
-          >
-            <span
-              className={`h-[17px] w-[17px] rounded-full border-[1.5px] border-ink transition-colors ${s.id === active ? 'border-accent bg-accent' : 'bg-transparent group-hover:bg-ink/40'}`}
-            />
-            <span className="pointer-events-none absolute left-7 whitespace-nowrap rounded bg-ink px-2 py-1 text-sm text-bg opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-              {s.label}
-            </span>
-          </button>
+          <Tooltip key={s.id} label={`Jump to ${s.label}`} align="start">
+            <button
+              type="button"
+              onClick={() => jumpToSection(s.id)}
+              aria-label={`Jump to ${s.label}`}
+              aria-current={s.id === active}
+              className="group relative flex items-center py-1"
+            >
+              <span
+                className={`h-[17px] w-[17px] rounded-full border-[1.5px] border-ink transition-colors ${s.id === active ? 'border-accent bg-accent' : 'bg-transparent group-hover:bg-ink/40'}`}
+              />
+            </button>
+          </Tooltip>
         ))}
       </div>
-      <button
-        type="button"
-        onClick={() => sections[activeIndex + 1] && jumpToSection(sections[activeIndex + 1].id)}
-        disabled={activeIndex >= sections.length - 1}
-        aria-label="Next section"
-        className="-m-3 rounded-full p-3 text-muted transition-[color,background-color,opacity] enabled:hover:bg-accent/10 enabled:hover:text-accent-text enabled:active:bg-accent/20 disabled:pointer-events-none disabled:opacity-0"
-      >
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="m6 9 6 6 6-6" />
-        </svg>
-      </button>
+      <Tooltip label="Scroll down one section" align="start">
+        <button
+          type="button"
+          onClick={() => sections[activeIndex + 1] && jumpToSection(sections[activeIndex + 1].id)}
+          disabled={activeIndex >= sections.length - 1}
+          aria-label="Next section"
+          className="-m-3 rounded-full p-3 text-muted transition-[color,background-color,opacity] enabled:hover:bg-accent/10 enabled:hover:text-accent-text enabled:active:bg-accent/20 disabled:pointer-events-none disabled:opacity-0"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+      </Tooltip>
     </m.nav>
   )
 }

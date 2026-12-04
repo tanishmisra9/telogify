@@ -194,7 +194,7 @@ export function SeasonStartChart({ data, activeView }: { data: SeasonStartData; 
         rounds), with the same arrow as the ranking above.
         {activeView === 'pu' &&
           ' A power unit pools every team it supplies, so customer cars differ in chassis, grid slot and traffic: a gap is not purely the engine.'}{' '}
-        Click a {activeView === 'pu' ? 'power unit' : 'team'} to isolate its line, click again to bring it back.
+        Select a {activeView === 'pu' ? 'power unit' : 'team'} to show only its line; select it again to bring the others back.
       </p>
     </m.div>
   )

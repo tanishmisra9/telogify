@@ -398,8 +398,8 @@ export function RaceResultsChart({ rows }: { rows: ResultRow[] }) {
       transition={{ type: 'spring', stiffness: 120, damping: 20 }}
     >
       <CardHeader
-        title={<h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">Race results</h2>}
-        name="Race results"
+        title={<h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">How the race unfolded</h2>}
+        name="How the race unfolded"
         view={TABS.find((t) => t.value === view)?.label}
         note={exportNotes[view]}
         controls={

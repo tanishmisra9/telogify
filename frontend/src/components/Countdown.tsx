@@ -21,7 +21,7 @@ export function Countdown() {
     <BlurFade>
       <section className="mt-24 sm:mt-32">
         <CountdownPanel
-          kicker={`Next race · Round ${data.round}`}
+          kicker={`Next race, round ${data.round}`}
           subtitle={place && <span className="block">{place}</span>}
           title={data.event_name}
           targetIso={data.date_utc}

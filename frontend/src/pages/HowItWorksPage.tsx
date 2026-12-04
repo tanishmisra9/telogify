@@ -108,7 +108,7 @@ function buildLayers(ex: TracedExample) {
         <>
           Every session is pulled from <Key>FastF1&apos;s official timing</Key> once it has started.
           A race is held back until the official results are complete, so a half-loaded finishing
-          order can never become a verdict.
+          order can never become an insight.
         </>
       ),
       code: {
@@ -138,44 +138,42 @@ function buildLayers(ex: TracedExample) {
       body: (
         <>
           Pace, sector and straight-line deltas, tyre degradation and energy deployment are computed
-          and stored in the database <Key>before any model runs</Key>. A language model never
-          produces a figure.
+          and stored <Key>before any AI model runs</Key>. The model never produces a figure.
         </>
       ),
-      code: { label: 'stored value, written before the agent runs', lines: storedLines(ex) },
+      code: { label: 'stored value, written before the model runs', lines: storedLines(ex) },
     },
     {
-      title: 'Findings compete.',
+      title: 'The gaps compete.',
       body: (
         <>
-          Signal miners score every gap they find. When one team shows up in several channels at once,
-          such as corners, straights and race pace, the findings are fused and{' '}
-          <Key>outrank any single-channel one</Key>. The agent only sees this ranked list.
+          Every gap in the data gets a score. When one team stands out in several places at once, such as
+          corners, straights and race pace, those are combined and{' '}
+          <Key>rank above a gap seen in only one place</Key>. The model is handed this ranked list first.
         </>
       ),
       code: {
-        label: 'first tool call (every insight starts here)',
+        label: 'first lookup (every insight starts here)',
         lines: ['get_candidate_insights({"n": 10, "category": ""})'],
       },
     },
     {
-      title: 'The agent looks things up.',
+      title: 'The model looks things up.',
       body: (
         <>
-          It writes using <Key>13 database tools</Key> and has no other source. Every call and its
-          return is logged against the insight it helped write.
+          It writes using <Key>13 database lookups</Key> and has no other source. Every lookup, and what came
+          back, is saved with the insight it helped write.
         </>
       ),
-      code: { label: 'logged tool call, one row of the return', lines: toolCallLines(ex) },
+      code: { label: 'saved lookup, one row of what came back', lines: toolCallLines(ex) },
     },
     {
-      title: 'The gate.',
+      title: 'The check.',
       body: (
         <>
-          Every draft is checked twice: against a blocklist for claims one weekend cannot prove, like
-          first-lap drama or career milestones, and against the tool log, where{' '}
-          <Key>every number in the prose must match a logged return</Key>. A failing draft goes back
-          with specific feedback. Three attempts, then it stops, and{' '}
+          Every draft is checked twice: for claims one weekend cannot support, like first-lap drama or career
+          milestones, and against the saved lookups, where <Key>every number in the text must match one</Key>.
+          A draft that fails is sent back with the reason. After three attempts it stops, and{' '}
           <Key>nothing is published until it passes</Key>.
         </>
       ),
@@ -242,7 +240,7 @@ export function HowItWorksPage() {
         </div>
         <p className="mt-4 max-w-3xl font-display text-3xl leading-tight tracking-tight sm:text-4xl">Follow one number.</p>
         <p className="mt-3 max-w-3xl text-lg leading-relaxed text-muted">
-          One sentence from a published verdict, traced back through every step that produced it.
+          One sentence from a published insight, traced back through every step that produced it.
         </p>
       </BlurFade>
 

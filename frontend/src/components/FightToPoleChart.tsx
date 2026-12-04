@@ -1,4 +1,5 @@
 import { useId, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { Tooltip } from '@/components/Tooltip'
 import { TeamPath } from '@/components/TeamLine'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import { ChartTabs } from '@/components/ChartTabs'
@@ -110,26 +111,28 @@ function DriverGrid({
               <div className={`${ROW} text-muted [&_span[aria-hidden]]:opacity-40`}>
                 {pos}
                 {mark}
-                <span className="num text-xs text-muted">{time ? `${time} no trace` : 'no time'}</span>
+                <span className="num text-xs text-muted">{time ? `${time} no telemetry` : 'no time'}</span>
               </div>
             </li>
           )
         }
         return (
           <li key={r.driver}>
-            <button
-              type="button"
-              onClick={() => onToggle(r.driver)}
-              disabled={full && !on}
-              aria-pressed={on}
-              aria-label={`${r.position != null ? `P${r.position} ` : ''}${driverName(r.driver)}${time ? `, ${time}` : ''}${on ? ', selected, select again to remove' : full ? ', remove a driver to choose another' : ', compare'}`}
-              className={ROW_BTN}
-              style={{ backgroundColor: teamColorWithAlpha(r.constructor, on ? 0.2 : 0.09) }}
-            >
-              {pos}
-              {mark}
-              <span className="num text-xs text-ink">{time}</span>
-            </button>
+            <Tooltip className="relative flex" label={on ? 'Remove this driver from the chart' : full ? 'Remove a driver first' : 'Add this lap to the chart'}>
+              <button
+                type="button"
+                onClick={() => onToggle(r.driver)}
+                disabled={full && !on}
+                aria-pressed={on}
+                aria-label={`${r.position != null ? `P${r.position} ` : ''}${driverName(r.driver)}${time ? `, ${time}` : ''}${on ? ', selected, select again to remove' : full ? ', remove a driver to choose another' : ', compare'}`}
+                className={ROW_BTN}
+                style={{ backgroundColor: teamColorWithAlpha(r.constructor, on ? 0.2 : 0.09) }}
+              >
+                {pos}
+                {mark}
+                <span className="num text-xs text-ink">{time}</span>
+              </button>
+            </Tooltip>
           </li>
         )
       })}
@@ -155,22 +158,24 @@ function TeamGrid({
         const on = o.blocked == null && sameSet(selected, o.codes)
         return (
           <li key={o.team}>
-            <button
-              type="button"
-              onClick={() => onPick(o)}
-              disabled={o.blocked != null}
-              aria-pressed={on}
-              aria-label={`${o.team}${o.blocked ? `, ${o.blocked}, cannot compare` : on ? ', selected, select again to clear' : ', compare teammates'}`}
-              className={ROW_BTN}
-              style={{ backgroundColor: teamColorWithAlpha(o.team, on ? 0.2 : 0.09) }}
-            >
-              <span className="num text-xs text-muted">{o.bestPosition ?? '-'}</span>
-              <span className="inline-flex min-w-0 items-center gap-2">
-                <TeamRule team={o.team} />
-                <span className={`truncate ${on ? 'font-semibold' : 'font-medium'}`}>{o.team}</span>
-              </span>
-              <span className="num text-xs text-muted">{o.blocked}</span>
-            </button>
+            <Tooltip className="relative flex" label={o.blocked != null ? 'This pair cannot be compared' : on ? 'Clear the comparison' : 'Compare these teammates'}>
+              <button
+                type="button"
+                onClick={() => onPick(o)}
+                disabled={o.blocked != null}
+                aria-pressed={on}
+                aria-label={`${o.team}${o.blocked ? `, ${o.blocked}, cannot compare` : on ? ', selected, select again to clear' : ', compare teammates'}`}
+                className={ROW_BTN}
+                style={{ backgroundColor: teamColorWithAlpha(o.team, on ? 0.2 : 0.09) }}
+              >
+                <span className="num text-xs text-muted">{o.bestPosition ?? '-'}</span>
+                <span className="inline-flex min-w-0 items-center gap-2">
+                  <TeamRule team={o.team} />
+                  <span className={`truncate ${on ? 'font-semibold' : 'font-medium'}`}>{o.team}</span>
+                </span>
+                <span className="num text-xs text-muted">{o.blocked}</span>
+              </button>
+            </Tooltip>
           </li>
         )
       })}
@@ -383,38 +388,42 @@ export function FightToPoleChart({ data, sprint = false }: { data: QualiTraceDat
 
       <div className="mt-5 border-y border-border">
         <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setOpen((o) => !o)}
-            aria-expanded={open}
-            aria-controls={open ? panelId : undefined}
-            className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-4 text-left"
-          >
-            <span className="flex min-w-0 flex-wrap items-center gap-x-2 text-sm">
-              {shown.length === 0 && <span className="text-muted">None selected</span>}
-              {shown.map((d, i) => (
-                <span key={d.driver} className="inline-flex items-center gap-2">
-                  {i > 0 && <span className="text-muted">vs</span>}
-                  <span aria-hidden className="h-[3px] w-4 shrink-0 rounded-[2px]" style={{ backgroundColor: colors[d.driver] }} />
-                  <span className="font-semibold">{surname(d.driver)}</span>
-                  {d.lap_time_s != null && <span className="num text-xs text-muted">{d.lap_time_s.toFixed(3)}s</span>}
-                </span>
-              ))}
-            </span>
-            <span data-export="omit" className="ml-auto inline-flex items-center text-muted">
-              <span className="sr-only">{open ? 'Close driver picker' : 'Change drivers'}</span>
-              <Chevron open={open} />
-            </span>
-          </button>
-          <button
-            type="button"
-            data-export="omit"
-            onClick={() => setPicked(null)}
-            disabled={isDefault}
-            className="inline-flex min-h-11 shrink-0 items-center border-b-2 border-transparent font-display text-base font-medium tracking-tight text-muted transition-colors enabled:cursor-pointer enabled:hover:border-ink enabled:hover:text-ink disabled:opacity-40"
-          >
-            Reset
-          </button>
+          <Tooltip label={open ? 'Hide the driver list' : 'Choose which drivers to compare'} className="relative flex min-w-0 flex-1" align="start">
+            <button
+              type="button"
+              onClick={() => setOpen((o) => !o)}
+              aria-expanded={open}
+              aria-controls={open ? panelId : undefined}
+              className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-4 text-left"
+            >
+              <span className="flex min-w-0 flex-wrap items-center gap-x-2 text-sm">
+                {shown.length === 0 && <span className="text-muted">None selected</span>}
+                {shown.map((d, i) => (
+                  <span key={d.driver} className="inline-flex items-center gap-2">
+                    {i > 0 && <span className="text-muted">vs</span>}
+                    <span aria-hidden className="h-[3px] w-4 shrink-0 rounded-[2px]" style={{ backgroundColor: colors[d.driver] }} />
+                    <span className="font-semibold">{surname(d.driver)}</span>
+                    {d.lap_time_s != null && <span className="num text-xs text-muted">{d.lap_time_s.toFixed(3)}s</span>}
+                  </span>
+                ))}
+              </span>
+              <span data-export="omit" className="ml-auto inline-flex items-center text-muted">
+                <span className="sr-only">{open ? 'Close driver picker' : 'Change drivers'}</span>
+                <Chevron open={open} />
+              </span>
+            </button>
+          </Tooltip>
+          <Tooltip label="Go back to the two fastest drivers" align="end">
+            <button
+              type="button"
+              data-export="omit"
+              onClick={() => setPicked(null)}
+              disabled={isDefault}
+              className="inline-flex min-h-11 shrink-0 items-center border-b-2 border-transparent font-display text-base font-medium tracking-tight text-muted transition-colors enabled:cursor-pointer enabled:hover:border-ink enabled:hover:text-ink disabled:opacity-40"
+            >
+              Reset
+            </button>
+          </Tooltip>
         </div>
         <AnimatePresence initial={false}>
           {open && (
@@ -434,14 +443,14 @@ export function FightToPoleChart({ data, sprint = false }: { data: QualiTraceDat
                     active={mode}
                     onChange={setMode}
                     tabs={[
-                      { value: 'drivers', label: 'Drivers' },
-                      { value: 'teams', label: 'Teams' },
+                      { value: 'drivers', label: 'Drivers', hint: 'Choose any two drivers' },
+                      { value: 'teams', label: 'Teams', hint: 'Choose a team’s two drivers' },
                     ]}
                   />
                   <p className="text-xs text-muted">
                     {mode === 'drivers'
-                      ? 'Pick up to two drivers. Click a selected driver to remove them.'
-                      : 'Pick a team to compare its two drivers. Click it again to clear.'}
+                      ? 'Pick up to two drivers. Select a picked driver again to remove them.'
+                      : 'Pick a team to compare its two drivers. Select it again to clear.'}
                   </p>
                 </div>
                 {mode === 'drivers' ? (

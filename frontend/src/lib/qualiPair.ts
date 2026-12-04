@@ -75,7 +75,7 @@ export function teamOptions(rows: PickerRow[]): TeamOption[] {
     const ready = plottable.length >= MAX_PICKED
     const reasons = teamRows
       .filter((r) => !r.plottable)
-      .map((r) => `${surname(r.driver)}: ${r.time_s != null ? 'no trace' : 'no time'}`)
+      .map((r) => `${surname(r.driver)}: ${r.time_s != null ? 'no telemetry' : 'no time'}`)
     return {
       team,
       codes: ready ? plottable.slice(0, MAX_PICKED).map((r) => r.driver) : [],

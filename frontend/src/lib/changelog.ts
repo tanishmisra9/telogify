@@ -5,6 +5,14 @@ export type Release = { version: string; date: string; changes: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.12.2',
+    date: '2026-12-03',
+    changes: [
+      "Plainer wording across the site and emails: how the insights are made, unsubscribing, chart captions and card names such as How the race unfolded.",
+      "Every button now has a tooltip saying what it does.",
+    ],
+  },
+  {
     version: '1.12.1',
     date: '2026-12-03',
     changes: [
@@ -57,22 +65,13 @@ export const CHANGELOG: Release[] = [
       "The last race's email ends the season with how much data we looked at that year.",
       'Trends: switch between seasons, see how far a season has got, and download its data as a CSV.',
       'A printable season report: the season\'s figures, the final rankings with their round-by-round charts, race wins and podiums per driver, and every race\'s podium, in white or dark to match your theme.',
-      'Moving from one button to the next shows its tooltip straight away.',
       'When a season ends, the home page shows its figures and shuffles through insights from every weekend of it.',
       'The Weekends list marks rounds that have not run yet, or are still waiting for data, with their date.',
       'The final pace ranking on the home page says what it measures and how far behind the leader each team is.',
       'The site now has a version number, in the footer, and this changelog.',
       "The fight to pole now compares each driver's lap from the last qualifying segment they set a valid lap in, so a wet final shootout shows the real pole lap.",
-      'Red now marks only the figures an insight cites; ranking shades and knocked-out cars are in ink.',
-      'Better contrast for red text and greyed rows in both themes, larger tap targets, and a skip-to-content link.',
-      'Chart readouts open from the keyboard and are read out by screen readers; reduced-motion settings are respected everywhere.',
+      "Easier to use without a mouse or with a screen reader: charts can be read from the keyboard and carry their figures as tables, with better contrast, larger tap targets and reduced-motion support.",
       'The subscribe form checks the address before sending it and shows any problem right under the field.',
-      'Insight cards on phones put the number above the heading, so the text uses the full width.',
-      'The Trends charts can be read from the keyboard: tab to a chart, press Enter, then use the arrow keys to step through its points.',
-      'Every chart now carries its figures as a table for screen readers, and keyboard focus is clearly outlined.',
-      'The home page leads with two buttons, Browse and Subscribe; Finishing order now spans the full width like the other charts.',
-      'Trends links the season report and the CSV download as two separate, labelled options.',
-      'Chart legends drop their team-colour fills; the colour stays on the mark beside each name.',
     ],
   },
   {

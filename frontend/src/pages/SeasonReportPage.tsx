@@ -105,9 +105,11 @@ export function SeasonReportPage() {
       <style>{'@page { margin: 0 }'}</style>
       <BlurFade>
         <div data-print="hide" className="mb-6 flex flex-wrap items-center justify-between gap-4">
-          <Link to={`/trends/${year}`} className="kicker inline-flex min-h-11 items-center text-muted transition-colors hover:text-accent-text">
-            ← {year} trends
-          </Link>
+          <Tooltip label="Leave the report" align="start">
+            <Link to={`/trends/${year}`} className="kicker inline-flex min-h-11 items-center text-muted transition-colors hover:text-accent-text">
+              ← {year} trends
+            </Link>
+          </Tooltip>
           <Tooltip label={reportLoading ? 'Waiting for every section to load' : 'Opens the print window, where you can save it as a PDF'}>
             <button
               type="button"

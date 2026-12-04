@@ -120,7 +120,7 @@ function PracticeSectors({ data }: { data: SectorsData }) {
       </div>
       <p className="mt-2 text-sm text-muted">
         Indicative: practice fuel loads and engine modes vary between runs, so this is a read on
-        where time is, not a verdict. Bars are each driver's gap to the fastest sector time; the
+        where time is, not a final order. Bars are each driver's gap to the fastest sector time; the
         leader's label is its time.
         {anyClipped && ' Bars marked // run past the scale (for example, a driver who never set a representative lap); the real gap is printed above them.'}
       </p>
@@ -153,8 +153,8 @@ function PracticeTopSpeeds({ data }: { data: TopSpeedsData }) {
     <div data-export-card className="glass rounded-panel p-6">
       <CardHeader
         className=""
-        title={<h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">Top speeds</h2>}
-        name="Top speeds"
+        title={<h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">Practice top speeds</h2>}
+        name="Practice top speeds"
         view={`${practiceViewLabel(data.session)}, ${unitLabel}`}
         controls={
           <ChartTabs
@@ -210,14 +210,14 @@ function MethodologyDisclosure() {
 
   return (
     <div className="glass mt-6 rounded-panel p-6">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        className="flex w-full items-center justify-between gap-4 text-left"
-      >
-        <p className="font-display text-[1.35rem] font-semibold tracking-tight text-ink">How these are made</p>
-        <Tooltip label={open ? 'Collapse' : 'Expand'}>
+      <Tooltip label={open ? 'Hide the method' : 'Read how the insights are made'} className="relative flex w-full" align="start">
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          className="flex w-full items-center justify-between gap-4 text-left"
+        >
+          <p className="font-display text-[1.35rem] font-semibold tracking-tight text-ink">How these are made</p>
           <span className="-m-3 flex shrink-0 items-center justify-center rounded-full p-3 text-muted transition-colors hover:bg-accent/10 hover:text-accent-text active:bg-accent/20">
             <m.svg
               width="18"
@@ -235,8 +235,8 @@ function MethodologyDisclosure() {
               <path d="m6 9 6 6 6-6" />
             </m.svg>
           </span>
-        </Tooltip>
-      </button>
+        </button>
+      </Tooltip>
       <AnimatePresence initial={false}>
         {open && (
           <m.div
@@ -247,11 +247,10 @@ function MethodologyDisclosure() {
             className="overflow-hidden"
           >
             <p className="mt-3 max-w-[60ch] text-sm leading-relaxed text-muted">
-              Every figure is computed from official timing and car telemetry by deterministic analysis and
-              stored in a database. An agent then picks the three findings you could not get from the
-              timing screen, favouring a weakness in one area (qualifying, straight-line speed, tyre wear,
-              corner grip) that explains an outcome in another. It can only quote stored numbers, and each
-              one traces back to the data it came from.
+              Every figure is calculated from official timing and car data by fixed code, then stored. An AI model
+              then picks three things the timing screen does not show, favouring a weakness in one area
+              (qualifying, straight-line speed, tyre wear, corner grip) that explains a result in another. It can
+              only quote the stored numbers, and each one can be traced to the data it came from.
             </p>
           </m.div>
         )}
@@ -504,21 +503,21 @@ export function WeekendPage() {
     sessionsLoaded && practiceRanking.data?.rows.length ? { id: 'practice-team-ranking', label: 'Team Ranking' } : null,
     sessionsLoaded && isSprintWeekend ? { id: 'sprint-qualifying', label: 'Sprint Qualifying' } : null,
     sessionsLoaded && isSprintWeekend && sprintQualiSegments.data?.segments.length
-      ? { id: 'sprint-quali-results', label: 'Sprint Quali Results' }
+      ? { id: 'sprint-quali-results', label: 'Sprint qualifying results' }
       : null,
     sessionsLoaded && isSprintWeekend && sprintQualiTrace.data?.drivers.length
       ? { id: 'fight-to-sprint-pole', label: 'Fight to Sprint Pole' }
       : null,
     sessionsLoaded && isSprintWeekend ? { id: 'sprint', label: 'Sprint' } : null,
     sessionsLoaded ? { id: 'qualifying', label: 'Qualifying' } : null,
-    sessionsLoaded && qualiSegments.data?.segments.length ? { id: 'quali-results', label: 'Quali Results' } : null,
+    sessionsLoaded && qualiSegments.data?.segments.length ? { id: 'quali-results', label: 'Qualifying results' } : null,
     sessionsLoaded && qualiTrace.data?.drivers.length ? { id: 'fight-to-pole', label: 'Fight to Pole' } : null,
     sessionsLoaded ? { id: 'race', label: 'Race' } : null,
     sessionsLoaded && results.data?.length ? { id: 'finishing-order', label: 'Finishing Order' } : null,
-    sessionsLoaded && raceTopSpeeds.data?.drivers.length ? { id: 'top-speeds', label: 'Top Speeds' } : null,
-    sessionsLoaded && raceStart.data?.rows.length ? { id: 'race-start', label: 'Race Start' } : null,
+    sessionsLoaded && raceTopSpeeds.data?.drivers.length ? { id: 'top-speeds', label: 'Race top speeds' } : null,
+    sessionsLoaded && raceStart.data?.rows.length ? { id: 'race-start', label: 'Race start' } : null,
     sessionsLoaded && degradation.data?.points.length ? { id: 'tyre-degradation', label: 'Tyre Degradation' } : null,
-    sessionsLoaded && results.data && availableViews(results.data).length > 0 ? { id: 'race-results', label: 'Race Results' } : null,
+    sessionsLoaded && results.data && availableViews(results.data).length > 0 ? { id: 'race-results', label: 'How the race unfolded' } : null,
   ].filter((s): s is NavSection => s !== null)
 
   if (weekend.error || sessions.error) {
@@ -581,7 +580,7 @@ export function WeekendPage() {
           </Link>
         </Tooltip>
         <p className="kicker mt-6 text-base! text-accent-text">
-          {year} · Round {round}
+          {year}, round {round}
         </p>
         <h1 className="mt-3 font-display text-[3.375rem] leading-[0.95] tracking-tight sm:text-[5.4rem]">
           {weekend.data?.event_name}
@@ -701,7 +700,7 @@ export function WeekendPage() {
                     onChange={setPracticePick}
                     tabs={[
                       { value: 'all', label: 'All', hint: `Best of ${practiceSessionsIngested.join(', ')}` },
-                      ...practiceSessionsIngested.map((code) => ({ value: code, label: code })),
+                      ...practiceSessionsIngested.map((code) => ({ value: code, label: code, hint: `Show ${code} on its own` })),
                     ]}
                   />
                 </div>

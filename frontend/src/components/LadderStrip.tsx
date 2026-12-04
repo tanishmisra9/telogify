@@ -28,6 +28,8 @@ export function LadderStrip({
             }
           }}
         >
+          {/* the shared Tooltip is HTML and cannot live inside an svg */}
+          <title>{open ? 'Fold this segment away' : 'Show this segment'}</title>
           <rect x={x0 - 6} y={top + 1} width={x1 - x0 + 12} height={44} fill="transparent" stroke="transparent" strokeWidth={2} />
           {title}
           <path

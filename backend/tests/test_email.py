@@ -108,7 +108,7 @@ def test_render_email_plaintext_has_practice_and_qualifying_sections():
     )
     assert "FAST OUT THE GATES" in text
     assert "S1: Mercedes (Kimi Antonelli), 0.019s clear" in text
-    assert "TS: Ferrari (Lewis Hamilton), 322 km/h (200 mph)" in text
+    assert "Top speed: Ferrari (Lewis Hamilton), 322 km/h (200 mph)" in text
     assert "SETTING THE GRID" in text
     assert "Mercedes’ qualifying edge showed up in the middle sector" in text
 

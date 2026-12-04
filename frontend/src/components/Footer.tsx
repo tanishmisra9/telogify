@@ -98,7 +98,7 @@ export function Footer() {
             <p className="text-sm text-muted">Every figure is computed from official timing and car data. Inferred values are labelled.</p>
           </div>
           <div className="flex shrink-0 flex-col gap-1.5 sm:items-end sm:text-right">
-            <p className="text-sm text-muted">Timing data via FastF1{year != null ? ` · ${year} season` : ''}</p>
+            <p className="text-sm text-muted">Timing data via FastF1{year != null ? `, ${year} season` : ''}</p>
             <p className="text-sm text-muted">© {new Date().getFullYear()} Tanish Misra</p>
             <p className="text-sm text-muted">
               <Tooltip label="What changed in each version">

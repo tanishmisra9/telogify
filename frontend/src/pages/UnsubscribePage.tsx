@@ -59,18 +59,18 @@ export function UnsubscribePage() {
     content = (
       <StatusContent
         marker="Unsubscribed"
-        heading="You have left the grid."
+        heading="You're unsubscribed."
         actions={
           <>
             <StatusButton onClick={rejoin} disabled={rejoining} hint="Turn the emails back on">
-              {rejoining ? 'Rejoining...' : 'Rejoin the grid'}
+              {rejoining ? 'Resubscribing...' : 'Resubscribe'}
             </StatusButton>
             <StatusLink to="/" hint="Back to the home page">Go home</StatusLink>
           </>
         }
       >
-        No more digests will reach this address. If that was a misclick, one tap puts you back on
-        without another confirmation email.
+        You won&apos;t get any more emails from us. Changed your mind? Resubscribe with one tap, with no new
+        confirmation email.
       </StatusContent>
     )
   } else if (result === 'resubscribed') {
@@ -87,7 +87,7 @@ export function UnsubscribePage() {
           </>
         }
       >
-        Your seat is restored. The next digest lands after the next race weekend.
+        You&apos;re subscribed again. The next email arrives after the next race weekend.
       </StatusContent>
     )
   } else if (result === 'error') {
@@ -113,16 +113,15 @@ export function UnsubscribePage() {
     content = token ? (
       <StatusContent
         marker="Invalid link"
-        heading="That link does not check out."
+        heading="This unsubscribe link isn't valid."
         actions={<StatusLink to="/" hint="Back to the home page">Go home</StatusLink>}
       >
-        This unsubscribe link is not valid. Use the Unsubscribe link at the bottom of any recent
-        Telogify email and it will work.
+        Use the Unsubscribe link at the bottom of any recent Telogify email instead.
       </StatusContent>
     ) : (
       <StatusContent
         marker="Missing code"
-        heading="This link is missing its code."
+        heading="This link is incomplete."
         actions={<StatusLink to="/" hint="Back to the home page">Go home</StatusLink>}
       >
         Use the Unsubscribe link at the bottom of any recent Telogify email and it will work.

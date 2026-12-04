@@ -56,7 +56,7 @@ describe('teamOptions', () => {
       row('BOT', 'Audi', 20, 93, true),
     ])
     const by = Object.fromEntries(opts.map((o) => [o.team, o]))
-    expect(by['Haas F1 Team'].blocked).toBe('Ocon: no trace')
+    expect(by['Haas F1 Team'].blocked).toBe('Ocon: no telemetry')
     expect(by['Aston Martin'].blocked).toBe('Stroll: no time')
     expect(by['Audi'].blocked).toBe('Only Bottas ran')
     expect(by['Audi'].codes).toEqual([])

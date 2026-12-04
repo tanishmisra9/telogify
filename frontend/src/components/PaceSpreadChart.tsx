@@ -123,7 +123,7 @@ export function PaceSpreadChart({ pace, exportName = 'Pace spread' }: { pace: Pa
       <CardHeader
         title={<h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">Pace spread</h2>}
         name={exportName}
-        view={viewMode === 'drivers' ? 'Drivers' : 'Constructors'}
+        view={viewMode === 'drivers' ? 'Drivers' : 'Teams'}
         note="Fuel-corrected green-flag laps, lap 1 excluded, sorted by median."
         controls={
           <ChartTabs
@@ -135,7 +135,7 @@ export function PaceSpreadChart({ pace, exportName = 'Pace spread' }: { pace: Pa
             }}
             tabs={[
               { value: 'drivers', label: 'Drivers', hint: 'Pace per driver' },
-              { value: 'constructors', label: 'Constructors', hint: 'Pace per team' },
+              { value: 'constructors', label: 'Teams', hint: 'Pace per team' },
             ]}
           />
         }
@@ -266,7 +266,7 @@ export function PaceSpreadChart({ pace, exportName = 'Pace spread' }: { pace: Pa
             delta to the fastest. Green-flag laps only, lap 1 excluded, fuel-corrected. The box is the
             middle 50 percent of laps, with a solid line at the median, a dashed line at the mean and a
             dotted line at the pace ceiling (a time only the fastest tenth of laps beat). Whiskers reach
-            the furthest lap within 1.5 box heights; circles are laps beyond that.{anyClipped && ' A triangle on a column marks laps so far off the scale that the axis stops short of them; hover for how many.'}
+            the furthest lap within 1.5 box heights; circles are laps beyond that.{anyClipped && ' A triangle on a column marks laps so far off the scale that the axis stops short of them; hover or tap for how many.'}
           </p>
           {pace.stop_count_spread >= 2 && (
             <p className="mt-2 text-sm text-muted">

@@ -228,7 +228,7 @@ def render_email_plaintext(
     cta_url = f"{base_url.rstrip('/')}/weekends/{weekend.year}/{weekend.round}"
     opener_text = _opener_html(winner, pace_spread)
 
-    lines = [f"TELOGIFY · {weekend.event_name}", "", opener_text, ""]
+    lines = [f"TELOGIFY: {weekend.event_name}", "", opener_text, ""]
 
     if practice is not None:
         lines.append("FAST OUT THE GATES IN PRACTICE")
@@ -241,7 +241,7 @@ def render_email_plaintext(
         driver_name = _full_driver_name(practice["top_speed_driver"])
         kmh = practice["top_speed_kmh"]
         lines.append(
-            f"  TS: {top_constructor} ({driver_name}), {kmh:.0f} km/h ({kmh * 0.621371:.0f} mph)"
+            f"  Top speed: {top_constructor} ({driver_name}), {kmh:.0f} km/h ({kmh * 0.621371:.0f} mph)"
         )
         lines.append("")
 
@@ -254,7 +254,7 @@ def render_email_plaintext(
         lines.append(body)
         lines.append("")
 
-    lines.append("HERE'S YOUR THREE INSIGHTS")
+    lines.append("YOUR THREE INSIGHTS")
     lines.append("")
     for i, ins in enumerate(insights, start=1):
         header = format_lap_times(strip_em_dashes(ins.header)) or ""
@@ -708,7 +708,7 @@ def _nb_practice_html(practice: dict | None, base_url: str) -> str:
     tiles = []
     for sector, constructor, driver, _margin, best_time_s in practice["sectors"]:
         driver_name = _full_driver_name(driver) if driver else "Unknown"
-        value = f"{best_time_s:.3f}s" if best_time_s is not None else "—"
+        value = f"{best_time_s:.3f}s" if best_time_s is not None else "n/a"
         tiles.append((f"SECTOR {sector}", value, constructor or "Unknown", driver_name, ""))
     kmh = practice["top_speed_kmh"]
     mph = kmh * 0.621371
@@ -748,7 +748,7 @@ def _nb_practice_html(practice: dict | None, base_url: str) -> str:
             )
             + f'<div style="padding:0 16px 18px;">'
             f'<p class="val">{html.escape(value)}{mph_html}</p>'
-            f'<p style="margin:0;">{html.escape(constructor)} &middot; {html.escape(driver_bit)}</p>'
+            f'<p style="margin:0;">{html.escape(constructor)}, {html.escape(driver_bit)}</p>'
             f'</div>',
             border_width="1.5px", offset=3.5, box_class="practice-tile-inner",
             box_style="padding:0;",
@@ -929,7 +929,7 @@ def _nb_next_race_html(next_race: dict | None) -> str:
         # Panel body text below (h3, place, stats) is intentionally larger than Variant C --
         # do not revert that.
         _dynamic_chip_img(
-            f'NEXT UP · ROUND {next_race["round"]}', font_size=17, text_color="#fff",
+            f'NEXT UP, ROUND {next_race["round"]}', font_size=17, text_color="#fff",
             bg_color="#E10600", padding=(4, 13, 4, 12), block=True,
         )
         + f'<div style="padding:12px 24px 26px;"><h3>{html.escape(next_race["name"])}</h3>{place}'
@@ -1024,11 +1024,10 @@ def render_email_neubrutalist(
     if winner and winner.get("driver") and winner.get("constructor"):
         preheader_text = (
             f"{html.escape(_full_driver_name(winner['driver']))} won it for "
-            f"{html.escape(winner['constructor'])}. Inside: 3 telemetry-grounded insights "
-            f"from the {event_name}."
+            f"{html.escape(winner['constructor'])}. Inside: 3 insights from the {event_name} car data."
         )
     else:
-        preheader_text = f"3 telemetry-grounded insights from the {event_name}."
+        preheader_text = f"3 insights from the {event_name} car data."
     preheader_html = (
         '<div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;'
         'opacity:0;overflow:hidden;mso-hide:all;">'
@@ -1142,7 +1141,7 @@ def render_email_neubrutalist(
 <head>
 <meta charset="UTF-8">
 {_META_COLOR_SCHEME}
-<title>Telogify &mdash; {event_name}</title>
+<title>Telogify: {event_name}</title>
 {_NB_FONTS_LINK}
 <style>{_NB_STYLE}</style>
 </head>

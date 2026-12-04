@@ -1,4 +1,5 @@
 import { Analytics } from '@vercel/analytics/react'
+import { Tooltip } from '@/components/Tooltip'
 import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
 import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
@@ -58,12 +59,14 @@ export default function App() {
         {/* Min-height flex column so short pages still push the footer to the viewport bottom. */}
         <div className="flex min-h-dvh flex-col">
           {/* Skip link: the nav and, on the weekend page, the section rail come before the content. */}
-          <a
-            href="#content"
-            className="sr-only z-[60] rounded-panel border-[1.5px] border-ink bg-surface px-4 py-2 text-ink focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
-          >
-            Skip to content
-          </a>
+          <Tooltip label="Jump past the navigation to the page" align="start" className="fixed left-4 top-4 z-[60] inline-flex">
+            <a
+              href="#content"
+              className="sr-only rounded-panel border-[1.5px] border-ink bg-surface px-4 py-2 text-ink focus:not-sr-only"
+            >
+              Skip to content
+            </a>
+          </Tooltip>
           <Nav />
           <div id="content" tabIndex={-1} className="flex-1 outline-none">
             <Suspense fallback={<RouteChunkGate />}>

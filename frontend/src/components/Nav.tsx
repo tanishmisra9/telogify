@@ -96,20 +96,22 @@ export function Nav() {
     <>
       <header className="nav-glass sticky top-0 z-40 border-b-[1.5px] border-ink">
       <nav className="mx-auto flex h-16 max-w-[1312px] items-center justify-between px-6">
-        <Link
-          to="/"
-          aria-current={homeActive ? 'page' : undefined}
-          aria-label="Telogify home"
-          onClick={() => setMenuOpen(false)}
-          className={`group flex items-center gap-2.5 border-b-2 pb-0.5 text-ink transition-colors ${
-            homeActive ? 'border-accent' : 'border-transparent'
-          }`}
-        >
-          <LogoMark />
-          <span className="font-display text-3xl leading-none tracking-tight">
-            Telo<span className="text-accent-text">gify</span>
-          </span>
-        </Link>
+        <Tooltip label="Back to the home page" align="start">
+          <Link
+            to="/"
+            aria-current={homeActive ? 'page' : undefined}
+            aria-label="Telogify home"
+            onClick={() => setMenuOpen(false)}
+            className={`group flex items-center gap-2.5 border-b-2 pb-0.5 text-ink transition-colors ${
+              homeActive ? 'border-accent' : 'border-transparent'
+            }`}
+          >
+            <LogoMark />
+            <span className="font-display text-3xl leading-none tracking-tight">
+              Telo<span className="text-accent-text">gify</span>
+            </span>
+          </Link>
+        </Tooltip>
         <div className="flex items-center gap-1">
           <div className="hidden items-center gap-1 md:flex">
             {LINKS.map((l) => {
@@ -201,17 +203,19 @@ export function Nav() {
                 const active = pathname.startsWith(l.to)
                 return (
                   <m.li key={l.to} variants={mobileItemVariants}>
-                    <Link
-                      to={l.to}
-                      aria-current={active ? 'page' : undefined}
-                      // A same-route tap doesn't change `pathname`, so the effect above never fires.
-                      onClick={() => setMenuOpen(false)}
-                      className={`block rounded-sm py-1 text-center font-display text-4xl font-extrabold uppercase tracking-tighter outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-bg ${
-                        active ? 'text-ink underline decoration-accent decoration-2 underline-offset-[0.25em]' : 'text-ink hover:text-accent-text'
-                      }`}
-                    >
-                      {l.label}
-                    </Link>
+                    <Tooltip label={l.hint}>
+                      <Link
+                        to={l.to}
+                        aria-current={active ? 'page' : undefined}
+                        // A same-route tap doesn't change `pathname`, so the effect above never fires.
+                        onClick={() => setMenuOpen(false)}
+                        className={`block rounded-sm py-1 text-center font-display text-4xl font-extrabold uppercase tracking-tighter outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-bg ${
+                          active ? 'text-ink underline decoration-accent decoration-2 underline-offset-[0.25em]' : 'text-ink hover:text-accent-text'
+                        }`}
+                      >
+                        {l.label}
+                      </Link>
+                    </Tooltip>
                   </m.li>
                 )
               })}

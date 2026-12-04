@@ -79,13 +79,14 @@ function Row({
   )
   return (
     <li>
-      {row.title ? (
-        <Tooltip label={row.title} align={align} wrap className="relative block w-full">
-          {button}
-        </Tooltip>
-      ) : (
-        button
-      )}
+      <Tooltip
+        label={[isSelected ? 'Drop it from the selection.' : 'Show only the lines you select.', row.title].filter(Boolean).join(' ')}
+        align={align}
+        wrap
+        className="relative block w-full"
+      >
+        {button}
+      </Tooltip>
     </li>
   )
 }

@@ -119,15 +119,17 @@ export function Weekends() {
           <div>
             {/* The newest analysed weekend sits at the end of a calendar-ordered list: offer it first. */}
             {latest && (
-              <Link
-                to={`/weekends/${latest.year}/${latest.round}`}
-                className="glass lift mt-8 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 rounded-panel p-6"
-              >
-                <span className="font-display text-2xl leading-tight tracking-tight sm:text-3xl">
-                  Latest insights: {latest.event_name}
-                </span>
-                {latestDate && <span className="text-muted">{shortRaceDate(latestDate)}</span>}
-              </Link>
+              <Tooltip label="Open the newest analysed weekend" className="relative mt-8 flex flex-col">
+                <Link
+                  to={`/weekends/${latest.year}/${latest.round}`}
+                  className="glass lift flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 rounded-panel p-6"
+                >
+                  <span className="font-display text-2xl leading-tight tracking-tight sm:text-3xl">
+                    Latest insights: {latest.event_name}
+                  </span>
+                  {latestDate && <span className="text-muted">{shortRaceDate(latestDate)}</span>}
+                </Link>
+              </Tooltip>
             )}
             {years.map((year, yi) => {
               const rows = weekends.filter((w) => w.year === year)

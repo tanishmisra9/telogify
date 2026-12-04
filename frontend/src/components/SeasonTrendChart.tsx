@@ -19,6 +19,11 @@ import type { SeasonConstructorRow, SeasonRound } from '@/lib/api'
 import { SrTable } from '@/components/SrTable'
 
 type Metric = 'pace' | 'quali' | 'cumulative'
+const METRIC_HINT: Record<Metric, string> = {
+  pace: 'Seconds a lap behind the fastest team in the race',
+  quali: 'Percent behind the fastest qualifying lap',
+  cumulative: 'Race and qualifying pace blended into one score',
+}
 const METRIC_LABEL: Record<Metric, string> = { pace: 'Race pace', quali: 'Qualifying', cumulative: 'Overall' }
 // Every tab reads as the gap to that round's best team in its own unit, 0 ("best") at the top and further behind
 // going down: race pace in seconds a lap, qualifying in percent of the fastest lap, overall as the 0..1 blended score.
@@ -235,7 +240,7 @@ export function SeasonTrendChart({ rows, rounds }: { rows: SeasonConstructorRow[
               setMetric(mk)
               setHovered(null)
             }}
-            tabs={(['pace', 'quali', 'cumulative'] as Metric[]).map((mkey) => ({ value: mkey, label: METRIC_LABEL[mkey] }))}
+            tabs={(['pace', 'quali', 'cumulative'] as Metric[]).map((mkey) => ({ value: mkey, label: METRIC_LABEL[mkey], hint: METRIC_HINT[mkey] }))}
           />
         </div>
         <div className="hidden h-10 items-center md:flex">
@@ -336,7 +341,7 @@ export function SeasonTrendChart({ rows, rounds }: { rows: SeasonConstructorRow[
         between the nearest rounds. Race pace is seconds a lap behind the fastest team, qualifying is percent behind the
         fastest lap, and Overall blends the two into a score where 0 is the round&apos;s best and 1 its worst. The legend
         shows each team&apos;s season figure, with recent rounds weighted more (a round&apos;s weight halves every 6
-        rounds). Click a team to isolate its line, click again to bring it back.
+        rounds). Select a team to show only its line; select it again to bring the others back.
       </p>
     </m.div>
   )

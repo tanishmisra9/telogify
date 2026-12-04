@@ -148,7 +148,7 @@ function ExportMenu({ anchor, name, onClose, onDownload }: {
           ariaLabel="Format: PNG or JPEG"
           active={prefs.format}
           onChange={(format) => update({ format })}
-          tabs={[{ value: 'png', label: 'PNG' }, { value: 'jpeg', label: 'JPEG' }]}
+          tabs={[{ value: 'png', label: 'PNG', hint: 'Sharpest image, larger file' }, { value: 'jpeg', label: 'JPEG', hint: 'Smaller file, easier to share' }]}
         />
       </div>
       <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-7">
@@ -157,7 +157,7 @@ function ExportMenu({ anchor, name, onClose, onDownload }: {
           ariaLabel="Aspect: card shape or 16:9 frame"
           active={prefs.aspect}
           onChange={(aspect) => update({ aspect })}
-          tabs={[{ value: 'card', label: 'Card' }, { value: '16x9', label: '16:9' }]}
+          tabs={[{ value: 'card', label: 'Card', hint: 'Keep the card’s own shape' }, { value: '16x9', label: '16:9', hint: 'Fit the card into a widescreen frame' }]}
         />
       </div>
       <Tooltip className="relative flex flex-col" label="Saves the image to your device with these settings">

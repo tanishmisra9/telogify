@@ -150,8 +150,8 @@ export function SeasonDeploymentChart({
             active={view}
             onChange={changeView}
             tabs={[
-              { value: 'teams', label: 'Teams' },
-              { value: 'pu', label: 'Power units' },
+              { value: 'teams', label: 'Teams', hint: 'One line per team' },
+              { value: 'pu', label: 'Power units', hint: 'One line per engine maker' },
             ]}
           />
         </div>
@@ -269,14 +269,14 @@ export function SeasonDeploymentChart({
         <p data-export="omit" className="mt-4 max-w-[60ch] text-sm text-muted">
           The faint points are full-throttle, no-braking samples from up to five of each driver&apos;s
           fastest race laps per weekend, pooled across the season; cornering samples (lateral acceleration
-          of 2 m/s² or more) are excluded, so only straight-line deployment and harvesting show. Click a
-          row to isolate its line, click again to bring it back.
+          of 2 m/s² or more) are excluded, so only straight-line deployment and harvesting show. Select a
+          row to show only its line; select it again to bring the others back.
         </p>
       </div>
     </div>
 
     <DesktopOnlyNote>
-      The acceleration-by-speed chart behind these verdicts needs a larger screen.
+      The acceleration-by-speed chart behind these insights needs a larger screen.
     </DesktopOnlyNote>
     </>
   )

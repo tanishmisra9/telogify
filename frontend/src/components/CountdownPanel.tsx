@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { Tooltip } from '@/components/Tooltip'
 import { Link } from 'react-router-dom'
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -72,12 +73,14 @@ export function CountdownPanel({
           }`}
         >
           {href ? (
+            <Tooltip label="Open this race weekend" align="start">
             <Link
               to={href}
               className="-mx-2 -my-1 inline-block rounded-panel px-2 py-1 text-ink transition-colors [-webkit-tap-highlight-color:transparent] hover:bg-accent/10 hover:text-accent-text [@media(hover:hover)]:active:bg-accent/20"
             >
               {title}
             </Link>
+            </Tooltip>
           ) : (
             title
           )}

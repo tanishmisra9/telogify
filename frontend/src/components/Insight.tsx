@@ -153,7 +153,7 @@ export function Insight({
       )}
     </h3>
   )
-  const copyText = `${contextLabel ? `${contextLabel} · ` : ''}${item.header}\n\n${item.explanation_web}`
+  const copyText = `${contextLabel ? `${contextLabel}: ` : ''}${item.header}\n\n${item.explanation_web}`
 
   // Kicker + number + heading-row + body, all inside one clickable region when collapsible: a
   // reader clicking anywhere in the visually "clickable-looking" top of the card (not just the

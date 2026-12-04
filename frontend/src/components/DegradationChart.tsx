@@ -299,7 +299,7 @@ export function DegradationChart({ data }: { data: DegradationData }) {
       <p data-export="omit" className="mt-4 hidden max-w-[60ch] text-sm text-muted md:block">
         Fuel-corrected lap time against tyre age, one fitted line per team. A bold line wears at
         least 1.5 times the field&apos;s median rate on this compound. Teams are ranked worst wear first
-        below: click one to isolate its line, click again to bring it back. Teams that never ran this
+        below: select one to show only its line, and select it again to bring the others back. Teams that never ran this
         compound are greyed out.
       </p>
     </m.div>

@@ -130,7 +130,7 @@ export function RaceTopSpeedChart({ data }: { data: RaceTopSpeedData }) {
       transition={{ type: 'spring', stiffness: 120, damping: 20 }}
     >
       <CardHeader
-        title={<h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">Top speeds</h2>}
+        title={<h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">Race top speeds</h2>}
         name="Race top speeds"
         note="Highest sampled speed on each clean green-flag lap. Filled = within 1 s of the car ahead at the line, a proxy for a tow."
       />

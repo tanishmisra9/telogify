@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { Tooltip } from '@/components/Tooltip'
 import { BlurFade } from '@/components/BlurFade'
 
 // One section heading used across every page so headers share the same size, weight, rule, and
@@ -42,29 +43,31 @@ export function CollapsibleSection({
     <>
       <BlurFade delay={delay} className={`${open ? 'mb-8' : ''} border-b-2 border-ink pb-3`}>
         <h2 className="font-display text-[2.5rem] leading-[0.95] tracking-tight sm:text-[4.05rem]">
-          <button
-            type="button"
-            onClick={() => setChosen(!open)}
-            aria-expanded={open}
-            aria-controls={id}
-            // The heading's line box is 38px on a phone; the ::before extends the hit area to 44px without
-            // moving anything (the placeholders are sized against this footprint).
-            className="group relative flex w-full cursor-pointer items-center justify-between gap-4 text-left before:absolute before:inset-x-0 before:-inset-y-[3px] before:content-['']"
-          >
-            <span>{title}</span>
-            <svg
-              aria-hidden
-              viewBox="0 0 24 24"
-              className={`h-7 w-7 shrink-0 text-accent-text transition-transform duration-200 ease-out motion-reduce:transition-none sm:h-10 sm:w-10 ${open ? 'rotate-90' : ''}`}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.25"
-              strokeLinecap="square"
-              strokeLinejoin="miter"
+          <Tooltip label={open ? 'Hide this section' : 'Show this section'} className="relative flex w-full" align="start">
+            <button
+              type="button"
+              onClick={() => setChosen(!open)}
+              aria-expanded={open}
+              aria-controls={id}
+              // The heading's line box is 38px on a phone; the ::before extends the hit area to 44px without
+              // moving anything (the placeholders are sized against this footprint).
+              className="group relative flex w-full cursor-pointer items-center justify-between gap-4 text-left before:absolute before:inset-x-0 before:-inset-y-[3px] before:content-['']"
             >
-              <path d="M9 5l7 7-7 7" />
-            </svg>
-          </button>
+              <span>{title}</span>
+              <svg
+                aria-hidden
+                viewBox="0 0 24 24"
+                className={`h-7 w-7 shrink-0 text-accent-text transition-transform duration-200 ease-out motion-reduce:transition-none sm:h-10 sm:w-10 ${open ? 'rotate-90' : ''}`}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.25"
+                strokeLinecap="square"
+                strokeLinejoin="miter"
+              >
+                <path d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          </Tooltip>
         </h2>
       </BlurFade>
       <div id={id} hidden={!open}>

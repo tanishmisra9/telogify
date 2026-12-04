@@ -115,16 +115,17 @@ function SeasonView({ year }: { year: number }) {
             // One link per season; hidden while there is only one, so nothing changes until a second year exists.
             <nav aria-label="Season" className="-mb-3 -ml-2 flex flex-wrap gap-x-1 sm:-mr-2 sm:ml-0 sm:justify-end">
               {years.map((y) => (
-                <Link
-                  key={y}
-                  to={`/trends/${y}`}
-                  aria-current={y === year ? 'page' : undefined}
-                  className={`inline-flex min-h-11 items-center px-2 font-sans text-lg tabular-nums transition-colors ${
-                    y === year ? 'text-ink underline decoration-accent decoration-2 underline-offset-[6px]' : 'text-muted hover:text-accent-text'
-                  }`}
-                >
-                  {y}
-                </Link>
+                <Tooltip key={y} label={y === year ? `Showing ${y}` : `Switch to the ${y} season`}>
+                  <Link
+                    to={`/trends/${y}`}
+                    aria-current={y === year ? 'page' : undefined}
+                    className={`inline-flex min-h-11 items-center px-2 font-sans text-lg tabular-nums transition-colors ${
+                      y === year ? 'text-ink underline decoration-accent decoration-2 underline-offset-[6px]' : 'text-muted hover:text-accent-text'
+                    }`}
+                  >
+                    {y}
+                  </Link>
+                </Tooltip>
               ))}
             </nav>
           ) : (
@@ -329,7 +330,7 @@ function SeasonView({ year }: { year: number }) {
                   )}
                   {/* The curve itself is desktop-only, so a phone gets no heading for a chart that isn't there. */}
                   <div className="hidden md:block">
-                    <SubTitle lede={`How hard cars are still accelerating at each speed, one line per team or power unit. A line falling toward zero at high speed is consistent with the electric boost running out (clipping); a lower line at low and middle speeds is consistent with the car recovering energy there. Hover a dot for its speed band and sample count. In the power unit view, ${LEGEND_ARROW_KEY}`}>
+                    <SubTitle lede={`How hard cars are still accelerating at each speed, one line per team or power unit. A line falling toward zero at high speed is consistent with the electric boost running out (clipping); a lower line at low and middle speeds is consistent with the car recovering energy there. Hover or tap a dot for its speed band and sample count. In the power unit view, ${LEGEND_ARROW_KEY}`}>
                       Deployment curve
                     </SubTitle>
                   </div>
