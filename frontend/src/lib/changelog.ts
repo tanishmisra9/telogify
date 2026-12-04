@@ -5,6 +5,13 @@ export type Release = { version: string; date: string; changes: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.13.4.1',
+    date: '2026-12-04',
+    changes: [
+      "Hovering the footer credit underlines only the Instagram handle.",
+    ],
+  },
+  {
     version: '1.13.4',
     date: '2026-12-04',
     changes: [

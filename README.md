@@ -146,13 +146,16 @@ CI (`.github/workflows/ci.yml`) runs the backend tests, the frontend tests and b
 `__APP_VERSION__`) and links to `/changelog`, which renders `frontend/src/lib/changelog.ts`.
 `backend/pyproject.toml` carries the same number.
 
-- **major**: a full redesign. **minor**: a new user-visible feature or page. **patch**: a fix, polish,
-  refactor or chore. Lower numbers reset to 0. 1.0.0 is the public launch (26 July 2026).
+- **major**: a full redesign. **minor**: a new user-visible feature or page. **patch**: a bug fix, a round of
+  polish, a refactor or chore. **tweak** (a fourth number, `1.13.4.1`): one small change to something already
+  there, such as a hover, a spacing or a line of copy. Lower numbers reset to 0 (a tweak of 0 is not written).
+  1.0.0 is the public launch (26 July 2026). Pick the smallest level that fits.
 - **Every change that ships bumps the version and adds a changelog entry in the same commit**: one plain line
   per visible change, written for visitors. Docs-only changes don't bump. A feature branch carries one bump
   over `main`; add to that entry instead of bumping on every push.
 - `cd frontend && npm version <x.y.z> --no-git-tag-version` (updates the lockfile too), then the
-  `pyproject.toml` line and the changelog.
+  `pyproject.toml` line and the changelog. `npm version` rejects four parts, so for a tweak edit `package.json`
+  and the lockfile's two `version` lines by hand (`npm ci` accepts it).
 - Check: `node scripts/check-version.mjs [base]` from the repo root (Node 22.18+, which runs the `.ts` changelog directly) (base defaults to `origin/main`). CI's
   `version` job runs it on every push and PR.
 

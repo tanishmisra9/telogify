@@ -69,14 +69,15 @@ export function Footer() {
                   href="https://www.instagram.com/fdataanalysis/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  // The version link's hover (red and underlined), not a tinted box. -mx/-my offset the padding that
+                  // Hover turns it red and underlines the handle only, not the name (owner, 2026-12-04), with no tinted box. -mx/-my offset the padding that
                   // keeps the tap area without shifting the prose (-mx-1: wider overlapped the "y" in "by").
-                  className="-mx-1 -my-1 inline-flex items-center gap-1 px-1 py-1 text-ink underline-offset-4 transition-colors hover:text-accent-text hover:underline"
+                  className="group -mx-1 -my-1 inline-flex items-center gap-1 px-1 py-1 text-ink transition-colors hover:text-accent-text"
                 >
                   Mirco Bartolozzi
                   {/* The icon stands in for "@". Keep punctuation off the link's end: one WebKit build breaks the line at
                       the wrapper's edge, stranding it on the next line. */}
-                  <span className="inline-flex items-center gap-0.5">
+                  {/* A drawn line, because text-decoration skips the icon that stands for the "@". */}
+                  <span className="relative inline-flex items-center gap-0.5 after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-current after:opacity-0 after:transition-opacity group-hover:after:opacity-100">
                     <InstagramIcon />
                     fdataanalysis
                   </span>

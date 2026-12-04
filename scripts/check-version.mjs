@@ -26,9 +26,10 @@ const backend = pyVersion(readFileSync(PYPROJECT, 'utf8'))
 if (backend !== version) errors.push(`${PYPROJECT} is ${backend} but ${PACKAGE} is ${version}.`)
 
 const num = (v) => {
-  const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(v)
-  if (!m) errors.push(`"${v}" is not a major.minor.patch version.`)
-  return m ? Number(m[1]) * 1e8 + Number(m[2]) * 1e4 + Number(m[3]) : 0
+  // The optional fourth part is a small tweak (1.13.4.1).
+  const m = /^(\d+)\.(\d+)\.(\d+)(?:\.([1-9]\d*))?$/.exec(v)
+  if (!m) errors.push(`"${v}" is not a major.minor.patch or major.minor.patch.tweak version.`)
+  return m ? Number(m[1]) * 1e12 + Number(m[2]) * 1e8 + Number(m[3]) * 1e4 + Number(m[4] ?? 0) : 0
 }
 CHANGELOG.forEach((release, i) => {
   num(release.version)
