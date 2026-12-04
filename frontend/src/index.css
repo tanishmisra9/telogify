@@ -6,6 +6,7 @@
   --color-bg: #fffdd0;                       /* cream */
   --color-surface: #fffef0;                  /* lifted card paper */
   --color-casing: oklch(0.45 0.012 60);      /* edge under pale team lines (components/TeamLine) */
+  --bar-mix: 55%;                            /* team colour in a ranking bar */
   --color-ink: oklch(0.205 0.012 60);       /* warm near-black */
   --color-muted: oklch(0.468 0.012 60);     /* warm grey */
   --color-accent: oklch(0.585 0.238 28);    /* F1 hot red ~ #E10600 */
@@ -45,6 +46,7 @@
   color-scheme: dark;
   --color-bg: oklch(0.192 0.009 55);        /* warm espresso, not cold black */
   --color-casing: transparent;
+  --bar-mix: 80%;
   --color-surface: oklch(0.27 0.012 55);    /* lifted card: a real step up from bg, not a
                                                 near-match, so panels visibly separate before
                                                 the shadow even reads */

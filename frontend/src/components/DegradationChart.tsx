@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { HowToRead } from '@/components/HowToRead'
 import { TeamSegment } from '@/components/TeamLine'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import { ChartTabs } from '@/components/ChartTabs'
@@ -143,7 +144,7 @@ export function DegradationChart({ data }: { data: DegradationData }) {
   return (
     <m.div
       data-export-card
-      className="glass w-full rounded-panel p-5"
+      className="glass w-full rounded-panel p-5 sm:p-6"
       initial={reduce ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={spring}
@@ -166,6 +167,12 @@ export function DegradationChart({ data }: { data: DegradationData }) {
         }
       />
 
+      <HowToRead lead="A steeper line means the tyre loses time faster." className="mb-4 hidden md:block">
+        Fuel-corrected lap time against tyre age, one fitted line per team. A bold line wears at
+        least 1.5 times the field&apos;s median rate on this compound. Teams are ranked worst wear first
+        below: select one to show only its line, and select it again to bring the others back. Teams that never ran this
+        compound are greyed out.
+      </HowToRead>
       {points.length === 0 ? (
         <p className="text-sm text-muted">No {compound.toLowerCase()} laps this race.</p>
       ) : (
@@ -275,7 +282,7 @@ export function DegradationChart({ data }: { data: DegradationData }) {
         rows={rankedFits.map((f) => [f.constructor, f.slope_s_per_lap.toFixed(3), f.n_laps])}
       />
 
-      <DesktopOnlyNote className="mt-4">
+      <DesktopOnlyNote nested className="mt-4">
         Open this weekend on a larger screen to compare wear lines. The ranking below still
         updates with the compound tab above.
       </DesktopOnlyNote>
@@ -296,12 +303,6 @@ export function DegradationChart({ data }: { data: DegradationData }) {
           <DegradationRankingList rows={legendRows} />
         </div>
       </div>
-      <p data-export="omit" className="mt-4 hidden max-w-[60ch] text-sm text-muted md:block">
-        Fuel-corrected lap time against tyre age, one fitted line per team. A bold line wears at
-        least 1.5 times the field&apos;s median rate on this compound. Teams are ranked worst wear first
-        below: select one to show only its line, and select it again to bring the others back. Teams that never ran this
-        compound are greyed out.
-      </p>
     </m.div>
   )
 }

@@ -26,7 +26,11 @@ function StrengthGrid({ rows }: { rows: PracticeRankingRow[] }) {
       <div role="row" className={`${COLS} border-b border-border pb-2 text-xs text-muted sm:text-sm`}>
         <span role="columnheader">Team</span>
         {SECTORS.map((s) => (
-          <span role="columnheader" key={s} className="text-right sm:px-2">Sector {s}</span>
+          <span role="columnheader" key={s} className="text-right sm:px-2">
+            <span className="sr-only sm:hidden">Sector {s}</span>
+            <span aria-hidden className="sm:hidden">S{s}</span>
+            <span className="max-sm:hidden">Sector {s}</span>
+          </span>
         ))}
         <span role="columnheader" className="text-right sm:px-2">Top km/h</span>
       </div>
@@ -64,7 +68,7 @@ export function PracticeTeamRanking({ data }: { data: PracticeRankingData }) {
   const axisMax = ceiling ?? Math.max(0, ...gaps)
 
   return (
-    <div data-export-card className="glass rounded-panel p-6">
+    <div data-export-card className="glass rounded-panel p-5 sm:p-6">
       <CardHeader
         className=""
         title={<h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">Team ranking</h2>}

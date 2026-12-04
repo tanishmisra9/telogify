@@ -4,7 +4,7 @@ import { BackHomeButton } from '@/components/BackHomeButton'
 import { BlurFade } from '@/components/BlurFade'
 import { Insight } from '@/components/Insight'
 import { Tooltip } from '@/components/Tooltip'
-import { apiPost, useApi, type LatestInsight } from '@/lib/api'
+import { apiPost, useApi, type LatestInsight, useNextSeasonYear } from '@/lib/api'
 import { BUTTON_BOX } from '@/lib/button'
 import { loadRecaptcha, recaptchaEnabled, recaptchaToken } from '@/lib/recaptcha'
 
@@ -84,6 +84,7 @@ export function SubscribePage() {
     }
   }
 
+  const nextYear = useNextSeasonYear()
   const errorMessage = ERROR_COPY[status]
 
   return (
@@ -110,6 +111,7 @@ export function SubscribePage() {
           <p className="mt-4 text-lg text-muted">
             Three race insights built from session telemetry, plus one on qualifying, after every race weekend.
           </p>
+          {nextYear && <p className="mt-2 text-lg text-ink">Get the first {nextYear} race in your inbox.</p>}
         </BlurFade>
 
         {/* Deliberately not wrapped in a .glass card. The form is the page's one action, and a

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { HowToRead } from '@/components/HowToRead'
 import { TeamPath } from '@/components/TeamLine'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import { ChartTabs } from '@/components/ChartTabs'
@@ -96,7 +97,7 @@ export function SeasonStartChart({ data, activeView }: { data: SeasonStartData; 
   return (
     <m.div
       data-export-card
-      className="glass w-full rounded-panel p-5"
+      className="glass w-full rounded-panel p-5 sm:p-6"
       initial={reduce ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={spring}
@@ -187,15 +188,15 @@ export function SeasonStartChart({ data, activeView }: { data: SeasonStartData; 
       <div className="mt-6 border-t border-border pt-5">
         <TeamSelectLegend rows={legendRows} selected={selected} onToggle={toggle} isFiltering={isFiltering} stackValue={isMobile} />
       </div>
-      <p data-export="omit" className="mt-4 max-w-[60ch] text-sm text-muted">
+      <HowToRead className="mt-3">
         Hollow points are rounds where only 0 to 100 km/h could be read (the first braking zone comes before
         200 km/h): they are drawn but kept out of the season figures, because the two scales differ. The
         legend shows the season gap with recent rounds weighted more (a round&apos;s weight halves every 6
         rounds), with the same arrow as the ranking above.
         {activeView === 'pu' &&
-          ' A power unit pools every team it supplies, so customer cars differ in chassis, grid slot and traffic: a gap is not purely the engine.'}{' '}
+        ' A power unit pools every team it supplies, so customer cars differ in chassis, grid slot and traffic: a gap is not purely the engine.'}{' '}
         Select a {activeView === 'pu' ? 'power unit' : 'team'} to show only its line; select it again to bring the others back.
-      </p>
+      </HowToRead>
     </m.div>
   )
 }
@@ -243,7 +244,7 @@ export function SeasonStartSection({ data }: { data: SeasonStartData }) {
         </div>
       )}
       {rows.length > 0 && (
-        <div data-export-card className="glass relative rounded-panel p-6">
+        <div data-export-card className="glass relative rounded-panel p-5 sm:p-6">
           <RankingCornerExport name="Race start ranking" view={activeView === 'pu' ? 'Power units' : 'Teams'} />
           <RankingTable
             rows={tableRows}

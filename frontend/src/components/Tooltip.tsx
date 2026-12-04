@@ -27,6 +27,7 @@ export function Tooltip({
   align = 'center',
   wrap = false,
   className = 'relative inline-flex',
+  passthrough = false,
 }: {
   label: string
   children: ReactElement
@@ -36,6 +37,8 @@ export function Tooltip({
   // The wrapper's own classes (must keep `relative`): lets a caller make it fill a positioned
   // parent, e.g. a bar segment, instead of shrink-wrapping its child.
   className?: string
+  // For stacked rows: the bubble lies over the next row, so it must not catch the pointer on its way there.
+  passthrough?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
@@ -122,7 +125,8 @@ export function Tooltip({
       onMouseLeave={leave}
       onFocusCapture={() => show(0)}
       onBlurCapture={hide}
-      onClick={tap}
+      // a section opened by "Expand all" or a jump link clicks its heading in code: no bubble for that
+      onClick={(e) => e.nativeEvent.isTrusted && tap()}
     >
       {trigger}
       {createPortal(
@@ -140,7 +144,7 @@ export function Tooltip({
               exit={{ opacity: 0 }}
               transition={{ duration: 0.14 }}
               style={{ left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? 'visible' : 'hidden' }}
-              className={`absolute z-50 w-max print:hidden ${wrap ? 'max-w-[min(18rem,calc(100vw-1rem))]' : 'max-w-[calc(100vw-1rem)]'} border-[1.5px] border-ink bg-surface px-2.5 py-1.5 text-[11px] font-medium tracking-wide text-ink shadow-[3px_3px_0_var(--color-shadow)]`}
+              className={`absolute z-50 w-max print:hidden [@media(hover:none)]:pointer-events-none ${passthrough ? 'pointer-events-none' : ''} ${wrap ? 'max-w-[min(18rem,calc(100vw-1rem))]' : 'max-w-[calc(100vw-1rem)]'} border-[1.5px] border-ink bg-surface px-2.5 py-1.5 text-[11px] font-medium tracking-wide text-ink shadow-[3px_3px_0_var(--color-shadow)]`}
             >
               {label}
             </m.span>

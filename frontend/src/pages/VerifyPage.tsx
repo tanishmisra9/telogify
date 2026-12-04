@@ -3,7 +3,7 @@ import { useTitle } from '@/lib/useTitle'
 import { useSearchParams } from 'react-router-dom'
 import { LoadingSwap } from '@/components/LoadingSwap'
 import { CheckingPlaceholder, StatusButton, StatusContent, StatusLink, StatusShell } from '@/components/StatusPage'
-import { apiPost, useLatestWeekendPath } from '@/lib/api'
+import { apiPost, useLatestWeekendPath, useNextSeasonYear } from '@/lib/api'
 
 type Result = 'checking' | 'confirmed' | 'expired' | 'invalid' | 'error'
 
@@ -17,6 +17,7 @@ export function VerifyPage() {
   // state a real reader must never be shown.
   const sent = useRef(false)
   const latestWeekendPath = useLatestWeekendPath()
+  const nextYear = useNextSeasonYear()
 
   useEffect(() => {
     if (sent.current) return
@@ -51,6 +52,7 @@ export function VerifyPage() {
       >
         Three insights land in your inbox after every race weekend, built from the session telemetry rather than the
         broadcast.
+        {nextYear && ` The next one is the first race of ${nextYear}.`}
       </StatusContent>
     )
   } else if (result === 'expired') {

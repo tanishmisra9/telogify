@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, m } from 'framer-motion'
 import { BreakMark } from '@/components/LadderStrip'
+import { Tooltip } from '@/components/Tooltip'
 import { ScrollFadeEdge } from '@/components/ScrollFadeEdge'
-import { clipCeiling } from '@/lib/barAxis'
+import { clipCeiling, roundTicks } from '@/lib/barAxis'
 import { resolveTeamColor, teamColorWithAlpha } from '@/lib/teamColors'
 import { useScrollFade } from '@/lib/useScrollFade'
 import { SrTable } from '@/components/SrTable'
@@ -39,6 +40,8 @@ const PANEL_W = 80
 const PANEL_H = 26
 // Real breathing room above the bar, not sitting right on its tip.
 const GAP_ABOVE_BAR = 14
+// Phones list the field instead of scrolling a chart sideways; this many show before "Show all".
+const PHONE_ROWS = 10
 
 /** Shared vertical bar chart: one bar per row, team-colored, row label below, a light y-axis
  * for at-rest reading, and the exact value on hover (one at a time). Used for practice best
@@ -66,6 +69,7 @@ export function BarChart({
   // fixed center. Vertically the tag stays pinned to the bar's own peak (see panelY below) --
   // that axis reads as "attached to this bar's value," not "chasing the cursor."
   const [hoveredX, setHoveredX] = useState(0)
+  const [showAll, setShowAll] = useState(false)
   const svgRef = useRef<SVGSVGElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const [containerWidth, setContainerWidth] = useState(0)
@@ -123,7 +127,7 @@ export function BarChart({
   const bw = Math.min(30, step * 0.6)
   const center = (i: number) => step * i + step / 2
   const baseline = y(lo)
-  const yTicks = Array.from({ length: 4 }, (_, i) => lo + (span * i) / 3)
+  const yTicks = roundTicks(lo, hi, 4)
   const hoveredRow = rows.find((r) => r.id === hoveredId) ?? null
 
   // Local X in the same coordinate space as the inner <g> (SVG units happen to equal CSS
@@ -136,7 +140,42 @@ export function BarChart({
   }
 
   return (
-    <div className="flex">
+    <>
+    {/* Phones: ranked rows, no sideways scroll. (Export is md+ only, so it never sees this list.) */}
+    <div className="sm:hidden">
+      <ol aria-label={label}>
+        {rows.map((r, i) => {
+          const rest = i >= PHONE_ROWS && !showAll
+          return (
+            <li key={r.id} className={`grid-cols-[1.25rem_2.75rem_minmax(0,1fr)_auto] items-center gap-2 border-t border-border py-1.5 text-sm ${rest ? 'hidden' : 'grid'}`}>
+              <span className="num text-muted">{i + 1}</span>
+              <span className="font-display font-semibold text-ink">
+                <span aria-hidden>{r.label}</span>
+                <span className="sr-only">{driverName(r.label)}</span>
+              </span>
+              <span aria-hidden className="relative h-3.5">
+                {ceiling != null && r.value > ceiling && <span data-clipped className="num absolute inset-y-0 right-1 flex items-center text-xs text-ink">//</span>}
+                <span
+                  className="block h-full rounded-r-[1px] border"
+                  style={{ width: `${Math.max(0, Math.min(1, (r.value - lo) / span)) * 100}%`, backgroundColor: teamColorWithAlpha(r.team ?? null, 0.55), borderColor: resolveTeamColor(r.team ?? null) }}
+                />
+              </span>
+              <span className="num text-right text-ink">{formatValue(r.displayValue ?? r.value, r)}</span>
+            </li>
+          )
+        })}
+      </ol>
+      {rows.length > PHONE_ROWS && (
+        <div data-export="omit">
+          <Tooltip label={showAll ? `Back to the first ${PHONE_ROWS}` : `List all ${rows.length} drivers`} align="start">
+            <button type="button" aria-expanded={showAll} onClick={() => setShowAll((s) => !s)} className="min-h-11 cursor-pointer text-sm text-ink underline underline-offset-4">
+              {showAll ? 'Show fewer' : `Show all ${rows.length}`}
+            </button>
+          </Tooltip>
+        </div>
+      )}
+    </div>
+    <div className="hidden sm:flex">
       {/* Frozen y-axis: its own small SVG outside the scrolling container, not part of it, so
           the value scale stays put and readable no matter how far into the field you've
           scrolled. Only the gridlines, bars, and labels scroll. */}
@@ -319,5 +358,6 @@ export function BarChart({
         rows={rows.map((r) => [driverName(r.label), formatValue(r.displayValue ?? r.value, r)])}
       />
     </div>
+    </>
   )
 }

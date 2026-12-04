@@ -146,7 +146,7 @@ export function QualiCharacterTable({
   const throttleRanks = rankDesc(rows.map((r) => r.full_throttle_pct))
 
   return (
-    <div data-export-card className="glass rounded-panel p-6">
+    <div data-export-card className="glass rounded-panel p-5 sm:p-6">
       <CardHeader
         className=""
         title={<h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">Car character</h2>}
@@ -157,7 +157,34 @@ export function QualiCharacterTable({
         <CharacterInsights insights={insights} />
       </div>
 
-      <div className="relative mt-6">
+      {/* Phones: one block per team, so nothing scrolls sideways. */}
+      <ol className="mt-4 sm:hidden">
+        {rows.map((r, i) => (
+          <li key={r.constructor} className="border-t border-border py-3">
+            <p className="flex flex-wrap items-center gap-x-2">
+              <TeamMark team={r.constructor} className="font-medium" />
+              <span className="text-xs text-muted">{driverName(r.driver)}</span>
+            </p>
+            <dl className="mt-2 grid grid-cols-2 gap-1 text-sm">
+              {(
+                [
+                  ['Lap time', `${r.lap_time_s.toFixed(3)}s`, heatBg(lapRanks[i], n)],
+                  ['Top speed', `${r.top_speed_kmh.toFixed(0)} km/h`, heatBg(topSpeedRanks[i], n)],
+                  ['Min speed', `${r.min_speed_kmh.toFixed(0)} km/h`, heatBg(minSpeedRanks[i], n)],
+                  [`Fastest corner${data.fastest_corner_number != null ? ` (T${data.fastest_corner_number})` : ''}`, r.fastest_corner_kmh != null ? `${r.fastest_corner_kmh.toFixed(0)} km/h` : '–', hasCornerData ? heatBg(cornerRanks[i], n) : 'transparent'],
+                  ['Full throttle', `${(r.full_throttle_pct * 100).toFixed(1)}%`, heatBg(throttleRanks[i], n)],
+                ] as const
+              ).map(([term, value, bg]) => (
+                <div key={term} className="px-2 py-1" style={{ backgroundColor: bg }}>
+                  <dt className="text-xs text-ink">{term}</dt>
+                  <dd className="num text-ink">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </li>
+        ))}
+      </ol>
+      <div className="relative mt-6 max-sm:hidden">
       <div ref={containerRef} role="region" aria-label="Car character table, scrolls sideways" tabIndex={0} className="overflow-x-auto overscroll-x-contain">
         <table
           className="w-full min-w-[680px] border-collapse text-sm"

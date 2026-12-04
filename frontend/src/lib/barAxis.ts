@@ -23,3 +23,15 @@ export function clipCeiling(values: number[]): number | null {
   const ceiling = Math.max(...v.filter((x) => x <= fence)) * ROOM
   return ceiling > 0 ? ceiling : null // everyone tied with the best: clipping would leave an empty scale
 }
+
+/** About `n` gridline values inside [lo, hi], on steps of 1, 2 or 5 times a power of ten. */
+export function roundTicks(lo: number, hi: number, n = 3): number[] {
+  if (!(hi > lo)) return [lo]
+  const rough = (hi - lo) / n
+  const unit = 10 ** Math.floor(Math.log10(rough))
+  const step = unit * ([1, 2, 5, 10].find((m) => m * unit >= rough) ?? 10)
+  const first = Math.ceil(lo / step - 1e-9)
+  const last = Math.floor(hi / step + 1e-9)
+  // `+ 0` turns -0 into 0, so a zero tick never prints as "-0"
+  return Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => Number(((first + i) * step).toPrecision(12)) + 0)
+}

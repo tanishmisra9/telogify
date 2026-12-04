@@ -3,7 +3,7 @@ import { Tooltip } from '@/components/Tooltip'
 import { TeamRule } from '@/components/TeamMark'
 import { axisTicks, barFractions, gapCells } from '@/lib/gapLadder'
 import { formArrow, formMoveSentence } from '@/lib/seasonStart'
-import { resolveTeamColor, teamColorWithAlpha, teamShortName } from '@/lib/teamColors'
+import { resolveTeamColor, teamShortName } from '@/lib/teamColors'
 
 export interface RankingRow {
   key: string
@@ -34,8 +34,8 @@ function ConfidenceChip({ confidence }: { confidence: string }) {
 // the bars they describe, and a bar always starts at the same x regardless of name length. One row shape
 // at every width; only the widths shrink (the name truncates rather than wrapping).
 const RANK_W = 'w-6 sm:w-9'
-const TEAM_W = 'w-24 sm:w-44'
-const FIGURE_W = 'w-16 sm:w-32'
+const TEAM_W = 'w-20 sm:w-44'
+const FIGURE_W = 'w-14 sm:w-32'
 
 // One ranked list: rank, name, a bar for the gap to the best, the figure, and the form arrow (places gained or
 // lost on recent form versus the whole season). Shared by Pace ranking, Race start ranking and Deployment ranking.
@@ -124,9 +124,9 @@ export function RankingTable({
           const name = (
             <span className="flex min-w-0 items-center gap-2">
               <TeamRule team={r.colorTeam} />
-              <span className="truncate font-medium text-ink">
+              <span className="truncate text-sm font-medium text-ink sm:text-base">
                 <span className="hidden sm:inline">{r.label}</span>
-                <span className="sm:hidden">{r.label.length > 13 ? teamShortName(r.label) : r.label}</span>
+                <span className="sm:hidden">{teamShortName(r.label)}</span>
               </span>
               {r.confidence && (
                 <span className="hidden shrink-0 sm:inline-flex">
@@ -150,7 +150,7 @@ export function RankingTable({
                   className={`absolute inset-y-0 left-0 block rounded-r-[1px] ${fraction > 0 ? 'min-w-[3px]' : ''}`}
                   style={{
                     width: `${fraction * 100}%`,
-                    backgroundColor: teamColorWithAlpha(r.colorTeam, 0.55),
+                    backgroundColor: `color-mix(in srgb, ${resolveTeamColor(r.colorTeam)} var(--bar-mix), transparent)`,
                     transformOrigin: 'left',
                   }}
                   initial={reduce ? false : { scaleX: 0 }}
@@ -174,6 +174,8 @@ export function RankingTable({
               {/* Figure and arrow share one cell: stacked on a phone (no fifth column to squeeze), side by side from sm. */}
               <span className={`num ${FIGURE_W} flex shrink-0 flex-col items-end text-sm text-ink sm:flex-row sm:justify-end sm:gap-2`}>
                 <span>{figure}</span>
+                {/* On a phone an unchanged place is a lone dash under the figure: left to screen readers there. */}
+                <span className={r.formPlaces === 0 ? 'max-sm:sr-only' : undefined}>
                 {arrowEl && hint ? (
                   <Tooltip label={hint} align="end" wrap>
                     {/* The glyph is hidden from screen readers ("▲1" read as "black up-pointing triangle", "–" as
@@ -186,6 +188,7 @@ export function RankingTable({
                 ) : (
                   arrowEl
                 )}
+                </span>
               </span>
             </li>
           )

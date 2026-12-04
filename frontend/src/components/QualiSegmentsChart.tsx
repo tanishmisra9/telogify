@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { HowToRead } from '@/components/HowToRead'
 import { m, useReducedMotion } from 'framer-motion'
 import { Car, CarDefs, CAR_W, useCarId } from '@/components/CarGlyph'
 import { CardHeader } from '@/components/ExportButton'
@@ -101,7 +102,7 @@ export function QualiSegmentsChart({ data, sprint = false }: { data: QualiSegmen
   return (
     <m.div
       data-export-card
-      className="glass w-full rounded-panel p-5"
+      className="glass w-full rounded-panel p-5 sm:p-6"
       initial={reduce ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ type: 'spring', stiffness: 120, damping: 20 }}
@@ -112,6 +113,13 @@ export function QualiSegmentsChart({ data, sprint = false }: { data: QualiSegmen
         note="Each segment has its own scale."
       />
 
+      <HowToRead lead="Further left is faster. Tap or hover a car for its lap time.">
+        Each segment has its own scale, from its fastest car on the left, so compare positions only within a segment. The
+        nose is the time; cars share rows so the gaps can use the full width. The dashed cutoff line is the slowest time that
+        went through; a car that went out shows its gap to that line. A car behind a // mark is slower than
+        drawn. Who entered a segment follows the official classification, and a car that set no time is listed without a
+        position. {first} lists every car that ran. Tap or hover a car for its lap time, and click a segment title to fold it.
+      </HowToRead>
       <FollowTip at={at} tip={tip} pointer={pointer} container={ref} />
       <div ref={ref} className="relative">
         {width > 0 && (
@@ -204,13 +212,6 @@ export function QualiSegmentsChart({ data, sprint = false }: { data: QualiSegmen
         </div>
       </div>
 
-      <p data-export="omit" className="mt-4 max-w-[60ch] text-sm text-muted">
-        Each segment has its own scale, from its fastest car on the left, so compare positions only within a segment. The
-        nose is the time; cars share rows so the gaps can use the full width. The dashed cutoff line is the slowest time that
-        went through; a car that went out shows its gap to that line. A car behind a // mark is slower than
-        drawn. Who entered a segment follows the official classification, and a car that set no time is listed without a
-        position. {first} lists every car that ran. Tap or hover a car for its lap time, and click a segment title to fold it.
-      </p>
     </m.div>
   )
 }

@@ -1,4 +1,5 @@
 import { useId, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { HowToRead } from '@/components/HowToRead'
 import { Tooltip } from '@/components/Tooltip'
 import { TeamPath } from '@/components/TeamLine'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
@@ -20,6 +21,7 @@ import {
   type PickerRow,
   type TeamOption,
 } from '@/lib/qualiPair'
+import { roundTicks } from '@/lib/barAxis'
 import { resolveTeamColor, teamColorWithAlpha, teammateShade } from '@/lib/teamColors'
 import { drawTransition, expandTransition } from '@/lib/motion'
 import { useSvgTextScale } from '@/lib/useSvgTextScale'
@@ -118,7 +120,7 @@ function DriverGrid({
         }
         return (
           <li key={r.driver}>
-            <Tooltip className="relative flex" label={on ? 'Remove this driver from the chart' : full ? 'Remove a driver first' : 'Add this lap to the chart'}>
+            <Tooltip passthrough className="relative flex" label={on ? 'Remove this driver from the chart' : full ? 'Remove a driver first' : 'Add this lap to the chart'}>
               <button
                 type="button"
                 onClick={() => onToggle(r.driver)}
@@ -158,7 +160,7 @@ function TeamGrid({
         const on = o.blocked == null && sameSet(selected, o.codes)
         return (
           <li key={o.team}>
-            <Tooltip className="relative flex" label={o.blocked != null ? 'This pair cannot be compared' : on ? 'Clear the comparison' : 'Compare these teammates'}>
+            <Tooltip passthrough className="relative flex" label={o.blocked != null ? 'This pair cannot be compared' : on ? 'Clear the comparison' : 'Compare these teammates'}>
               <button
                 type="button"
                 onClick={() => onPick(o)}
@@ -316,11 +318,12 @@ export function FightToPoleChart({ data, sprint = false }: { data: QualiTraceDat
 
   // Per panel, one series per shown driver (same order as `shown`).
   const panels = [
-    { key: 'speed', label: `Speed (${unitLabel})`, offset: 0, scale: speed, series: shown.map((d) => d.speed_kmh) },
-    { key: 'delta', label: 'Delta (s)', offset: PANEL_H + GAP_AFTER_SPEED, scale: delta, series: deltas },
+    { key: 'speed', label: `Speed (${unitLabel})`, unit: toDisplay(1), offset: 0, scale: speed, series: shown.map((d) => d.speed_kmh) },
+    { key: 'delta', label: 'Delta (s)', unit: 1, offset: PANEL_H + GAP_AFTER_SPEED, scale: delta, series: deltas },
     {
       key: 'throttle',
       label: 'Throttle (%)',
+      unit: 1,
       offset: PANEL_H + GAP_AFTER_SPEED + PANEL_H + GAP_AFTER_DELTA,
       scale: throttle,
       series: shown.map((d) => d.throttle_pct),
@@ -358,7 +361,7 @@ export function FightToPoleChart({ data, sprint = false }: { data: QualiTraceDat
   }
 
   return (
-    <div data-export-card className="glass w-full select-none rounded-panel p-5">
+    <div data-export-card className="glass w-full select-none rounded-panel p-5 sm:p-6">
       <CardHeader
         className=""
         title={<h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">{title}</h2>}
@@ -378,6 +381,15 @@ export function FightToPoleChart({ data, sprint = false }: { data: QualiTraceDat
         }
       />
 
+      <HowToRead lead="Follow the lap from left to right; move across the chart, or use the arrow keys, to compare any point.">
+        Telemetry from each driver's fastest lap in the last {sprint ? 'sprint qualifying' : 'qualifying'} segment
+        they set a valid lap in (for the top ten, normally the final shootout), aligned by position on track; dotted lines mark turn numbers. Delta is the running time
+        gap to {refLap}:
+        below the line means ahead at that point, above means behind, and where it ends is the
+        final gap. Throttle is how much of full power the driver is asking for: 100% is flat
+        out, and a dip is usually a braking zone or a corner taken partly lifted. Move over the
+        chart to scrub through the lap.
+      </HowToRead>
       {poleMissing && (
         <p className="mt-2 text-xs text-muted">
           {driverName(data.pole_driver as string)} took {sprint ? 'sprint pole' : 'pole'}
@@ -497,6 +509,11 @@ export function FightToPoleChart({ data, sprint = false }: { data: QualiTraceDat
               <text x={0} y={-22} fill="var(--color-muted)" fontSize={textPx(15)}>
                 {panel.label}
               </text>
+              {roundTicks(panel.scale.min * panel.unit, panel.scale.max * panel.unit, panel.key === 'throttle' ? 2 : panel.key === 'speed' ? 5 : 3).map((t) => (
+                <text key={t} x={-8} y={panel.scale.y(t / panel.unit)} textAnchor="end" dominantBaseline="middle" fill="var(--color-muted)" fontSize={textPx(12)} className="num">
+                  {panel.key === 'delta' && t > 0 ? `+${t}` : t}
+                </text>
+              ))}
               {panel.key === 'delta' && (
                 <line
                   x1={0}
@@ -601,15 +618,6 @@ export function FightToPoleChart({ data, sprint = false }: { data: QualiTraceDat
         />
       )}
 
-      <p data-export="omit" className="mt-4 max-w-[60ch] text-sm text-muted">
-        Telemetry from each driver's fastest lap in the last {sprint ? 'sprint qualifying' : 'qualifying'} segment
-        they set a valid lap in (for the top ten, normally the final shootout), aligned by position on track; dotted lines mark turn numbers. Delta is the running time
-        gap to {refLap}:
-        below the line means ahead at that point, above means behind, and where it ends is the
-        final gap. Throttle is how much of full power the driver is asking for: 100% is flat
-        out, and a dip is usually a braking zone or a corner taken partly lifted. Move over the
-        chart to scrub through the lap.
-      </p>
     </div>
   )
 }

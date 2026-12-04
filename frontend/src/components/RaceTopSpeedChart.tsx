@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FocusEvent } from 'react'
+import { HowToRead } from '@/components/HowToRead'
 import { m, useReducedMotion } from 'framer-motion'
 import { CardHeader } from '@/components/ExportButton'
 import { FollowTip } from '@/components/FollowTip'
@@ -124,7 +125,7 @@ export function RaceTopSpeedChart({ data }: { data: RaceTopSpeedData }) {
   return (
     <m.div
       data-export-card
-      className="glass w-full rounded-panel p-5"
+      className="glass w-full rounded-panel p-5 sm:p-6"
       initial={reduce ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ type: 'spring', stiffness: 120, damping: 20 }}
@@ -134,6 +135,13 @@ export function RaceTopSpeedChart({ data }: { data: RaceTopSpeedData }) {
         name="Race top speeds"
         note="Highest sampled speed on each clean green-flag lap. Filled = within 1 s of the car ahead at the line, a proxy for a tow."
       />
+      <HowToRead lead="One dot per lap: the highest speed the car reached on it.">
+        Each dot is one clean green-flag lap: the highest speed the car's telemetry sampled on it, about four readings a
+        second, so a peak can read a little low. Dots in the same 1 km/h row spread sideways, so a wider stack means more
+        laps at that speed. Filled dots are laps that started or ended within {data.near_gap_s} s of the car ahead at the
+        timing line, a proxy for a tow, not a measurement of one. Sorted by median; a driver with fewer than five clean laps
+        is faded and listed last. The shading under each figure marks the quickest in that row.
+      </HowToRead>
       <Legend />
 
       <div className="relative">
@@ -236,13 +244,6 @@ export function RaceTopSpeedChart({ data }: { data: RaceTopSpeedData }) {
       </table>
       </div>
 
-      <p data-export="omit" className="mt-4 max-w-[60ch] text-sm text-muted">
-        Each dot is one clean green-flag lap: the highest speed the car's telemetry sampled on it, about four readings a
-        second, so a peak can read a little low. Dots in the same 1 km/h row spread sideways, so a wider stack means more
-        laps at that speed. Filled dots are laps that started or ended within {data.near_gap_s} s of the car ahead at the
-        timing line, a proxy for a tow, not a measurement of one. Sorted by median; a driver with fewer than five clean laps
-        is faded and listed last. The shading under each figure marks the quickest in that row.
-      </p>
     </m.div>
   )
 }

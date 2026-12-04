@@ -10,10 +10,10 @@ import type { ResultRow } from '@/lib/api'
 // shorter box than its text-bearing row-mates, leaving a gap in the team-color wash. Default
 // stretch fills every cell to the row's full height instead; the shared py-3 padding already
 // centers content visually.
-// Driver shows the full name on sm+ and just the 3-letter code on mobile, so the column is
-// narrow there. On sm+ driver and team split the slack (1.2fr/1fr) instead of team hoarding it.
-const GRID = 'grid grid-cols-[2.75rem_3.5rem_1fr_7.5rem_4.5rem_6.5rem] sm:grid-cols-[3.5rem_1.2fr_1fr_8.5rem_6rem_7.5rem]'
 const HEAD = 'border-b border-border px-2 pb-2 text-sm font-semibold text-ink'
+// Below sm each car is its own two-line block (position, driver and team, points, then time and tyres); from sm the
+// row dissolves (`contents`) into the table grid above.
+const ROW = 'max-sm:grid max-sm:grid-cols-[2rem_minmax(0,1fr)_auto] max-sm:items-baseline max-sm:gap-x-1 max-sm:border-t max-sm:border-border max-sm:bg-(--wash) max-sm:py-2 sm:contents'
 
 // Cells touch (no grid gap) with matching horizontal padding instead, so a row's border-top
 // reads as one continuous line rather than breaking across the column gutters.
@@ -52,9 +52,9 @@ export function Results({ rows }: { rows: ResultRow[] }) {
         </div>
       )}
     {rows.length > 0 && (
-    <div role="region" aria-label="Finishing order table, scrolls sideways" tabIndex={0} className="overflow-x-auto">
-      <div role="table" className={`${GRID} min-w-[450px] sm:min-w-[586px]`} aria-label="Finishing order">
-        <div role="row" className="contents">
+    <div role="region" aria-label="Finishing order table" tabIndex={0} className="sm:overflow-x-auto">
+      <div role="table" className="sm:grid sm:min-w-[586px] sm:grid-cols-[3.5rem_1.2fr_1fr_8.5rem_6rem_7.5rem]" aria-label="Finishing order">
+        <div role="row" className="max-sm:sr-only sm:contents">
           {['Position', 'Driver', 'Team'].map((h) => (
             <span role="columnheader" key={h} className={HEAD}><span className="sr-only">{h}</span></span>
           ))}
@@ -66,19 +66,17 @@ export function Results({ rows }: { rows: ResultRow[] }) {
           // Strategy comes back empty when there is no tyre data to show (every stint unknown, or
           // no stints at all, e.g. a DNS); grey the row out so the blank Tyres cell reads as
           // missing, not as a bug. Muted text, not opacity: opacity-50 dropped the row to 2.2:1.
-          const b = `${i > 0 ? 'border-t border-border' : ''}${r.strategy === '' ? ' text-muted! [&_*]:text-muted!' : ''}`
-          const cell = { backgroundColor: teamColorWithAlpha(r.constructor, 0.09) }
+          const b = `${i > 0 ? 'sm:border-t sm:border-border' : ''}${r.strategy === '' ? ' text-muted! [&_*]:text-muted!' : ''} px-2 sm:bg-(--wash) sm:py-3`
           return (
-            <div role="row" key={`${r.position}-${r.driver}`} className="contents">
-              <span role="cell" className={`num px-2 py-3 text-sm text-muted ${b}`} style={cell}>{r.position ?? '–'}</span>
-              <span role="cell" className={`px-2 py-3 ${b}`} style={cell}>
-                <span className="hidden font-display font-medium text-ink sm:block">{driverName(r.driver)}</span>
-                <span className="block font-display text-sm font-medium text-ink sm:hidden">{r.driver}</span>
+            <div role="row" key={`${r.position}-${r.driver}`} className={ROW} style={{ '--wash': teamColorWithAlpha(r.constructor, 0.09) } as React.CSSProperties}>
+              <span role="cell" className={`num text-sm text-muted max-sm:col-start-1 max-sm:row-span-3 max-sm:row-start-1 ${b}`}>{r.position ?? '–'}</span>
+              <span role="cell" className={`font-display font-medium text-ink max-sm:col-start-2 max-sm:row-start-1 ${b}`}>{driverName(r.driver)}</span>
+              <span role="cell" className={`text-sm text-ink max-sm:col-start-2 max-sm:row-start-2 ${b}`}>{r.constructor}</span>
+              <span role="cell" className={`num text-sm tracking-wide text-ink max-sm:col-start-3 max-sm:row-start-2 max-sm:text-right sm:text-center ${b}`}>{r.strategy}</span>
+              <span role="cell" className={`num text-sm font-medium text-ink max-sm:col-start-2 max-sm:row-start-3 sm:text-center ${b}`}>
+                {r.points > 0 && <>{r.points}<span className="font-normal text-muted sm:hidden"> pts</span></>}
               </span>
-              <span role="cell" className={`px-2 py-3 text-sm text-ink ${b}`} style={cell}>{r.constructor}</span>
-              <span role="cell" className={`num px-2 py-3 text-center text-sm tracking-wide text-ink ${b}`} style={cell}>{r.strategy}</span>
-              <span role="cell" className={`num px-2 py-3 text-center text-sm font-medium text-ink ${b}`} style={cell}>{r.points > 0 ? r.points : ''}</span>
-              <span role="cell" className={`num px-2 py-3 text-center text-sm text-ink ${b}`} style={cell}>{gapText(r, gapTo)}</span>
+              <span role="cell" className={`num text-sm text-ink max-sm:col-start-3 max-sm:row-start-1 max-sm:text-right sm:text-center ${b}`}>{gapText(r, gapTo)}</span>
             </div>
           )
         })}

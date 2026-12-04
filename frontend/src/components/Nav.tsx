@@ -203,7 +203,7 @@ export function Nav() {
                 const active = pathname.startsWith(l.to)
                 return (
                   <m.li key={l.to} variants={mobileItemVariants}>
-                    <Tooltip label={l.hint}>
+                    <Tooltip passthrough label={l.hint}>
                       <Link
                         to={l.to}
                         aria-current={active ? 'page' : undefined}

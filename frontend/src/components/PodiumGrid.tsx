@@ -52,7 +52,7 @@ export function PodiumGrid({ year, podiums }: { year: number; podiums: SeasonPod
         {drivers.map((d, i) => (
           <li
             key={d.key}
-            className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-1.5 print:py-0.5 sm:grid-cols-[11rem_minmax(0,1fr)_9.5rem] print:grid-cols-[17rem_minmax(0,1fr)_9.5rem] ${i > 0 ? 'border-t border-border' : ''}`}
+            className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-1.5 print:py-0.5 sm:grid-cols-[14rem_minmax(0,1fr)_9.5rem] print:grid-cols-[17rem_minmax(0,1fr)_9.5rem] ${i > 0 ? 'border-t border-border' : ''}`}
           >
             <span className="flex min-w-0 items-center gap-2">
               <span aria-hidden className="h-3.5 w-1 shrink-0" style={{ backgroundColor: resolveTeamColor(d.team) }} />

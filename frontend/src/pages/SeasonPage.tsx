@@ -170,13 +170,13 @@ function SeasonView({ year }: { year: number }) {
           >
             {season.error ? (
               <div className="flex flex-col items-start gap-4">
-                <LoadFailed what={`the ${year} season`} />
+                {season.error.endsWith('404') ? <p className="text-muted">No season data for {year}.</p> : <LoadFailed what={`the ${year} season`} />}
                 <Link to="/trends" className="text-accent-text underline">
                   Go to the latest season
                 </Link>
               </div>
             ) : rows.length > 0 ? (
-              <div data-export-card className="glass relative rounded-panel p-6">
+              <div data-export-card className="glass relative rounded-panel p-5 sm:p-6">
                 <RankingCornerExport name="Pace ranking" />
                 <RankingTable
                   rows={paceRankingRows}
@@ -263,7 +263,7 @@ function SeasonView({ year }: { year: number }) {
                     second). {ARROW_KEY}
                   </SectionLede>
                   {deploymentRankingRows.length > 0 && (
-                    <div data-export-card className="glass relative mb-8 rounded-panel p-6">
+                    <div data-export-card className="glass relative mb-8 rounded-panel p-5 sm:p-6">
                       <RankingCornerExport name="Deployment ranking" />
                       <RankingTable
                         rows={deploymentRankingRows}

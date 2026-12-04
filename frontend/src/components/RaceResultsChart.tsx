@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { HowToRead } from '@/components/HowToRead'
 import { m, useReducedMotion } from 'framer-motion'
 import { Car, CarDefs, CAR_W, useCarId } from '@/components/CarGlyph'
 import { ChartTabs } from '@/components/ChartTabs'
@@ -392,7 +393,7 @@ export function RaceResultsChart({ rows }: { rows: ResultRow[] }) {
   return (
     <m.div
       data-export-card
-      className="glass w-full rounded-panel p-5"
+      className="glass w-full rounded-panel p-5 sm:p-6"
       initial={reduce ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ type: 'spring', stiffness: 120, damping: 20 }}
@@ -416,6 +417,7 @@ export function RaceResultsChart({ rows }: { rows: ResultRow[] }) {
           )
         }
       />
+      <HowToRead lead="Tap or hover a car for its figures.">{captions[view]}</HowToRead>
 
       <FollowTip at={at} tip={tip} pointer={pointer} container={ref} />
       <div ref={ref} className="relative">
@@ -453,7 +455,6 @@ export function RaceResultsChart({ rows }: { rows: ResultRow[] }) {
           })}
         </ul>
       )}
-      <p data-export="omit" className="mt-4 max-w-[60ch] text-sm text-muted">{captions[view]}</p>
     </m.div>
   )
 }

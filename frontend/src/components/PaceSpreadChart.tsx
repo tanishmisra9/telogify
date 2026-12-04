@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { HowToRead } from '@/components/HowToRead'
 import { m, useReducedMotion } from 'framer-motion'
 import { ChartTabs } from '@/components/ChartTabs'
 import { CardHeader } from '@/components/ExportButton'
@@ -115,7 +116,7 @@ export function PaceSpreadChart({ pace, exportName = 'Pace spread' }: { pace: Pa
   return (
     <m.div
       data-export-card
-      className="glass w-full rounded-panel p-5"
+      className="glass w-full rounded-panel p-5 sm:p-6"
       initial={reduce ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ type: 'spring', stiffness: 120, damping: 20 }}
@@ -141,6 +142,13 @@ export function PaceSpreadChart({ pace, exportName = 'Pace spread' }: { pace: Pa
         }
       />
 
+      <HowToRead lead="Lower is faster. The figure under each name is the median race lap.">
+        Sorted by median lap; the figure under each name is that median and the gap is the median
+        delta to the fastest. Green-flag laps only, lap 1 excluded, fuel-corrected. The box is the
+        middle 50 percent of laps, with a solid line at the median, a dashed line at the mean and a
+        dotted line at the pace ceiling (a time only the fastest tenth of laps beat). Whiskers reach
+        the furthest lap within 1.5 box heights; circles are laps beyond that.{anyClipped && ' A triangle on a column marks laps so far off the scale that the axis stops short of them; hover or tap for how many.'}
+      </HowToRead>
       {rows.length === 0 ? (
         <p className="text-sm text-muted">No pace data.</p>
       ) : (
@@ -261,13 +269,6 @@ export function PaceSpreadChart({ pace, exportName = 'Pace spread' }: { pace: Pa
 
       {rows.length > 0 && (
         <>
-          <p data-export="omit" className="mt-4 max-w-[60ch] text-sm text-muted">
-            Sorted by median lap; the figure under each name is that median and the gap is the median
-            delta to the fastest. Green-flag laps only, lap 1 excluded, fuel-corrected. The box is the
-            middle 50 percent of laps, with a solid line at the median, a dashed line at the mean and a
-            dotted line at the pace ceiling (a time only the fastest tenth of laps beat). Whiskers reach
-            the furthest lap within 1.5 box heights; circles are laps beyond that.{anyClipped && ' A triangle on a column marks laps so far off the scale that the axis stops short of them; hover or tap for how many.'}
-          </p>
           {pace.stop_count_spread >= 2 && (
             <p className="mt-2 text-sm text-muted">
               Stop counts vary by up to {pace.stop_count_spread} across the field, so treat these gaps

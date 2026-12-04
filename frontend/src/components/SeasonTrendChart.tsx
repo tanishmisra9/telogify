@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { HowToRead } from '@/components/HowToRead'
 import { TeamPath } from '@/components/TeamLine'
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import { ChartTabs } from '@/components/ChartTabs'
@@ -224,7 +225,7 @@ export function SeasonTrendChart({ rows, rounds }: { rows: SeasonConstructorRow[
   return (
     <m.div
       data-export-card
-      className="glass w-full rounded-panel p-5"
+      className="glass w-full rounded-panel p-5 sm:p-6"
       initial={reduce ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={spring}
@@ -336,13 +337,13 @@ export function SeasonTrendChart({ rows, rounds }: { rows: SeasonConstructorRow[
           stackValue={isMobile}
         />
       </div>
-      <p data-export="omit" className="mt-4 max-w-[60ch] text-sm text-muted">
+      <HowToRead className="mt-3">
         Each dot is a real round (hover or tap it for the value); a stretch of line with no dot under it is filled in
         between the nearest rounds. Race pace is seconds a lap behind the fastest team, qualifying is percent behind the
         fastest lap, and Overall blends the two into a score where 0 is the round&apos;s best and 1 its worst. The legend
         shows each team&apos;s season figure, with recent rounds weighted more (a round&apos;s weight halves every 6
         rounds). Select a team to show only its line; select it again to bring the others back.
-      </p>
+      </HowToRead>
     </m.div>
   )
 }

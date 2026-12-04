@@ -91,7 +91,7 @@ export function SeasonReportPage() {
     return (
       <main className="mx-auto max-w-[1312px] px-6 py-16 sm:py-24">
         <div className="flex flex-col items-start gap-4">
-          <LoadFailed what={`the ${year} season report`} />
+          {wrap.error.endsWith('404') ? <p className="text-muted">No season data for {year}.</p> : <LoadFailed what={`the ${year} season report`} />}
           <Link to="/trends" className="text-accent-text underline">
             Go to the latest season
           </Link>

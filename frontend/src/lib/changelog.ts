@@ -5,6 +5,17 @@ export type Release = { version: string; date: string; changes: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.13.0',
+    date: '2026-12-03',
+    changes: [
+      "On phones, bar charts, car character and the finishing order are lists that no longer scroll sideways.",
+      "Long chart explanations are folded behind How to read this chart, above the chart, and desktop-only charts offer Copy link.",
+      "Tidier cards: a Read why cue on closed insights, a side-by-side layout on wide screens, rounder axis steps and values on Fight to pole.",
+      "Moving between rounds no longer shows the previous round's figures, and a year or round with nothing yet says so instead of failing to load.",
+      "Signup says when the season is over and offers the first race of the next one.",
+    ],
+  },
+  {
     version: '1.12.2',
     date: '2026-12-03',
     changes: [

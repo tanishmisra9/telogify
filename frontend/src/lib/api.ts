@@ -664,3 +664,10 @@ export interface ResultStint {
   lap_start: number
   lap_end: number
 }
+
+/** Next year, once the newest analysed season is over (signup then offers its first race); otherwise null. */
+export function useNextSeasonYear(): number | null {
+  const latest = useApi<LatestInsight>('/insights/latest')
+  const wrap = useApi<SeasonWrap>(latest.data ? `/season/${latest.data.year}/wrap` : null)
+  return wrap.data?.progress.complete ? wrap.data.year + 1 : null
+}

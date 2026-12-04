@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { HowToRead } from '@/components/HowToRead'
 import { m, useInView, useReducedMotion } from 'framer-motion'
 import { ChartTabs } from '@/components/ChartTabs'
 import { CardHeader } from '@/components/ExportButton'
@@ -112,7 +113,7 @@ export function RaceStartChart({ data }: { data: RaceStartData }) {
   const nameW = grouped ? GROUP_W : DRIVER_W
 
   return (
-    <div data-export-card className="glass w-full rounded-panel p-5">
+    <div data-export-card className="glass w-full rounded-panel p-5 sm:p-6">
       <CardHeader
         className="mb-2"
         title={<h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">Race start</h2>}
@@ -122,6 +123,20 @@ export function RaceStartChart({ data }: { data: RaceStartData }) {
           canSort ? `ranked by ${sortBy === 'total' ? 'full run' : sortBy === 'first' ? 'first phase' : 'second phase'}` : '',
         ].filter(Boolean).join(', ')}
       />
+      <HowToRead lead="Less time means a quicker getaway.">
+        Times run from one shared instant for the whole field: when the median car left the grid. A
+        slower reaction than that costs time, a quicker one gains it.
+        {hasSpeed &&
+        ` Speed after ${distance} metres is measured from each car's own launch, so it leaves
+        reaction out and every car is compared over the same distance whatever its grid slot.`}{' '}
+        Taken from lap one speed traces.{' '}
+        {toKmh === 100 && 'Too few cars reach 200 km/h before the first braking zone here, so only 0 to 100 is shown. '}
+        Cars that left the grid late, were already moving at the start, lifted before the distance was
+        covered or never reached the speed are left out. Times past about 6 seconds can include lifting
+        behind traffic.
+        {view === 'pu' &&
+        ' A power unit pools every team it supplied, so customer cars differ in chassis, grid slot and traffic: a gap is not purely the engine.'}
+      </HowToRead>
       {/* One control bar: each switcher is a labelled group on a shared baseline, left-aligned under
           the title, so the two never sit ragged on top of each other. */}
       <div data-export="omit" className="mb-5 flex flex-wrap items-baseline gap-x-14 gap-y-3">
@@ -302,20 +317,6 @@ export function RaceStartChart({ data }: { data: RaceStartData }) {
       </ol>
       <FollowTip at={at} tip={tip} pointer={pointer} container={listRef} />
 
-      <p data-export="omit" className="mt-4 max-w-[60ch] text-sm text-muted">
-        Times run from one shared instant for the whole field: when the median car left the grid. A
-        slower reaction than that costs time, a quicker one gains it.
-        {hasSpeed &&
-          ` Speed after ${distance} metres is measured from each car's own launch, so it leaves
-          reaction out and every car is compared over the same distance whatever its grid slot.`}{' '}
-        Taken from lap one speed traces.{' '}
-        {toKmh === 100 && 'Too few cars reach 200 km/h before the first braking zone here, so only 0 to 100 is shown. '}
-        Cars that left the grid late, were already moving at the start, lifted before the distance was
-        covered or never reached the speed are left out. Times past about 6 seconds can include lifting
-        behind traffic.
-        {view === 'pu' &&
-          ' A power unit pools every team it supplied, so customer cars differ in chassis, grid slot and traffic: a gap is not purely the engine.'}
-      </p>
     </div>
   )
 }

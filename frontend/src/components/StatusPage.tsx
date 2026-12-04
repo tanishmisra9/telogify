@@ -47,7 +47,8 @@ export function StatusContent({
         {heading}
       </h1>
       {children && <div className="mt-4 max-w-lg text-lg text-muted">{children}</div>}
-      {actions && <div className="mt-8 flex flex-wrap gap-4">{actions}</div>}
+      {/* Stacked on a phone, the buttons share one width. */}
+      {actions && <div className="mt-8 flex flex-wrap gap-4 max-sm:max-w-xs max-sm:flex-col max-sm:[&>*]:flex">{actions}</div>}
     </BlurFade>
   )
 }
@@ -88,7 +89,7 @@ export function CheckingPlaceholder({ heading }: { heading: string }) {
 }
 
 const BUTTON_BASE =
-  'lift inline-flex items-center rounded-panel border-[1.5px] border-ink px-6 py-2.5 font-display text-2xl shadow-[4px_4px_0_var(--color-shadow)] outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-bg'
+  'lift inline-flex items-center rounded-panel max-sm:w-full max-sm:justify-center border-[1.5px] border-ink px-6 py-2.5 font-display text-2xl shadow-[4px_4px_0_var(--color-shadow)] outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-bg'
 
 export function StatusLink({
   to,

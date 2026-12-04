@@ -4,7 +4,7 @@ import { BUTTON_BOX } from '@/lib/button'
 // A failed fetch says so and offers a way out, instead of an endless skeleton or a false "no data".
 export function LoadFailed({ what }: { what: string }) {
   return (
-    <div className="glass flex w-full flex-col items-start gap-4 rounded-panel p-6">
+    <div className="glass flex w-full flex-col items-start gap-4 rounded-panel p-5 sm:p-6">
       <p role="alert" className="text-muted">
         Couldn&apos;t load {what}.
       </p>

@@ -105,7 +105,7 @@ function PracticeSectors({ data }: { data: SectorsData }) {
   })
 
   return (
-    <div data-export-card className="glass rounded-panel p-6">
+    <div data-export-card className="glass rounded-panel p-5 sm:p-6">
       <CardHeader
         className=""
         title={<h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">Best sectors</h2>}
@@ -150,7 +150,7 @@ function PracticeTopSpeeds({ data }: { data: TopSpeedsData }) {
   const domainMin = Math.min(...sorted.map(speedOf)) - (unit === 'mph' ? 4 : 6)
 
   return (
-    <div data-export-card className="glass rounded-panel p-6">
+    <div data-export-card className="glass rounded-panel p-5 sm:p-6">
       <CardHeader
         className=""
         title={<h2 className="font-display text-[2.025rem] font-semibold tracking-tight sm:text-[2.7rem]">Practice top speeds</h2>}
@@ -209,7 +209,7 @@ function MethodologyDisclosure() {
   }, [])
 
   return (
-    <div className="glass mt-6 rounded-panel p-6">
+    <div className="glass mt-6 max-w-3xl rounded-panel p-5 sm:p-6">
       <Tooltip label={open ? 'Hide the method' : 'Read how the insights are made'} className="relative flex w-full" align="start">
         <button
           type="button"
@@ -388,7 +388,7 @@ function LapsIcon() {
   )
 }
 
-export function WeekendPage() {
+function WeekendView() {
   const { year, round } = useParams()
   const base = `/weekends/${year}/${round}`
   const latestPath = useLatestWeekendPath()
@@ -610,7 +610,7 @@ export function WeekendPage() {
               type="button"
               disabled={!sessionsLoaded}
               onClick={() => setAllSections(open)}
-              className="min-h-11 cursor-pointer text-muted underline-offset-4 transition-colors hover:text-ink hover:underline focus-visible:text-ink focus-visible:underline disabled:cursor-default disabled:opacity-40 disabled:no-underline"
+              className="min-h-11 cursor-pointer text-ink underline underline-offset-4 transition-colors hover:text-accent-text disabled:cursor-default disabled:opacity-40"
             >
               {label}
             </button>
@@ -645,7 +645,7 @@ export function WeekendPage() {
           }
         >
           <CollapsibleSection title="Your three insights" delay={0.08}>
-            {insights.error ? (
+            {insights.error && !insights.error.endsWith('404') ? (
               <LoadFailed what="the insights" />
             ) : !insights.data || insights.data.length === 0 ? (
               sessionsLoaded && !raceHappened ? (
@@ -671,7 +671,7 @@ export function WeekendPage() {
                     // never starts before the heading above it has -- otherwise the fixed 0.06*i
                     // stagger would put card 0 at delay 0, ahead of its own section heading.
                     <BlurFade key={item.slot} delay={0.08 + 0.06 * (i + 1)}>
-                      <Insight item={item} collapsible contextLabel={weekend.data?.event_name ?? ''} />
+                      <Insight item={item} collapsible split contextLabel={weekend.data?.event_name ?? ''} />
                     </BlurFade>
                   ))}
                 </div>
@@ -928,7 +928,7 @@ export function WeekendPage() {
               <div id="finishing-order" className="min-w-0 scroll-mt-24">
                 {results.data ? (
                   <ScrollReveal>
-                    <div data-export-card className="glass w-full rounded-panel p-6 sm:p-8">
+                    <div data-export-card className="glass w-full rounded-panel p-5 sm:p-6">
                       <Results rows={results.data} />
                     </div>
                   </ScrollReveal>
@@ -998,4 +998,11 @@ export function WeekendPage() {
     </main>
     </ExportSource.Provider>
   )
+}
+
+// Keyed by round: the pager moves between rounds on one route, and without a remount the last round's data (kept by
+// useApi until the next request succeeds) and its tab and fold choices would show under the new round.
+export function WeekendPage() {
+  const { year, round } = useParams()
+  return <WeekendView key={`${year}/${round}`} />
 }

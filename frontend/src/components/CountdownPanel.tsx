@@ -96,7 +96,7 @@ export function CountdownPanel({
           uniform width across all 4), but every row shares the same column boundaries, so
           wrapped rows land aligned. 2 columns (2x2) below `sm`, all 4 in one row at `sm` and up. */}
       <div
-        className={`grid grid-cols-[repeat(2,auto)] sm:grid-cols-[repeat(4,auto)] ${title ? (compact ? 'mt-6' : 'mt-10') : 'mt-8'} ${compact ? 'gap-x-6' : 'gap-x-10'} gap-y-4`}
+        className={`grid grid-cols-[repeat(2,auto)] sm:grid-cols-[repeat(4,auto)] ${title ? (compact ? 'mt-6' : 'mt-10') : 'mt-8'} ${compact ? 'gap-x-6' : 'gap-x-5 sm:gap-x-10'} gap-y-4`}
       >
         {parts(target).map(([label, value]) => (
           <div key={label} className="flex items-baseline gap-2">

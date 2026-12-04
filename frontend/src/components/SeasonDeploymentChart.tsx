@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { HowToRead } from '@/components/HowToRead'
 import { TeamPath } from '@/components/TeamLine'
 import { AnimatePresence, useReducedMotion } from 'framer-motion'
 import { ChartTabs } from '@/components/ChartTabs'
@@ -139,7 +140,7 @@ export function SeasonDeploymentChart({
     {/* Mobile only gets the plain desktop-only note below (no tab selector, no outer panel
         chrome around an interactive chart that isn't there) -- this whole panel, tabs
         included, is desktop-only. */}
-    <div data-export-card className="glass hidden w-full rounded-panel p-5 md:block">
+    <div data-export-card className="glass hidden w-full rounded-panel p-5 sm:p-6 md:block">
       {/* Right-aligned, no title beside it: same shape as SeasonTrendChart's tab row (the
           other title-less chart on this page), not the title+tabs justify-between pairing
           DegradationChart/FightToPoleChart/PaceSpreadChart use. */}
@@ -266,12 +267,12 @@ export function SeasonDeploymentChart({
           />
         </div>
 
-        <p data-export="omit" className="mt-4 max-w-[60ch] text-sm text-muted">
+        <HowToRead className="mt-3">
           The faint points are full-throttle, no-braking samples from up to five of each driver&apos;s
           fastest race laps per weekend, pooled across the season; cornering samples (lateral acceleration
           of 2 m/s² or more) are excluded, so only straight-line deployment and harvesting show. Select a
           row to show only its line; select it again to bring the others back.
-        </p>
+        </HowToRead>
       </div>
     </div>
 
