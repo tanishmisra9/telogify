@@ -9,7 +9,7 @@ import { RankingTable, type RankingRow } from '@/components/RankingTable'
 import { SectionLede, SubTitle } from '@/components/SectionLede'
 import { TeamSelectLegend } from '@/components/TeamSelectLegend'
 import { drawTransition, spring } from '@/lib/motion'
-import { formSentence, formatGap, legendValue, niceAxis, pointCopy } from '@/lib/seasonStart'
+import { ARROW_KEY, LEGEND_ARROW_KEY, formSentence, formatGap, legendValue, niceAxis, pointCopy } from '@/lib/seasonStart'
 import { monotonePath } from '@/lib/svgPath'
 import { resolveTeamColor, teamShortName } from '@/lib/teamColors'
 import { useIsMobile } from '@/lib/useIsMobile'
@@ -225,8 +225,7 @@ export function SeasonStartSection({ data }: { data: SeasonStartData }) {
       <SectionLede>
         Who launches best from a standing start. Each {unit} is ranked on the median 0 to 200 km/h time of its cars,
         as a percentage slower than the best start of each round, with recent rounds counting a little more. A race with a
-        red-flag restart counts every standing start, each compared with its own fastest {unit}. The
-        arrow is places gained or lost on recent form versus the whole season.
+        red-flag restart counts every standing start, each compared with its own fastest {unit}. {ARROW_KEY}
       </SectionLede>
       {hasPu && (
         <div className="mb-5">
@@ -258,7 +257,7 @@ export function SeasonStartSection({ data }: { data: SeasonStartData }) {
           </p>
         </div>
       )}
-      <SubTitle lede="The same gap round by round. A line near the top launched best that round; hollow points are rounds with only a 0 to 100 km/h reading.">
+      <SubTitle lede={`The same gap round by round. A line near the top launched best that round; hollow points are rounds with only a 0 to 100 km/h reading. ${LEGEND_ARROW_KEY}`}>
         Start gap by round
       </SubTitle>
       <SeasonStartChart data={data} activeView={activeView} />

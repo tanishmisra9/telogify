@@ -54,6 +54,9 @@ export function ZoomChartFrame({
   children: ReactNode
 }) {
   const canScrollRight = useScrollFade(viewportRef)
+  const canScrollLeft = useScrollFade(viewportRef, 'left')
+  // A season wider than the card opens on the latest rounds, once; after that the scroll is the reader's.
+  const openedAtEnd = useRef(false)
   useDragScroll(viewportRef)
   const yGroup = useRef<SVGGElement>(null)
   const xGroup = useRef<SVGGElement>(null)
@@ -72,6 +75,11 @@ export function ZoomChartFrame({
 
   // Re-apply after every commit (new ticks / sizes), and size the axis svgs before the first paint.
   useLayoutEffect(() => {
+    const el = viewportRef.current
+    if (el && !openedAtEnd.current && el.scrollWidth > el.clientWidth) {
+      openedAtEnd.current = true
+      el.scrollLeft = el.scrollWidth
+    }
     sync()
     measure()
   })
@@ -127,6 +135,7 @@ export function ZoomChartFrame({
           </svg>
         </div>
         <ScrollFadeEdge visible={canScrollRight} />
+        <ScrollFadeEdge visible={canScrollLeft} side="left" />
         {/* data-export-grow: an export that widens the plot widens this strip by the same amount, or the last rounds lose their labels */}
         <svg width={view.w} height={STRIP_H} aria-hidden className="block" data-export-grow>
           {/* data-export-unscroll: an export that widens the plot (1x) starts it at 0, so these labels drop their scroll offset too */}

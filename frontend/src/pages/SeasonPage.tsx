@@ -19,6 +19,7 @@ import { SkeletonCard } from '@/components/Skeleton'
 import { RankingTable, type RankingRow } from '@/components/RankingTable'
 import { SectionLede, SubTitle } from '@/components/SectionLede'
 import { BUTTON_CHOICE } from '@/lib/button'
+import { ARROW_KEY, LEGEND_ARROW_KEY } from '@/lib/seasonStart'
 import { deploymentInsights } from '@/lib/deploymentInsights'
 import { ExportSource } from '@/lib/exportSource'
 import { resolveTeamColor, teamColorWithAlpha } from '@/lib/teamColors'
@@ -142,7 +143,7 @@ function SeasonView({ year }: { year: number }) {
             </Tooltip>
             <Tooltip label="Every figure per round, as CSV" className="relative flex">
               <a href={apiUrl(`/season/${year}/export.csv`)} download className={OPTION}>
-                Download data
+                Download CSV
               </a>
             </Tooltip>
           </div>
@@ -157,9 +158,9 @@ function SeasonView({ year }: { year: number }) {
               reserves the real footprint while loading (heights measured from the rendered panels). Its
               breakpoint is sm: (640px), matching RankingTable's own column-width swap. */}
           <SectionLede>
-            Teams ranked on a 60/40 blend of race and qualifying pace, with recent rounds counting a little
-            more. The leader shows "leader"; every other team shows how far behind it is, in seconds a lap.
-            The arrow is places gained or lost on recent form versus the whole season.
+            Who is fastest over the season: race pace and qualifying pace combined (60% race, 40% qualifying), with
+            recent rounds counting a little more. The leader shows &quot;leader&quot;; every other team shows how many
+            seconds a lap it is behind. {ARROW_KEY}
           </SectionLede>
           <LoadingSwap
             loading={season.loading}
@@ -183,7 +184,8 @@ function SeasonView({ year }: { year: number }) {
                 />
                 <p className="mt-4 text-sm text-muted">
                   Each bar is that same blend rescaled to seconds, so the order and the bars can never disagree.
-                  A "partial data" or "low data" tag marks a team seen in too few rounds to read at full confidence.
+                  {paceRankingRows.some((r) => r.confidence === 'low' || r.confidence === 'med') &&
+                    ' A "partial data" or "low data" tag marks a team seen in too few rounds to read at full confidence.'}
                 </p>
               </div>
             ) : null}
@@ -192,7 +194,7 @@ function SeasonView({ year }: { year: number }) {
           {/* Always rendered (not gated on rows.length) so the swap stays in place instead of popping in. */}
           {(season.loading || rows.length > 0) && (
             <div id="gap-by-round" className="scroll-mt-24">
-              <SubTitle lede="The same ranking round by round: how far each team was from the round's fastest. A line near the top ran at the front; a line dropping away lost ground.">
+              <SubTitle lede={`Round by round: how far each team was from the fastest. A line near the top ran at the front; a line dropping away lost ground. ${LEGEND_ARROW_KEY}`}>
                 Gap by round
               </SubTitle>
               {/* Measured on the real card: 967px at 1280, 1291px at 390 (the legend stacks). */}
@@ -254,9 +256,10 @@ function SeasonView({ year }: { year: number }) {
                   }
                 >
                   <SectionLede>
-                    Power units ranked on how hard they accelerate at full throttle, averaging the 250 to 290 km/h
-                    band and everything faster, pooled across the season. The bar is the gap to the best package in
-                    m/s². The arrow is places gained or lost on recent rounds versus the whole season.
+                    Which power unit keeps accelerating hardest at high speed, compared at full throttle above
+                    250 km/h and pooled across the season. A gap here is consistent with how the electric boost is used.
+                    The bar and figure are the gap to the best in m/s² (how much speed is still being added each
+                    second). {ARROW_KEY}
                   </SectionLede>
                   {deploymentRankingRows.length > 0 && (
                     <div data-export-card className="glass relative mb-8 rounded-panel p-6">
@@ -324,9 +327,12 @@ function SeasonView({ year }: { year: number }) {
                       </div>
                     </div>
                   )}
-                  <SubTitle lede="Median acceleration at each speed, one line per team or power unit. A line dropping toward zero at high speed is consistent with electrical deployment running out (clipping); lower acceleration at low-to-mid speed is consistent with energy being harvested there. Hover a dot for its speed band and sample count.">
-                    Deployment curve
-                  </SubTitle>
+                  {/* The curve itself is desktop-only, so a phone gets no heading for a chart that isn't there. */}
+                  <div className="hidden md:block">
+                    <SubTitle lede={`How hard cars are still accelerating at each speed, one line per team or power unit. A line falling toward zero at high speed is consistent with the electric boost running out (clipping); a lower line at low and middle speeds is consistent with the car recovering energy there. Hover a dot for its speed band and sample count. In the power unit view, ${LEGEND_ARROW_KEY}`}>
+                      Deployment curve
+                    </SubTitle>
+                  </div>
                   <BlurFade delay={0.06 * deploymentPanelItems.length}>
                     <SeasonDeploymentChart
                       scatter={deployment.data?.scatter ?? {}}

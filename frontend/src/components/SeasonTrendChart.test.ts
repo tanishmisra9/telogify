@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { legendRowsFor, legendTeamOrder, seriesTeamOrder, trendPointCopy } from './SeasonTrendChart'
+import { legendRowsFor, legendTeamOrder, seriesTeamOrder, trendFigure, trendPointCopy } from './SeasonTrendChart'
 import type { SeasonConstructorRow } from '@/lib/api'
 
 // Two teams whose pace/quali ranking flips, plus one with no cumulative data -- mirrors the real
@@ -58,19 +58,19 @@ describe('legendRowsFor', () => {
     form: { pace: { weighted: pace, rank_weighted: 2, rank_flat: 4, form_places: places } },
   })
 
-  it('shows the weighted figure on the chart axis, the arrow and the hint sentence', () => {
+  it('shows the weighted gap in the tab unit, the arrow and the hint sentence', () => {
     const [alpine] = legendRowsFor([withForm(rows[0], 1.6, 2)], 'pace')
     expect(alpine).toEqual({
       team: 'Alpine',
-      value: '101.6%  ▲2',
+      value: '+1.60s  ▲2',
       title: 'Gains 2 places on recent form: #2 recently, #4 over the season',
     })
   })
 
   it('shows a down arrow for lost places and no arrow or hint while there are too few rounds', () => {
-    expect(legendRowsFor([withForm(rows[0], 1.6, -3)], 'pace')[0].value).toBe('101.6%  ▼3')
+    expect(legendRowsFor([withForm(rows[0], 1.6, -3)], 'pace')[0].value).toBe('+1.60s  ▼3')
     const early = legendRowsFor([withForm(rows[0], 1.6, null)], 'pace')[0]
-    expect(early.value).toBe('101.6%')
+    expect(early.value).toBe('+1.60s')
     expect(early.title).toBeUndefined()
   })
 
@@ -89,13 +89,22 @@ describe('legendRowsFor', () => {
   })
 })
 
+describe('trendFigure', () => {
+  it('writes each tab in its real unit, and "best" only for an exact 0', () => {
+    expect(trendFigure('pace', 0.5)).toBe('+0.50s')
+    expect(trendFigure('quali', 0.5)).toBe('+0.50%')
+    expect(trendFigure('cumulative', 0.125)).toBe('0.13')
+    expect(trendFigure('quali', 0)).toBe('best')
+  })
+})
+
 describe('trendPointCopy', () => {
   it('names the team and the round, falling back to the round number without an event name', () => {
     expect(trendPointCopy('quali', 'Ferrari', 'Monaco Grand Prix', 7, 0.4).title).toBe('Ferrari, Monaco Grand Prix')
     expect(trendPointCopy('quali', 'Ferrari', undefined, 7, 0.4).title).toBe('Ferrari, round 7')
   })
 
-  it('reads each tab in the unit the backend stores, not the axis index', () => {
+  it('reads each tab in the unit the backend stores', () => {
     expect(trendPointCopy('quali', 'Ferrari', 'X', 1, 0.426).lines).toEqual(['0.43% behind the fastest qualifier'])
     expect(trendPointCopy('pace', 'Ferrari', 'X', 1, 0.314).lines).toEqual(['0.31 s a lap behind the fastest race pace'])
     expect(trendPointCopy('cumulative', 'Ferrari', 'X', 1, 0.125).lines).toEqual([

@@ -56,7 +56,8 @@ function Row({
         type="button"
         onClick={() => onToggle(row.team)}
         aria-pressed={isSelected}
-        aria-label={isSelected ? 'Show every team again' : `Isolate ${row.label ?? row.team}'s line`}
+        // several rows can be on at once, so pressing one only adds or removes that one
+        aria-label={isSelected ? `Remove ${row.label ?? row.team} from the selection` : `Show only ${row.label ?? row.team}${isFiltering ? ' as well' : ''}`}
         className={`grid min-h-11 w-full cursor-pointer ${stackValue ? 'grid-cols-[1.25rem_minmax(0,1fr)]' : 'grid-cols-[1.25rem_minmax(0,1fr)_auto]'} items-center gap-x-3 border-[0.75px] border-ink/20 px-2 py-1 text-left text-sm transition-[opacity,box-shadow] duration-150 hover:shadow-[inset_0_0_0_1.5px_var(--color-ink)] ${
           // No team-colour fill (the "typographic rows over coloured blocks" standard): the colour lives on TeamMark's
           // rule, and a selected row holds the ink outline that hover previews.
@@ -122,6 +123,20 @@ export function TeamSelectLegend({
 
   return (
     <div>
+      <div data-export="omit" className="mb-2 flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <p className="text-sm text-muted">Select a team to show only its line.</p>
+        {isFiltering && (
+          <Tooltip label="Clear the selection and draw every line again" align="end">
+            <button
+              type="button"
+              onClick={() => selected.forEach(onToggle)}
+              className="min-h-11 cursor-pointer text-sm text-accent-text underline"
+            >
+              Show all teams
+            </button>
+          </Tooltip>
+        )}
+      </div>
       <div className="grid grid-cols-2">
         <ol>
           {col1.map((r, i) => (

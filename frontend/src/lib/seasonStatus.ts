@@ -6,15 +6,15 @@ export const MIN_ROUNDS_FOR_FORM = 4
 /** The Trends page's line under the heading. Never claims "all" rounds unless every scheduled round is in
  * (a race held back for incomplete results leaves rounds_done short of rounds_total even when complete). */
 export function seasonStatusLine(p: SeasonProgress | null | undefined): string {
-  if (!p || p.rounds_done === 0) return "Every team's season so far, rolled up from the weekend pages."
+  if (!p || p.rounds_done === 0) return 'How the teams compare on pace, race starts and acceleration, across the season.'
   const { rounds_done: done, rounds_total: total } = p
   const n = `${done} round${done === 1 ? '' : 's'}`
   if (p.complete) {
-    return `Final: ${done === total ? `all ${n}` : n}, rolled up from the weekend pages.`
+    return `Final: ${done === total ? `all ${n}` : n}. How the teams compare on pace, race starts and acceleration.`
   }
   const where = total ? `After ${done} of ${total} rounds` : `After ${n}`
   const settle = done < MIN_ROUNDS_FOR_FORM ? ` Form arrows appear after ${MIN_ROUNDS_FOR_FORM} rounds.` : ''
-  return `${where}, rolled up from the weekend pages.${settle}`
+  return `${where}. How the teams compare on pace, race starts and acceleration.${settle}`
 }
 
 /** Distinct years, newest first. */

@@ -5,6 +5,16 @@ export type Release = { version: string; date: string; changes: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.12.0',
+    date: '2026-12-03',
+    changes: [
+      "Gap by round now reads in real units (seconds a lap, percent, overall score), opens on Race pace, and Cumulative is now called Overall.",
+      "The by-round charts open on the latest rounds on narrow screens.",
+      "Plainer explanations on Trends, including what the arrows mean, and Download data is now Download CSV.",
+      "Chart lists say what selecting a team does and have a Show all teams button.",
+    ],
+  },
+  {
     version: '1.11.0',
     date: '2026-12-03',
     changes: [

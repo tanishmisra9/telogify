@@ -18,18 +18,17 @@ import type { SeasonConstructorRow, SeasonRound } from '@/lib/api'
 import { SrTable } from '@/components/SrTable'
 
 type Metric = 'pace' | 'quali' | 'cumulative'
-const METRIC_LABEL: Record<Metric, string> = { pace: 'Race pace', quali: 'Qualifying', cumulative: 'Cumulative' }
-// 100 = that round's fastest team on this metric, increasing downward as the gap grows. For
-// qualifying this is a literal percentage of the fastest lap time; for pace (a seconds gap) and
-// cumulative (a raw score) it's the same index convention applied for a consistent axis across
-// all three tabs, not a true percentage of those units.
-//
-// Pace and qualifying get a fixed, whole-percent axis (100-105% / 100-106%) since their gaps
-// span several points and round numbers read easier than computed decimals. Cumulative's gap
-// is naturally much smaller (it's a season-long average, not one round), so it keeps a dynamic
-// axis sized to its own data with finer decimal ticks rather than being squeezed into the same
-// 1%-per-tick scale.
+const METRIC_LABEL: Record<Metric, string> = { pace: 'Race pace', quali: 'Qualifying', cumulative: 'Overall' }
+// Every tab reads as the gap to that round's best team in its own unit, 0 ("best") at the top and further behind
+// going down: race pace in seconds a lap, qualifying in percent of the fastest lap, overall as the 0..1 blended score.
+// Pace and qualifying keep a fixed whole-number axis (to 5 s / 6%, growing if a round needs it); the overall score is a
+// season blend on a much smaller range, so its axis is sized to the data.
 const FIXED_AXIS_MAX: Partial<Record<Metric, number>> = { pace: 5, quali: 6 }
+
+export function trendFigure(metric: Metric, v: number): string {
+  if (v === 0) return 'best'
+  return metric === 'pace' ? `+${v.toFixed(2)}s` : metric === 'quali' ? `+${v.toFixed(2)}%` : v.toFixed(2)
+}
 
 // Aligns a team's sparse {round, value} points onto every round in `roundNums`, so the same
 // team's path always has the same number of points (and therefore the same smoothPath command
@@ -84,8 +83,7 @@ export function legendTeamOrder(rows: SeasonConstructorRow[], metric: Metric): s
     .map((r) => r.constructor)
 }
 
-// Legend rows for the selected tab: the recency-weighted season figure on the chart's own axis
-// (100% = the round's fastest team), the rank-movement arrow, and the arrow in words as the hint.
+// Legend rows for the selected tab: the recency-weighted season gap in the tab's unit, the rank-movement arrow, and the arrow in words as the hint.
 // Teams with no `form` (an older API) get a bare row.
 export function legendRowsFor(rows: SeasonConstructorRow[], metric: Metric) {
   const rowByTeam = new Map(rows.map((r) => [r.constructor, r]))
@@ -94,14 +92,13 @@ export function legendRowsFor(rows: SeasonConstructorRow[], metric: Metric) {
     if (!f || f.weighted == null) return { team }
     return {
       team,
-      value: [`${(100 + f.weighted).toFixed(1)}%`, formArrow(f.form_places)].filter(Boolean).join('  '),
+      value: [trendFigure(metric, f.weighted), formArrow(f.form_places)].filter(Boolean).join('  '),
       title: formSentence(f) ?? undefined,
     }
   })
 }
 
-// What a hovered dot says, in the units the backend actually stores (the axis is an index; see
-// FIXED_AXIS_MAX above): qualifying is a true percentage of the fastest lap, race pace is seconds a lap
+// What a hovered dot says: qualifying is a true percentage of the fastest lap, race pace is seconds a lap
 // behind the fastest team's median, cumulative is the 0..1 blended score (0 = the round's best team).
 // A value of exactly 0 is that round's best team on the metric.
 export function trendPointCopy(
@@ -127,9 +124,9 @@ export function trendPointCopy(
 export function SeasonTrendChart({ rows, rounds }: { rows: SeasonConstructorRow[]; rounds: SeasonRound[] }) {
   const reduce = useReducedMotion()
   const isMobile = useIsMobile()
-  const [metric, setMetric] = useState<Metric>('cumulative')
+  const [metric, setMetric] = useState<Metric>('pace')
   // Empty = show every team (default). Not reset on metric switch, so a comparison survives
-  // moving between Race pace/Qualifying/Cumulative.
+  // moving between the three tabs.
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const viewportRef = useRef<HTMLDivElement>(null)
   const { zoom, width, zooming, zoomIn, zoomOut, reset, pinchingRef } = useChartZoom(viewportRef)
@@ -203,7 +200,8 @@ export function SeasonTrendChart({ rows, rounds }: { rows: SeasonConstructorRow[
     fixedMax != null
       ? Array.from({ length: yMax + 1 }, (_, i) => i)
       : Array.from({ length: 5 }, (_, i) => (yMax * i) / 4)
-  const formatTick = (v: number) => (fixedMax != null ? `${100 + v}%` : `${(100 + v).toFixed(1)}%`)
+  const formatTick = (v: number) =>
+    v === 0 ? 'best' : metric === 'pace' ? `+${v}s` : metric === 'quali' ? `+${v}%` : v.toFixed(2)
 
   // The readout follows the dot under the cursor, but only while that team is still drawn (isolating
   // another team removes the dot without a mouseleave).
@@ -236,7 +234,7 @@ export function SeasonTrendChart({ rows, rounds }: { rows: SeasonConstructorRow[
               setMetric(mk)
               setHovered(null)
             }}
-            tabs={(['cumulative', 'pace', 'quali'] as Metric[]).map((mkey) => ({ value: mkey, label: METRIC_LABEL[mkey] }))}
+            tabs={(['pace', 'quali', 'cumulative'] as Metric[]).map((mkey) => ({ value: mkey, label: METRIC_LABEL[mkey] }))}
           />
         </div>
         <div className="hidden h-10 items-center md:flex">
@@ -330,15 +328,11 @@ export function SeasonTrendChart({ rows, rounds }: { rows: SeasonConstructorRow[
         />
       </div>
       <p data-export="omit" className="mt-4 max-w-[60ch] text-sm text-muted">
-        Each team's gap to the round's fastest team, round by round. Each dot is a real round (hover or
-        tap it for the value); a stretch of line with no dot under it is filled in between the nearest
-        rounds. 100% is that round's fastest team on this metric and higher is further behind, so a
-        line near the top ran at the front and a line dropping away lost ground. Only qualifying is a
-        true percentage: for race pace and cumulative it is an index that keeps the axis consistent
-        across tabs. The legend shows each team's season figure on that scale, with recent rounds
-        weighted more (a round's weight halves every 6 rounds). The arrow is places gained or lost on
-        that recent form against the whole season. Click a team to isolate its line, click again to
-        bring it back.
+        Each dot is a real round (hover or tap it for the value); a stretch of line with no dot under it is filled in
+        between the nearest rounds. Race pace is seconds a lap behind the fastest team, qualifying is percent behind the
+        fastest lap, and Overall blends the two into a score where 0 is the round&apos;s best and 1 its worst. The legend
+        shows each team&apos;s season figure, with recent rounds weighted more (a round&apos;s weight halves every 6
+        rounds). Click a team to isolate its line, click again to bring it back.
       </p>
     </m.div>
   )

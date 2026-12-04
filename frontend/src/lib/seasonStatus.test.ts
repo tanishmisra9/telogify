@@ -4,26 +4,26 @@ import { defaultOpenYear, pendingLabel, pendingLine, seasonFigures, seasonStatus
 describe('seasonStatusLine', () => {
   it('says final, and "all" only when every round is in', () => {
     expect(seasonStatusLine({ rounds_done: 23, rounds_total: 23, complete: true })).toBe(
-      'Final: all 23 rounds, rolled up from the weekend pages.',
+      'Final: all 23 rounds. How the teams compare on pace, race starts and acceleration.',
     )
     expect(seasonStatusLine({ rounds_done: 22, rounds_total: 23, complete: true })).toBe(
-      'Final: 22 rounds, rolled up from the weekend pages.',
+      'Final: 22 rounds. How the teams compare on pace, race starts and acceleration.',
     )
   })
   it('counts progress, and explains missing arrows early on', () => {
     expect(seasonStatusLine({ rounds_done: 3, rounds_total: 24, complete: false })).toBe(
-      'After 3 of 24 rounds, rolled up from the weekend pages. Form arrows appear after 4 rounds.',
+      'After 3 of 24 rounds. How the teams compare on pace, race starts and acceleration. Form arrows appear after 4 rounds.',
     )
     expect(seasonStatusLine({ rounds_done: 12, rounds_total: 24, complete: false })).toBe(
-      'After 12 of 24 rounds, rolled up from the weekend pages.',
+      'After 12 of 24 rounds. How the teams compare on pace, race starts and acceleration.',
     )
     expect(seasonStatusLine({ rounds_done: 1, rounds_total: null, complete: false })).toBe(
-      'After 1 round, rolled up from the weekend pages. Form arrows appear after 4 rounds.',
+      'After 1 round. How the teams compare on pace, race starts and acceleration. Form arrows appear after 4 rounds.',
     )
   })
   it('falls back to the old line with no data', () => {
-    expect(seasonStatusLine(null)).toMatch(/so far/)
-    expect(seasonStatusLine({ rounds_done: 0, rounds_total: 24, complete: false })).toMatch(/so far/)
+    expect(seasonStatusLine(null)).toMatch(/across the season/)
+    expect(seasonStatusLine({ rounds_done: 0, rounds_total: 24, complete: false })).toMatch(/across the season/)
   })
 })
 

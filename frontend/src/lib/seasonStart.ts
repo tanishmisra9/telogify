@@ -13,6 +13,11 @@ export function formArrow(places: number | null): string {
   return '–'
 }
 
+// The one wording for the arrows, used by every ranked section's lede.
+export const ARROW_KEY = '▲ or ▼ is places gained or lost on recent form against the whole season; – means no change.'
+// The same for a by-round chart, whose arrows sit in the list under it.
+export const LEGEND_ARROW_KEY = '▲ or ▼ in the list below is places gained or lost on recent form; – means no change.'
+
 // Legend value: the recency-weighted season gap and the form arrow.
 export function legendValue(row: SeasonStartRow): string {
   if (row.weighted_gap_pct == null) return ''
