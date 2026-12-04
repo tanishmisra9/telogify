@@ -64,22 +64,23 @@ export function Footer() {
         <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
           <div className="flex flex-col gap-1.5">
             <p className="text-sm text-muted">
+              <span className="text-ink">Mirco Bartolozzi</span>{' '}
               <Tooltip label="Instagram account">
+                {/* Only the icon (it stands for the "@") and the handle are the link, so the hover, the line and the
+                    tooltip all sit there (owner, 2026-12-04). The line is drawn because text-decoration skips the icon.
+                    -mx/-my offset the padding that keeps the tap area. Keep punctuation off the link's end: one WebKit
+                    build breaks the line at the wrapper's edge, stranding it on the next line. */}
                 <a
                   href="https://www.instagram.com/fdataanalysis/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  // Hover turns it red and underlines the handle only, not the name (owner, 2026-12-04), with no tinted box. -mx/-my offset the padding that
-                  // keeps the tap area without shifting the prose (-mx-1: wider overlapped the "y" in "by").
-                  className="group -mx-1 -my-1 inline-flex items-center gap-1 px-1 py-1 text-ink transition-colors hover:text-accent-text"
+                  aria-label="fdataanalysis on Instagram"
+                  className="group -mx-1 -my-1 inline-flex px-1 py-1 text-ink transition-colors hover:text-accent-text"
                 >
-                  Mirco Bartolozzi
-                  {/* The icon stands in for "@". Keep punctuation off the link's end: one WebKit build breaks the line at
-                      the wrapper's edge, stranding it on the next line. */}
-                  {/* A drawn line, because text-decoration skips the icon that stands for the "@". */}
                   <span className="relative inline-flex items-center gap-0.5 after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-current after:opacity-0 after:transition-opacity group-hover:after:opacity-100">
                     <InstagramIcon />
-                    fdataanalysis
+                    {/* self-baseline: otherwise the icon sets the link's baseline and lifts it off the line. */}
+                    <span className="self-baseline">fdataanalysis</span>
                   </span>
                 </a>
               </Tooltip>{' '}

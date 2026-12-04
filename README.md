@@ -147,9 +147,11 @@ CI (`.github/workflows/ci.yml`) runs the backend tests, the frontend tests and b
 `backend/pyproject.toml` carries the same number.
 
 - **major**: a full redesign. **minor**: a new user-visible feature or page. **patch**: a bug fix, a round of
-  polish, a refactor or chore. **tweak** (a fourth number, `1.13.4.1`): one small change to something already
+  polish, a refactor or chore. **tweak** (a fourth number, `1.12.2.1`): one small change to something already
   there, such as a hover, a spacing or a line of copy. Lower numbers reset to 0 (a tweak of 0 is not written).
   1.0.0 is the public launch (26 July 2026). Pick the smallest level that fits.
+  Releases from 1.10.1 on were renumbered on 4 December 2026 under that rule, so commit messages from 3 and
+  4 December carry the old, higher numbers.
 - **Every change that ships bumps the version and adds a changelog entry in the same commit**: one plain line
   per visible change, written for visitors. Docs-only changes don't bump. A feature branch carries one bump
   over `main`; add to that entry instead of bumping on every push.

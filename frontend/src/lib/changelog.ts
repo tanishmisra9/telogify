@@ -5,39 +5,23 @@ export type Release = { version: string; date: string; changes: string[] }
 
 export const CHANGELOG: Release[] = [
   {
-    version: '1.13.4.1',
+    version: '1.12.2.1',
     date: '2026-12-04',
     changes: [
-      "Hovering the footer credit underlines only the Instagram handle.",
+      'Hovering the latest insight on the home page only lifts the card, with no red tinted box.',
+      'The footer credit is a plain sentence, linked from the Instagram handle.',
     ],
   },
   {
-    version: '1.13.4',
+    version: '1.12.2',
     date: '2026-12-04',
     changes: [
-      "Hovering the latest insight on the home page only lifts the card; the headline no longer turns red in a tinted box.",
-      "The Mirco Bartolozzi credit in the footer underlines on hover, like the version number.",
-      "Reworded that credit as a sentence, without the colon.",
+      "Buttons other than the home page's four are now flat and square, rising slightly on hover.",
+      'The home page no longer asks you to subscribe a second time at the bottom.',
     ],
   },
   {
-    version: '1.13.3',
-    date: '2026-12-04',
-    changes: [
-      "The home page buttons are raised boxes again.",
-    ],
-  },
-  {
-    version: '1.13.2',
-    date: '2026-12-04',
-    changes: [
-      "Buttons are now flat, square-cornered outlines that rise slightly on hover, in place of raised boxes, including the image download button.",
-      "Race weekend insights are back to the headline above the text.",
-      "The home page no longer asks you to subscribe a second time at the bottom.",
-    ],
-  },
-  {
-    version: '1.13.1',
+    version: '1.12.1',
     date: '2026-12-03',
     changes: [
       "A race weekend keeps its countdown to the next session after first practice.",
@@ -47,40 +31,24 @@ export const CHANGELOG: Release[] = [
     ],
   },
   {
-    version: '1.13.0',
+    version: '1.12.0',
     date: '2026-12-03',
     changes: [
       "On phones, bar charts, car character and the finishing order are lists that no longer scroll sideways.",
       "Long chart explanations are folded behind How to read this chart, above the chart, and desktop-only charts offer Copy link.",
-      "Tidier cards: a Read why cue on closed insights, a side-by-side layout on wide screens, rounder axis steps and values on Fight to pole.",
+      "Tidier cards: a Read why cue on closed insights, rounder axis steps and values on Fight to pole.",
       "Moving between rounds no longer shows the previous round's figures, and a year or round with nothing yet says so instead of failing to load.",
       "Signup says when the season is over and offers the first race of the next one.",
     ],
   },
   {
-    version: '1.12.2',
+    version: '1.11.1',
     date: '2026-12-03',
     changes: [
-      "Plainer wording across the site and emails: how the insights are made, unsubscribing, chart captions and card names such as How the race unfolded.",
-      "Every button now has a tooltip saying what it does.",
-    ],
-  },
-  {
-    version: '1.12.1',
-    date: '2026-12-03',
-    changes: [
-      "Better keyboard and screen reader support: chart bars and scrolling areas can be reached, Fight to pole can be read with the arrow keys, and tables and buttons are named correctly.",
-      "Higher contrast in night mode, outlines on pale team lines in day mode, tooltips that close with Escape, and a mobile menu that behaves when the screen widens.",
-    ],
-  },
-  {
-    version: '1.12.0',
-    date: '2026-12-03',
-    changes: [
-      "Gap by round now reads in real units (seconds a lap, percent, overall score), opens on Race pace, and Cumulative is now called Overall.",
-      "The by-round charts open on the latest rounds on narrow screens.",
-      "Plainer explanations on Trends, including what the arrows mean, and Download data is now Download CSV.",
-      "Chart lists say what selecting a team does and have a Show all teams button.",
+      'Gap by round reads in real units, opens on Race pace and the latest rounds, and Cumulative is now Overall.',
+      'Better keyboard and screen reader support, higher contrast and outlines on pale team lines.',
+      'Every button has a tooltip, chart lists have Show all teams, and the mobile menu behaves when the screen widens.',
+      'Plainer wording on the site and in emails, including Trends, how the insights are made and Download CSV.',
     ],
   },
   {
@@ -96,7 +64,7 @@ export const CHANGELOG: Release[] = [
     ],
   },
   {
-    version: '1.10.2',
+    version: '1.10.1',
     date: '2026-12-03',
     changes: [
       "A round that has not run no longer shows as analysed, and the latest weekend link opens the newest one with insights.",
@@ -107,7 +75,7 @@ export const CHANGELOG: Release[] = [
     ],
   },
   {
-    version: '1.10.1',
+    version: '1.10.0.1',
     date: '2026-12-03',
     changes: ['The home and Trends buttons now share one shape, two to a row on phones.'],
   },
