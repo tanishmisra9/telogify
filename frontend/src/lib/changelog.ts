@@ -5,6 +5,13 @@ export type Release = { version: string; date: string; changes: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.12.2.3',
+    date: '2026-12-05',
+    changes: [
+      'In the fight to pole charts, hover a point and use the arrow keys to step along the lap 10 m at a time, with the readout following.',
+    ],
+  },
+  {
     version: '1.12.2.2',
     date: '2026-12-05',
     changes: [

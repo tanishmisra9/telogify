@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { useEffect, useId, useRef, useState, type MouseEvent } from 'react'
 import { HowToRead } from '@/components/HowToRead'
 import { Tooltip } from '@/components/Tooltip'
 import { TeamPath } from '@/components/TeamLine'
@@ -212,6 +212,13 @@ function tableAt(data: QualiTraceData): [string, number][] {
   return Array.from({ length: 8 }, (_, k) => [`${Math.round((end * k) / 7)} m`, nearest((end * k) / 7)])
 }
 
+// Moves the readout `step` samples (one sample = 10 m on the stored grid), clamped to the lap.
+function stepIndex(i: number | null, dir: number, step: number, last: number): number {
+  return Math.min(last, Math.max(0, (i ?? 0) + dir * Math.max(1, step)))
+}
+
+const arrowDir = (key: string) => (key === 'ArrowRight' ? 1 : key === 'ArrowLeft' ? -1 : 0)
+
 export function FightToPoleChart({ data, sprint = false }: { data: QualiTraceData; sprint?: boolean }) {
   const reduce = useReducedMotion()
   const { ref: svgRef, textPx } = useSvgTextScale(WIDTH)
@@ -225,6 +232,60 @@ export function FightToPoleChart({ data, sprint = false }: { data: QualiTraceDat
   const [open, setOpen] = useState(false)
   const [mode, setMode] = useState<'drivers' | 'teams'>('drivers')
   const panelId = useId()
+  // The mouse is over the plot (keyboard-driven readouts don't count). A ref, set synchronously by the mouse
+  // handlers: an effect keyed on state left the listener attached for a moment after mouse leave, and a key
+  // pressed in that gap opened a readout on a chart nobody was over.
+  const pointerOver = useRef(false)
+  // Where the mouse last pointed, so an arrow after Escape or blur steps from there, not from the lap start.
+  const lastHover = useRef(0)
+  const sliderRef = useRef<HTMLDivElement>(null)
+  const lastIndex = data.grid_m.length - 1
+
+  // While hovered, this chart owns Left/Right even without focus: one sample (10 m) a press, Shift a tenth of
+  // the lap. Window CAPTURE runs before React's root listener, so stopPropagation keeps a focused chart (a
+  // click focuses the slider) from stepping too: one press, one step, and on a sprint weekend the chart under
+  // the mouse wins over the one clicked earlier. It stands aside for keyboard focus elsewhere, text entry,
+  // IME composition, and a hidden chart (a collapsed section fires no mouseleave). "Keyboard focus" is read
+  // when focus ARRIVES (:focus-visible then): Chrome turns :focus-visible on for any focused element once a
+  // key is pressed, so checking at keydown made a clicked chart look tabbed to and steal the keys.
+  useEffect(() => {
+    let keyboardFocus: Element | null = null
+    const onFocusIn = (e: FocusEvent) => {
+      keyboardFocus = e.target instanceof Element && e.target.matches(':focus-visible') ? e.target : null
+    }
+    // A click supersedes it, even on an element that already had focus (that fires no focusin).
+    const onPointerDown = () => {
+      keyboardFocus = null
+    }
+    const onKey = (e: WindowEventMap['keydown']) => {
+      const dir = arrowDir(e.key)
+      if (!pointerOver.current || !dir || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return
+      // Hidden (a collapsed section). Chromium fires mouseleave on that collapse itself; kept for browsers that
+      // may not (unverified elsewhere).
+      if (!sliderRef.current?.getClientRects().length) {
+        pointerOver.current = false
+        return
+      }
+      const a = document.activeElement
+      if (
+        a instanceof HTMLElement &&
+        !sliderRef.current.contains(a) &&
+        (a === keyboardFocus || a.matches('input, textarea, select, [contenteditable]:not([contenteditable="false"])'))
+      )
+        return
+      e.preventDefault()
+      e.stopPropagation()
+      setHoveredIndex((i) => stepIndex(i ?? lastHover.current, dir, e.shiftKey ? Math.round(lastIndex / 10) : 1, lastIndex))
+    }
+    window.addEventListener('keydown', onKey, true)
+    document.addEventListener('focusin', onFocusIn)
+    document.addEventListener('pointerdown', onPointerDown, true)
+    return () => {
+      window.removeEventListener('keydown', onKey, true)
+      document.removeEventListener('focusin', onFocusIn)
+      document.removeEventListener('pointerdown', onPointerDown, true)
+    }
+  }, [lastIndex])
 
   const title = sprint ? 'The fight to sprint pole' : 'The fight to pole'
   const lapLabel = sprint ? 'sprint qualifying laps' : 'qualifying laps'
@@ -338,7 +399,9 @@ export function FightToPoleChart({ data, sprint = false }: { data: QualiTraceDat
     const scale = WIDTH / rect.width
     const xSvg = (e.clientX - rect.left) * scale - MARGIN.left
     const frac = Math.min(1, Math.max(0, xSvg / INNER_W))
-    setHoveredIndex(Math.round(frac * (data.grid_m.length - 1)))
+    lastHover.current = Math.round(frac * (data.grid_m.length - 1))
+    setHoveredIndex(lastHover.current)
+    pointerOver.current = true
     setHoveredY((e.clientY - rect.top) * scale - MARGIN.top)
   }
 
@@ -350,14 +413,16 @@ export function FightToPoleChart({ data, sprint = false }: { data: QualiTraceDat
     `${Math.round(data.grid_m[at])} metres`,
     ...shown.map((d) => `${surname(d.driver)} ${toDisplay(d.speed_kmh[at]).toFixed(0)} ${unitLabel}, ${d.throttle_pct[at].toFixed(0)}% throttle`),
   ].join(', ')
-  function handleKey(e: KeyboardEvent) {
+  function handleKey(e: { key: string; shiftKey: boolean; preventDefault: () => void }) {
     if (e.key === 'Escape') return setHoveredIndex(null)
-    const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+    const dir = arrowDir(e.key)
     if (!dir) return
     e.preventDefault()
-    const step = Math.max(1, Math.round(last / (e.shiftKey ? 10 : 100)))
-    setHoveredIndex(Math.min(last, Math.max(0, (hoveredIndex ?? 0) + dir * step)))
-    setHoveredY(PANELS_H / 4)
+    // Focus without the mouse keeps the coarser slider steps (a hundredth of the lap, Shift a tenth), so a
+    // screen-reader user isn't announced 500 stops across a lap. Hovering steps 10 m (the window listener).
+    setHoveredIndex(stepIndex(hoveredIndex, dir, Math.round(last / (e.shiftKey ? 10 : 100)), last))
+    // A readout already open stays at the cursor's height; only a fresh keyboard one needs a spot.
+    if (hoveredIndex == null) setHoveredY(PANELS_H / 4)
   }
 
   return (
@@ -381,7 +446,7 @@ export function FightToPoleChart({ data, sprint = false }: { data: QualiTraceDat
         }
       />
 
-      <HowToRead lead="Follow the lap from left to right; move across the chart, or use the arrow keys, to compare any point.">
+      <HowToRead lead="Follow the lap from left to right; move across the chart, or focus it and use the arrow keys, to compare any point. While hovering, the arrow keys step 10 m at a time.">
         Telemetry from each driver's fastest lap in the last {sprint ? 'sprint qualifying' : 'qualifying'} segment
         they set a valid lap in (for the top ten, normally the final shootout), aligned by position on track; dotted lines mark turn numbers. Delta is the running time
         gap to {refLap}:
@@ -493,6 +558,7 @@ export function FightToPoleChart({ data, sprint = false }: { data: QualiTraceDat
         aria-valuemax={Math.round(data.grid_m[last])}
         aria-valuenow={Math.round(data.grid_m[at])}
         aria-valuetext={valueText}
+        ref={sliderRef}
         onKeyDown={handleKey}
         onBlur={() => setHoveredIndex(null)}
       >
@@ -568,7 +634,10 @@ export function FightToPoleChart({ data, sprint = false }: { data: QualiTraceDat
             height={PANELS_H}
             fill="transparent"
             onMouseMove={handleMove}
-            onMouseLeave={() => setHoveredIndex(null)}
+            onMouseLeave={() => {
+              setHoveredIndex(null)
+              pointerOver.current = false
+            }}
           />
 
           {hoveredIndex != null && shown.length > 0 && (
