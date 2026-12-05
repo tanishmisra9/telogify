@@ -449,6 +449,12 @@ function WeekendView() {
   const qualiHappened = isIngested('Q')
   const raceHappened = isIngested('R')
   const sessionsLoaded = !sessions.loading
+  // The way on from a weekend with no race insights yet: "Latest race" can land here, before or just after the race.
+  const readLatest = latestPath !== `/weekends/${year}/${round}` && latestPath !== '/weekends' && (
+    <Link to={latestPath} className="text-accent-text underline">
+      Read the latest insights
+    </Link>
+  )
 
   // The earliest not-yet-ingested session among `types`, for a section's countdown target; null
   // once all of them are in (nothing left to count down to).
@@ -651,14 +657,10 @@ function WeekendView() {
               sessionsLoaded && !raceHappened ? (
                 <Upcoming>
                   Insights arrive after the race.{' '}
-                  {latestPath !== `/weekends/${year}/${round}` && latestPath !== '/weekends' && (
-                    <Link to={latestPath} className="text-accent-text underline">
-                      Read the latest insights
-                    </Link>
-                  )}
+                  {readLatest}
                 </Upcoming>
               ) : (
-                <p className="text-muted">Insights for this race aren&apos;t published yet.</p>
+                <p className="text-muted">Insights for this race aren&apos;t published yet. {readLatest}</p>
               )
             ) : (
               // Full section width, matching the heading above (same call as the Season page's

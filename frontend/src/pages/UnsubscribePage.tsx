@@ -9,7 +9,7 @@ import {
   StatusLink,
   StatusShell,
 } from '@/components/StatusPage'
-import { apiPost, useLatestWeekendPath } from '@/lib/api'
+import { apiPost, useCurrentWeekendPath } from '@/lib/api'
 
 type Result =
   | 'working'
@@ -25,7 +25,7 @@ export function UnsubscribePage() {
   const token = params.get('t') ?? ''
   const [result, setResult] = useState<Result>('working')
   const [rejoining, setRejoining] = useState(false)
-  const latestWeekendPath = useLatestWeekendPath()
+  const latestWeekendPath = useCurrentWeekendPath()
   const sent = useRef(false)
 
   useEffect(() => {
@@ -80,7 +80,7 @@ export function UnsubscribePage() {
         heading="Welcome back."
         actions={
           <>
-            <StatusLink to={latestWeekendPath} variant="primary" hint="Read the newest race insights">
+            <StatusLink to={latestWeekendPath} variant="primary" hint="Open this race weekend, or the last one raced">
               See the latest weekend
             </StatusLink>
             <StatusLink to="/" hint="Back to the home page">Go home</StatusLink>

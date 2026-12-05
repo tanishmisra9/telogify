@@ -5,16 +5,16 @@ import { Insight } from '@/components/Insight'
 import { SeasonCompletePanel, SeasonInsightShuffle } from '@/components/SeasonComplete'
 import { SeasonStats } from '@/components/SeasonStats'
 import { Tooltip } from '@/components/Tooltip'
-import { useAppSettled, useApi, useLatestWeekendPath, type LatestInsight, type SeasonWrap, type WeekendSummary } from '@/lib/api'
+import { useAppSettled, useApi, useCurrentWeekendPath, type LatestInsight, type SeasonWrap, type WeekendSummary } from '@/lib/api'
 import { BUTTON_HOME } from '@/lib/button'
 import { useTitle } from '@/lib/useTitle'
 
 // Four buttons of one shape, only the first filled: reading the newest insights is what this page is for. Two by
 // two on a phone, one row from sm.
 function CTAs() {
-  const latestPath = useLatestWeekendPath()
+  const latestPath = useCurrentWeekendPath()
   const buttons = [
-    { to: latestPath, text: 'Latest race', hint: 'Read the newest race weekend\'s insights', fill: 'bg-accent text-accent-ink' },
+    { to: latestPath, text: 'Latest race', hint: 'Open this race weekend, or the last one raced', fill: 'bg-accent text-accent-ink' },
     { to: '/subscribe', text: 'Subscribe', hint: 'Get insights by email after each race weekend', fill: 'bg-surface text-ink' },
     { to: '/trends', text: 'Trends', hint: 'See how teams compare across the season', fill: 'bg-surface text-ink' },
     { to: '/how-it-works', text: 'How it works', hint: 'See where every figure comes from', fill: 'bg-surface text-ink' },

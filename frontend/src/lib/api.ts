@@ -622,16 +622,22 @@ export function useApi<T>(path: string | null, { deferred = false }: { deferred?
   return { data, error, loading }
 }
 
-// The newest ANALYSED weekend (`/insights/latest`), not the newest weekend row: a round can have data
-// loaded, or none at all, long before it has anything to read.
+// A weekend's page, or the index when there is none to open yet. The two hooks below choose the weekend.
 export function latestWeekendPath(latest: { year: number; round: number } | null | undefined): string {
   return latest ? `/weekends/${latest.year}/${latest.round}` : '/weekends'
 }
 
-// Falls back to the index while the lookup is in flight, so the button is never dead: a reader
-// who clicks early lands on the list rather than nowhere.
+// The newest ANALYSED weekend (`/insights/latest`): a round can have data loaded long before it has anything to
+// read. Falls back to the index while the lookup is in flight, so the link is never dead.
 export function useLatestWeekendPath(): string {
   return latestWeekendPath(useApi<{ year: number; round: number }>('/insights/latest').data)
+}
+
+// The weekend underway, else the last one raced: `/weekends` lists, oldest first, only weekends with a loaded
+// session, so its last row can be a Friday with no insights yet. Links that promise insights use the hook above.
+export function useCurrentWeekendPath(): string {
+  const { data } = useApi<WeekendSummary[]>('/weekends')
+  return latestWeekendPath(data?.[data.length - 1])
 }
 
 export interface QualiSegmentRow {

@@ -5,6 +5,15 @@ export type Release = { version: string; date: string; changes: string[] }
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.12.2.2',
+    date: '2026-12-05',
+    changes: [
+      'During a race weekend, "Latest race" opens that weekend; otherwise it opens the last one raced.',
+      'The "See the latest weekend" buttons on the email confirmation and resubscribe pages do the same.',
+      "A race still waiting for its insights now links to the latest published ones.",
+    ],
+  },
+  {
     version: '1.12.2.1',
     date: '2026-12-04',
     changes: [

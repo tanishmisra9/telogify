@@ -3,7 +3,7 @@ import { useTitle } from '@/lib/useTitle'
 import { useSearchParams } from 'react-router-dom'
 import { LoadingSwap } from '@/components/LoadingSwap'
 import { CheckingPlaceholder, StatusButton, StatusContent, StatusLink, StatusShell } from '@/components/StatusPage'
-import { apiPost, useLatestWeekendPath, useNextSeasonYear } from '@/lib/api'
+import { apiPost, useCurrentWeekendPath, useNextSeasonYear } from '@/lib/api'
 
 type Result = 'checking' | 'confirmed' | 'expired' | 'invalid' | 'error'
 
@@ -16,7 +16,7 @@ export function VerifyPage() {
   // would confirm on the first call and report "invalid" on the second, which is exactly the
   // state a real reader must never be shown.
   const sent = useRef(false)
-  const latestWeekendPath = useLatestWeekendPath()
+  const latestWeekendPath = useCurrentWeekendPath()
   const nextYear = useNextSeasonYear()
 
   useEffect(() => {
@@ -43,7 +43,7 @@ export function VerifyPage() {
         heading="You are on the grid."
         actions={
           <>
-            <StatusLink to={latestWeekendPath} variant="primary" hint="Read the newest race insights">
+            <StatusLink to={latestWeekendPath} variant="primary" hint="Open this race weekend, or the last one raced">
               See the latest weekend
             </StatusLink>
             <StatusLink to="/" hint="Back to the home page">Go home</StatusLink>
